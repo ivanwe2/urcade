@@ -13,6 +13,7 @@ export type Overview = {
 }
 
 export type AdminCommand =
+  | { do: 'look' }
   | { do: 'open'; lang: Lang }
   | { do: 'close'; room: string }
   | { do: 'game'; game: string; on: boolean }
@@ -35,8 +36,4 @@ export const api = {
   hello: () => post<Hello>('/api/hello'),
   claim: (key: string) => post<{ ok: true }>('/api/admin/claim', { key }),
   admin: <T = Overview>(command: AdminCommand) => post<T>('/api/admin', command),
-  overview: async (): Promise<Overview | null> => {
-    const res = await fetch('/api/admin')
-    return res.ok ? ((await res.json()) as Overview) : null
-  },
 }

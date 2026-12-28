@@ -2,6 +2,13 @@
 
 What happened, what broke, what we changed. Newest first.
 
+## 2026-12-29: the screens
+
+- **Done:** joining, lobby, host menu, scoreboard, podium, admin page, and phone screens for all games, in Bulgarian and English.
+- **Tested in WebKit and Chromium:** a whole game, the hub killed mid-round, a tap without a network, a second tab, a seat moved to a new phone.
+- **Decided:** two fonts come with the page, Unbounded and Onest. Both have proper Bulgarian letters. Nothing is loaded from other servers.
+- **Decided:** in Mafia a tile is never greyed out at night. It would tell the neighbour what your role can't choose.
+
 ## 2026-12-29: the hub
 
 - **Done:** sessions, admin link, rooms, limits, handing over a seat, the public address, the model client. The store and the model client were written by ork.

@@ -115,5 +115,7 @@ packages/engine/  rooms, seats, phases, clock, scores
 packages/ui/      buttons, player grid, vote list, card, scoreboard
 packages/cli/     urcade check
 games/<id>/       one folder per game
-games/index.ts    the catalogue
+games/index.ts    the catalogue: rules
+games/screens.ts  the catalogue: what phones load
+e2e/              the riskiest moments, in WebKit and Chromium
 ```

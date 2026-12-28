@@ -16,10 +16,9 @@ export function Admin() {
 
   const load = useCallback(async () => {
     try {
-      const overview = await api.overview()
-      setData(overview)
-      if (overview) setState('in')
-      return overview !== null
+      setData(await api.admin({ do: 'look' }))
+      setState('in')
+      return true
     } catch {
       return false
     }
