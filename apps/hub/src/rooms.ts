@@ -81,6 +81,10 @@ export class Rooms {
     return code
   }
 
+  hasAnySeat(device: string): boolean {
+    return [...this.rooms.values()].some((r) => r.seats.some((s) => s.device === device))
+  }
+
   /** Whether this device belongs in that room already. */
   hasSeat(device: string, rawCode: string): boolean {
     return this.rooms.get(cleanCode(rawCode))?.seats.some((s) => s.device === device) ?? false

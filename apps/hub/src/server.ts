@@ -28,6 +28,8 @@ export type HubOptions = {
   /** Whether this connection comes from our own tunnel, so its headers can be believed. */
   trusted?: (ip: string) => boolean
   now?: () => number
+  /** How long a connection may stay outside of a room. */
+  enterMs?: number
   log?: (line: string) => void
 }
 
@@ -40,7 +42,7 @@ export type Hub = {
   stop(): Promise<void>
 }
 
-type Conn = { device: string; ip: string; phone: Phone | null; bucket: Bucket }
+type Conn = { device: string; ip: string; phone: Phone | null; bucket: Bucket; idle?: ReturnType<typeof setTimeout> }
 
 const MINUTE = 60_000
 const MAX_MESSAGE = 4096
@@ -50,6 +52,8 @@ const WRONG_CODES = { perAddress: 60, all: 600, window: 10 * MINUTE }
 const MAX_CONNECTIONS = 300
 /** A big party behind one address, with a second tab here and there. */
 const MAX_PER_ADDRESS = 80
+/** A phone goes into a room right away. Whoever doesn't is only taking up space. */
+const ENTER_MS = 10_000
 
 const securityHeaders = {
   'content-security-policy': [
@@ -99,6 +103,7 @@ function ownOrigin(req: Request): URL | null {
 }
 
 const adminCommand = z.discriminatedUnion('do', [
+  z.object({ do: z.literal('look') }),
   z.object({ do: z.literal('open'), lang: z.enum(['bg', 'en']) }),
   z.object({ do: z.literal('close'), room: z.string().max(12) }),
   z.object({ do: z.literal('game'), game: z.string().max(40), on: z.boolean() }),
@@ -203,12 +208,6 @@ export function startHub(options: HubOptions): Hub {
     const origin = ownOrigin(req)
     const https = origin?.protocol === 'https:'
 
-    if (pathname === '/api/admin' && req.method === 'GET') {
-      // No Origin on a plain GET. Another site can send it, but never read the answer.
-      const key = readCookie(req.headers.get('cookie'), true) ?? readCookie(req.headers.get('cookie'), false)
-      return key && admins.is(hashKey(key)) ? json(overview()) : json({ code: 'not-admin' }, 403)
-    }
-
     if (req.method !== 'POST') return json({ code: 'no' }, 405)
     if (!origin) return json({ code: 'wrong-origin' }, 403)
     const key = readCookie(req.headers.get('cookie'), https)
@@ -239,6 +238,8 @@ export function startHub(options: HubOptions): Hub {
     if (!parsed.success) return json({ code: 'bad-input' }, 400)
     const cmd = parsed.data
     switch (cmd.do) {
+      case 'look':
+        return json(overview())
       case 'open': {
         const room = rooms.open(cmd.lang as Lang)
         return room ? json({ room }) : json({ code: 'too-many-rooms' }, 409)
@@ -323,8 +324,11 @@ export function startHub(options: HubOptions): Hub {
         if (!origin) return reply('wrong origin', 403)
         const key = readCookie(req.headers.get('cookie'), origin.protocol === 'https:')
         if (!key) return reply('no device', 401)
-        if (open >= MAX_CONNECTIONS || (connections.get(ip) ?? 0) >= MAX_PER_ADDRESS) return reply('full', 503)
-        const data: Conn = { device: hashKey(key), ip, phone: null, bucket: new Bucket(10, 30, now()) }
+        const device = hashKey(key)
+        const full = open >= MAX_CONNECTIONS || (connections.get(ip) ?? 0) >= MAX_PER_ADDRESS
+        // Strangers can't keep out the people who are playing.
+        if (full && !rooms.hasAnySeat(device)) return reply('full', 503)
+        const data: Conn = { device, ip, phone: null, bucket: new Bucket(10, 30, now()) }
         return srv.upgrade(req, { data }) ? undefined : reply('not a websocket', 400)
       }
       if (pathname.startsWith('/api/')) return api(req, pathname, ip)
@@ -366,6 +370,7 @@ export function startHub(options: HubOptions): Hub {
           },
         }
         ws.data.phone = phone
+        ws.data.idle = setTimeout(() => phone.room === null && ws.close(4001, 'idle'), options.enterMs ?? ENTER_MS)
         rooms.connected(phone)
       },
       message(ws, message) {
@@ -377,6 +382,7 @@ export function startHub(options: HubOptions): Hub {
         const left = (connections.get(ws.data.ip) ?? 1) - 1
         if (left > 0) connections.set(ws.data.ip, left)
         else connections.delete(ws.data.ip)
+        clearTimeout(ws.data.idle)
         if (ws.data.phone) rooms.disconnected(ws.data.phone)
       },
     },

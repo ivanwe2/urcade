@@ -152,7 +152,7 @@ describe('games', () => {
     const v = await people[0]!.until((x) => x.play?.phase === 'write' || (x.play?.phase === 'mix' && asked.length > 0))
     expect(v.play!.game).toBe('whobot')
     expect(asked[0]).toContain('host a party game')
-    const admin = (await (await fetch(new URL('/api/admin', w.hub.url), { headers: people[0]!.headers() })).json()) as { model: unknown }
+    const admin = (await (await people[0]!.post('/api/admin', { do: 'look' })).json()) as { model: unknown }
     expect(admin.model).toMatchObject({ name: 'fake', on: true, last: { ok: true } })
   })
 

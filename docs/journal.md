@@ -2,6 +2,14 @@
 
 What happened, what broke, what we changed. Newest first.
 
+## 2026-12-29: the hub
+
+- **Done:** sessions, admin link, rooms, limits, handing over a seat, the public address, the model client. The store and the model client were written by ork.
+- **Reviewed twice by other models.** ork's reviewer found three corner cases in the model client and proved each with a test. A security review by DeepSeek found six things: a first admin link that never expired, connections that strangers could use up, a header anyone can make up, and smaller ones. All but one are fixed.
+- **Not changed:** a stranger who knows the room code can take seats. The host can lock the room and remove them.
+- **Broke, now tested:** after a restart, the time the hub was down counted as being away, and everyone would have been out. An orderly restart told phones that the room was closed.
+- **Broke, now tested:** a mistake in a game's view would have stopped the whole server.
+
 ## 2026-12-29: the rules of both games
 
 - **Done:** Who's the Bot and Mafia, and `urcade check`. 1,000 random games of each found nothing wrong.

@@ -2,9 +2,9 @@ import type { Store } from './store.ts'
 import { hashKey, isKey, newKey, sameHash } from './secrets.ts'
 
 const LINK = 'admin-link'
-const LINK_MS = 15 * 60_000
+const MINUTE = 60_000
 
-type Link = { hash: string; until: number | null }
+type Link = { hash: string; until: number }
 
 /**
  * Who may run this server. The first one comes in with a link from the terminal,
@@ -24,10 +24,10 @@ export class Admins {
     return this.store.devices().some((d) => d.admin)
   }
 
-  /** A new link's secret. It replaces the last one. `forever` is for the first start, when nobody may be looking yet. */
-  newLink(now: number, forever = false): string {
+  /** A new link's secret. It replaces the last one. */
+  newLink(now: number, minutes = 15): string {
     const key = newKey()
-    this.store.setSetting(LINK, { hash: hashKey(key), until: forever ? null : now + LINK_MS } satisfies Link)
+    this.store.setSetting(LINK, { hash: hashKey(key), until: now + minutes * MINUTE } satisfies Link)
     return key
   }
 
@@ -35,7 +35,7 @@ export class Admins {
   claim(device: string, key: string, now: number): boolean {
     const link = this.store.setting<Link | null>(LINK)
     if (!link || !isKey(key) || !sameHash(link.hash, hashKey(key))) return false
-    if (link.until !== null && now > link.until) return false
+    if (now > link.until) return false
     this.store.setSetting(LINK, null)
     this.store.saveDevice({ hash: device, admin: true, name: null, avatar: null, createdAt: now, seenAt: now })
     return true

@@ -93,11 +93,11 @@ describe('the admin', () => {
   test('nobody else can open rooms, look or change anything', async () => {
     w = new World()
     const p = await w.phone()
-    for (const cmd of [{ do: 'open', lang: 'bg' }, { do: 'close', room: 'ABCDE' }, { do: 'model', on: false }, { do: 'game', game: 'mafia', on: false }]) {
+    for (const cmd of [{ do: 'look' }, { do: 'open', lang: 'bg' }, { do: 'close', room: 'ABCDE' }, { do: 'model', on: false }, { do: 'game', game: 'mafia', on: false }]) {
       expect((await p.post('/api/admin', cmd)).status).toBe(403)
     }
-    expect((await fetch(new URL('/api/admin', w.hub.url), { headers: p.headers() })).status).toBe(403)
-    expect((await fetch(new URL('/api/admin', w.hub.url))).status).toBe(403)
+    expect((await fetch(new URL('/api/admin', w.hub.url), { headers: p.headers() })).status).toBe(405)
+    expect((await new TestPhone(w, 'nobody').post('/api/admin', { do: 'look' })).status).toBe(401)
   })
 
   test('guessing links is limited', async () => {
@@ -119,8 +119,7 @@ describe('the admin', () => {
     admin.send({ t: 'host', command: { do: 'start' } })
     for (const p of people) await p.until((v) => v.play !== null)
     for (const p of people) p.move('ready', {})
-    const res = await fetch(new URL('/api/admin', w.hub.url), { headers: admin.headers() })
-    const seen = await res.text()
+    const seen = await (await admin.post('/api/admin', { do: 'look' })).text()
     expect(seen).toContain('guest1')
     for (const secret of ['wolf', 'seer', 'doctor', 'villager', 'role', 'view', 'device', 'seed']) expect(seen).not.toContain(secret)
     const keys = (p: TestPhone) => Object.keys(p.view!.play!.view as object).sort()
@@ -233,10 +232,27 @@ test('one address can not use up every connection', async () => {
   const phones = await Promise.all(Array.from({ length: 80 }, (_, i) => w.phone(`p${i}`)))
   for (const x of phones) await x.open()
   await expect(p.open()).rejects.toThrow()
+  // Someone who's playing gets in all the same.
+  const admin = phones[1]!
+  await admin.post('/api/admin/claim', { key: w.hub.admins.newLink(Date.now()) })
+  const { room } = (await (await admin.post('/api/admin', { do: 'open', lang: 'en' })).json()) as { room: string }
+  admin.send({ t: 'enter', room })
+  admin.send({ t: 'join', name: 'Ana', avatar: 'fox' })
+  await admin.until((v) => v.you !== null)
+  await admin.open()
   phones[0]!.ws!.close()
   await phones[0]!.gone()
   await Bun.sleep(20)
   await p.open()
+})
+
+test('a connection that never goes into a room is closed', async () => {
+  w = new World({ enterMs: 30 })
+  const p = await (await w.phone()).open()
+  expect(await p.gone()).toEqual({ code: 4001, reason: 'idle' })
+  const { people } = await w.party(1)
+  await Bun.sleep(60)
+  expect(people[0]!.closed).toBeNull()
 })
 
 test('the log of a whole evening holds no names, answers, codes or cookies', async () => {

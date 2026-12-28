@@ -8,7 +8,7 @@ There are no accounts. A phone gets a secret key, and a room code lets it into a
 - **Seat:** tied to the device. A locked phone, a reload or a change of network brings the person back to the same place.
 - **Two open tabs:** the last one is active, the other shows "Continue here".
 - **Missing player:** 60 seconds of grace, then the game goes on without them. They can come back at any time.
-- **Admin:** the first start prints a one-time link in the terminal. The device that opens it becomes the admin and can pair another one with a QR code.
+- **Admin:** the first start prints a one-time link in the terminal, good for an hour. The device that opens it becomes the admin and can pair another one with a QR code. `docker compose exec hub bun run admin-link` makes a new one.
 - **Handing over a seat:** the host shows a one-time code, valid for 5 minutes. The old phone loses the seat.
 
 ## Threats
@@ -16,7 +16,10 @@ There are no accounts. A phone gets a secret key, and a room code lets it into a
 | Threat | Defence |
 | --- | --- |
 | A stranger finds the public address | Only the admin opens rooms. The code is 5 letters and dies with the room |
-| Guessing codes | A limit on wrong codes per address and one for the whole server. A party shares one address, so the first allows for 20 phones |
+| Guessing codes | A limit on wrong codes per address and one for the whole server. A party shares one address, so the first allows for 20 phones. Whoever has a seat gets back in regardless |
+| Using up all connections | 80 per address, 300 in all, and one that doesn't go into a room is closed after 10 seconds. People with a seat always get in |
+| Uninvited guests | The host locks the room and removes them |
+| Made-up addresses in headers | Believed only from our own tunnel, and only the entry it added |
 | Another site opens a WebSocket as the player | `Origin` check and a `SameSite` cookie |
 | A player reads the network traffic for roles | A view holds only what's allowed. `checkGame` looks for leaks in every game |
 | The admin sees too much | The admin page is built from public data only, with the same check |

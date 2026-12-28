@@ -29,6 +29,9 @@ export class Store {
 
   constructor(path: string) {
     this.db = new Database(path, { create: true })
+    // `admin-link` opens the same file for a moment. Wait for it instead of failing.
+    this.db.exec('PRAGMA busy_timeout = 2000')
+
     const version = this.db.query<{ user_version: number }, []>('PRAGMA user_version').get()!.user_version
     if (version > VERSION) {
       this.db.close()

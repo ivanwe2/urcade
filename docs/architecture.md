@@ -41,7 +41,7 @@ Admin belongs to a **device**, host to a **seat**. In a game both are ordinary p
 | Role | Who | May do |
 | --- | --- | --- |
 | **Admin** | Whoever runs the server, on any device they pair | Open and close rooms, turn games on or off, model settings and test, see connection quality |
-| **Host** | The admin's seat, or whoever has been in the room longest. Passes on after 60 seconds away, and back when they return | Pick the game and options, start, pause, skip, end, remove someone, hand a seat to another phone |
+| **Host** | The admin's seat, or whoever has been in the room longest. Passes on after 60 seconds away, and back when they return | Pick the game and options, start, pause, skip, end, lock the room, remove someone, hand a seat to another phone |
 | **Player** | Anyone with a seat | Play |
 | **Watcher** | Late arrivals, the shared screen | See the public view; gets a seat in the next game |
 | **AI host** | The model | Write questions and stories. No say over rules, points or roles |
@@ -96,12 +96,13 @@ JSON over one WebSocket, one object each.
 
 | Client sends | Server sends |
 | --- | --- |
-| `hello` (room, client version) | `room`: people, host, status, scores |
-| `join` (name, avatar) | `view`: phase, time left, what this seat may see |
-| `move` (own id, phase, name, input) | `ok` or `refused` with a code the phone translates |
-| `host` (command) | `bye` with a reason: replaced by another tab, removed, new version |
+| `enter` (room code) | `room`: everything this phone may see, and the public address |
+| `join` (name, avatar) | `ok` for a move, `no` with a code the phone translates |
+| `move` (own id, phase number, name, input) | `handover`: a one-time code for the host |
+| `host` (command), `handover`, `claim`, `ping` | `bye` with a reason: replaced by another tab, moved, removed, closed |
 
-- Every change sends the whole view, a few KB. Reconnecting is `hello` and one view.
+- Every change sends the whole view, a few KB. Reconnecting is `enter` and one view.
+- `POST /api/hello` comes first. It gives a new phone its cookie and says which version of the page the hub has, so an old page reloads itself.
 - A move carries its own id, so one sent twice counts once. It carries its phase, so a tap that arrives late is refused, not counted in the next phase.
 
 ## Folders
