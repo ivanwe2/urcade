@@ -1,0 +1,52 @@
+# Mafia
+
+> **Draft.** Playable as written; to be discussed in depth before the rehearsal.
+
+6 to 20 players. The server is the narrator, so everybody plays. Four roles: wolf, seer, doctor and villager. A game of 10 takes about 25 to 30 minutes.
+
+## Phases
+
+| Phase | Time | What happens |
+| --- | --- | --- |
+| `deal` | 12 s | Hold a finger on the card to see your role |
+| `night` | 40 s, at least 20 | Everyone taps one person: wolves a victim, the seer someone to check, the doctor someone to protect, villagers who they suspect |
+| `morning` | 10 s | The narrator says what happened. Nobody dies on the first night |
+| `talk` | 2, 4 or 6 min | In person. Ends early when more than half tap "ready to vote" |
+| `vote` | 30 s | Secret, at the same time. "Nobody" is a choice. A tie sends nobody out |
+| `verdict` | 10 s | Who voted for whom |
+| `end` | | The whole story: roles, night choices, who suspected whom |
+
+The village wins when no wolves are left. The wolves win when they're at least half of the living.
+
+## Details
+
+- **Roles of the dead:** the host picks before each game: shown at once (default) or only at the end.
+- **Wolves disagree:** they see each other's choice live and can change it. Most choices win, a tie is drawn at random, no choice means nobody dies.
+- **All phones look the same at night.** The screen says "Choose"; your task shows only while you hold a finger on it. Everyone gets a short text afterwards, so the seer isn't the only one reading.
+- **The dead** keep talking and have one last vote, to use once. They don't see the roles of the living.
+- **The doctor** can't protect the same person two nights in a row.
+- **Points,** only at the end: winners 3, still alive 1, the seer 1 for each wolf found.
+- **Awards:** best liar, sharpest eye, first to go.
+
+## How many wolves
+
+From a simulation of 200,000 games per size:
+
+| Players | Wolves | Village wins, random votes | Village wins, slightly better votes |
+| --- | --- | --- | --- |
+| 6–9 | 2 | 49–57% | 57–75% |
+| 10–14 | 3 | 39–47% | 56–71% |
+| 15–18 | 4 | 33–39% | 58–67% |
+| 19–20 | 5 | 27–30% | 54–58% |
+
+"Slightly better" means that on 20% of the days the village hits a wolf on purpose.
+
+What the simulated players do, so the balance test can repeat it:
+
+- No death on the first night, but the seer checks someone.
+- The seer checks a random living person they haven't checked. When they know a living wolf, they say so the next day and that wolf goes out.
+- From then on the wolves go for the seer, and the doctor protects them every other night. Otherwise both choose at random, the wolves never one of their own.
+- Without a known wolf the day's vote is random, but after the seer has spoken it spares them and the people they cleared.
+- Ties and the dead's last vote aren't in it.
+
+The numbers get adjusted after real games.

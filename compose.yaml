@@ -1,0 +1,27 @@
+# docker compose up                    play on this computer and the home network
+# docker compose --profile share up    also get a public address for phones anywhere
+services:
+  hub:
+    build: .
+    init: true
+    restart: unless-stopped
+    ports: ["${PORT:-8080}:8080"]
+    env_file: [{ path: .env, required: false }]
+    environment:
+      TUNNEL_METRICS: http://tunnel:2000
+    volumes: ["data:/data"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: [share]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --metrics 0.0.0.0:2000 --url http://hub:8080
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  data:

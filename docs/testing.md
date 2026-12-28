@@ -1,41 +1,23 @@
 # Tests
 
-Every game goes through the same checks, so a new one can't quietly break what matters.
+Every game goes through the same checks, so a new one can't quietly break what matters. They need no work from the author.
 
-| Check | What it proves | Where |
-| --- | --- | --- |
-| Replay | The same actions give the same game | `gametest` |
-| Random play, 10,000 games | No panic, the game always ends, a refused move changes nothing | `gametest` |
-| Leaks | No player's view has another's secret, such as a role or who the bot is | `gametest` |
-| Sizes | Works with the fewest, the most and an odd number of players | `gametest` |
-| Model off | The game finishes when every model request fails | `gametest` |
-| Balance | Mafia's win rates stay in the expected range | `internal/games/mafia` |
-| Restart | The server is killed mid-round and the round goes on | `internal/platform/room` |
-| Real browsers | Playwright with 3 phones and 12 bots plays a whole game | `web/e2e` |
+| Check | What it proves |
+| --- | --- |
+| Same seed, same game | No hidden clock or randomness |
+| Random play | No crash, the game always ends, a refused move changes nothing |
+| Sizes | Works with the fewest, the most and an odd number of players |
+| Model off | The game finishes on fallbacks alone |
+| Secret moves | The game is played twice with one person's move different. Nobody else's view changes before the phase ends, unless the move says `seenBy` |
+| Dealt secrets | The game gives a `twin`: itself, with the secrets this viewer shouldn't know shuffled. Both views are identical |
 
-`go test -short` runs 200 random games instead of 10,000.
+Each check has a deliberately broken game that it must catch. A failure prints the seed.
 
-## `gametest`
+Besides that:
 
-```go
-package gametest
-
-type Options struct {
-	Games int // random games over all sizes; 0 means 10,000
-	// Leaks says what this viewer must not be able to read in this state.
-	Leaks func(s game.State, v game.Viewer, view json.RawMessage) error
-}
-
-func Check(g game.Game, o Options) error // the first broken check, by name
-func Run(t *testing.T, g game.Game, o Options)
-```
-
-`Check` is separate so the checks can be tested themselves: each has a deliberately broken game that it must catch.
-
-## Playing alone
-
-`cmd/bots` puts as many made-up players as you like in a real room. That's how one person tests a game for 15:
-
-```bash
-go run ./cmd/bots -url http://localhost:8080 -room ABCDE -n 14
-```
+| Check | Where |
+| --- | --- |
+| Mafia's win rates stay in the expected range | `games/mafia` |
+| Killed and resumed mid-round, with the same time left | `packages/engine`, `apps/hub` |
+| Imports stay within their part | `test/boundaries.test.ts` |
+| Whole games in WebKit and Chromium, 3 phones and 12 bots | `e2e/` |

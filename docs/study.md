@@ -1,5 +1,7 @@
 # The study: can people spot the AI?
 
+> **Later.** Version 0.1 records nothing, so there is no consent screen. This is the plan for when the study comes back.
+
 We measure whether the people in one group of friends find the bot's answer more often than chance. In [Human or Not](https://arxiv.org/abs/2305.20010) players guessed right in 68% of the games, and in 60% when they were facing a bot. That was a choice between two options and ours is between six or seven, so the percentages can't be compared directly.
 
 ## Hypotheses
