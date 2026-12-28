@@ -59,7 +59,7 @@ export class Rooms {
     this.o.store.touch(this.o.now())
     for (const alarm of this.alarms.values()) clearTimeout(alarm)
     this.alarms.clear()
-    for (const phone of [...this.phones.values()]) phone.bye('closed')
+    // No goodbye: the phones should keep trying until the hub is back.
     this.phones.clear()
   }
 
