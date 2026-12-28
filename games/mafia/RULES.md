@@ -8,13 +8,13 @@
 
 | Phase | Time | What happens |
 | --- | --- | --- |
-| `deal` | 12 s | Hold a finger on the card to see your role |
+| `deal` | 20 s, at least 6 | Hold a finger on the card to see your role |
 | `night` | 40 s, at least 20 | Everyone taps one person: wolves a victim, the seer someone to check, the doctor someone to protect, villagers who they suspect |
-| `morning` | 10 s | The narrator says what happened. Nobody dies on the first night |
+| `morning` | 12 s | The narrator says what happened. Nobody dies on the first night |
 | `talk` | 2, 4 or 6 min | In person. Ends early when more than half tap "ready to vote" |
 | `vote` | 30 s | Secret, at the same time. "Nobody" is a choice. A tie sends nobody out |
-| `verdict` | 10 s | Who voted for whom |
-| `end` | | The whole story: roles, night choices, who suspected whom |
+| `verdict` | 12 s | Who voted for whom |
+| `story` | 30 s | The whole story: roles, night choices, who suspected whom |
 
 The village wins when no wolves are left. The wolves win when they're at least half of the living.
 
@@ -24,7 +24,9 @@ The village wins when no wolves are left. The wolves win when they're at least h
 - **Wolves disagree:** they see each other's choice live and can change it. Most choices win, a tie is drawn at random, no choice means nobody dies.
 - **All phones look the same at night.** The screen says "Choose"; your task shows only while you hold a finger on it. Everyone gets a short text afterwards, so the seer isn't the only one reading.
 - **The dead** keep talking and have one last vote, to use once. They don't see the roles of the living.
-- **The doctor** can't protect the same person two nights in a row.
+- **The doctor** may protect themselves, but nobody two nights in a row. The first night doesn't count, because nobody can die.
+- **Someone who leaves** and is still away after a whole night is out. A phone that was locked for a while is no reason to die.
+- **If nothing ever happens,** the wolves win after twice as many nights as there are players.
 - **Points,** only at the end: winners 3, still alive 1, the seer 1 for each wolf found.
 - **Awards:** best liar, sharpest eye, first to go.
 
@@ -49,4 +51,4 @@ What the simulated players do, so the balance test can repeat it:
 - Without a known wolf the day's vote is random, but after the seer has spoken it spares them and the people they cleared.
 - Ties and the dead's last vote aren't in it.
 
-The numbers get adjusted after real games.
+`balance.test.ts` plays these games and keeps every size within 3 points of its row. The numbers get adjusted after real games.

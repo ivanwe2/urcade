@@ -115,6 +115,11 @@ describe('games', () => {
     now += 10_000
     const port = Number(w.hub.url.port)
     await w.stop()
+    // Nobody was told that it's over, so every phone keeps trying.
+    for (const p of people) {
+      await p.gone()
+      expect(p.got.some((m) => m.t === 'bye')).toBe(false)
+    }
     now += 60_000
     w.start(port)
     for (const p of people) {

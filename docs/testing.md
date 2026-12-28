@@ -14,7 +14,7 @@ Every game goes through the same checks, so a new one can't quietly break what m
 | Secret moves | The game is played twice with one person's move different. Nobody else's view changes before the phase ends, unless the move says `seenBy` |
 | Dealt secrets | The game gives a `twin`: itself, with the secrets this viewer shouldn't know shuffled. Both views are identical |
 
-Each check has a deliberately broken game that it must catch. A failure says what to do and prints the seed. `CHECK_GAMES=5000 bun run test` looks harder than the usual 200 games.
+Each check has a deliberately broken game that it must catch. A failure says what to do and prints the seed. `bun run check:games whobot --games 5000` looks harder, and `--json` is for agents.
 
 Besides that:
 

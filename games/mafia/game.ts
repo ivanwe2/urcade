@@ -72,7 +72,8 @@ function endNight(state: State, ctx: Ctx): void {
   const lost = state.away.filter((id) => state.alive.includes(id) && !ctx.present.includes(id) && id !== died)
 
   state.nights.push({ picks: state.picks, victim, saved, died })
-  state.guarded = guarded
+  // The first night is harmless, so it doesn't use up the doctor's choice.
+  state.guarded = first ? null : guarded
   if (died) remove(state, [died], true)
   if (lost.length) remove(state, lost, false)
   const kind = first ? 'first' : died ? 'died' : saved ? 'saved' : lost.length ? 'lost' : 'quiet'
