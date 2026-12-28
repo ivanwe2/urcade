@@ -1,0 +1,35 @@
+# The first plan for ork: three orders that don't depend on each other.
+# llm and whobot-rules belong to stage 2 and start early.
+name = "stage-1-parallel"
+checks = ["go vet ./...", "go test -short ./..."]
+context = '''
+Read AGENTS.md, docs/architecture.md and internal/game/game.go first.
+Tests never need a network or a real model: use net/http/httptest.
+Every dependency is already in go.mod. Don't add one.
+'''
+
+[defaults]
+kind = "feature"
+max_cost = 0.3
+escalate = true
+
+[[orders]]
+id = "store"
+goal = "Build the SQLite store: the section `store` in docs/plans/stage-1.md, with exactly the functions it lists and a test for each of its points"
+paths = ["docs/plans/stage-1.md", "internal/game/game.go"]
+write_scope = ["internal/platform/store/**"]
+checks = ["go test ./internal/platform/store"]
+
+[[orders]]
+id = "llm"
+goal = "Build the client for an OpenAI-compatible server: the section `llm` in docs/plans/stage-2.md, with exactly the functions it lists and a test for each of its points"
+paths = ["docs/plans/stage-2.md"]
+write_scope = ["internal/llm/**"]
+checks = ["go test ./internal/llm"]
+
+[[orders]]
+id = "whobot-rules"
+goal = "Build the rules of Who's the Bot as a game.Game: the section `whobot-rules` in docs/plans/stage-2.md, by the rules in docs/games/whobot.md, with a test for each of its points"
+paths = ["docs/plans/stage-2.md", "docs/games/whobot.md", "internal/game/game.go", "internal/game/gametest/gametest.go"]
+write_scope = ["internal/games/whobot/**"]
+checks = ["go test ./internal/games/whobot"]
