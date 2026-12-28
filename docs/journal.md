@@ -2,6 +2,15 @@
 
 What happened, what broke, what we changed. Newest first.
 
+## 2026-12-29: the rules of both games
+
+- **Done:** Who's the Bot and Mafia, and `urcade check`. 1,000 random games of each found nothing wrong.
+- **Changed:** options name their default. "The first one is the default" broke when JavaScript sorted `'4', '2', '6'` by itself.
+- **Changed:** every engine step works on a copy made through JSON. Two names for one object used to stay together until the first restart.
+- **Changed:** games can remember something between two games in a room. Who's the Bot needs it for leftover questions.
+- **Found by simulation (ork):** Mafia with 6 players was 4 points harder for the village than our table said. The doctor's harmless first night used up a choice. Now it doesn't count, and all 30 cases fit.
+- **ork:** the simulation took 9 minutes on the local model and ran out of turns, because the failing case was our mistake, not its own.
+
 ## 2026-12-29: engine
 
 - **Done:** the game contract, the engine as one pure function, and `checkGame`. `games/highest` is the example.

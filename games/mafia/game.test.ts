@@ -87,6 +87,7 @@ describe('night', () => {
 
   test('the doctor can not protect the same person twice in a row, but can later', () => {
     const v = new Village().night({ p4: 'p4' }).day({}).next()
+    v.night({ p4: 'p4' }).day({}).next() // the first night didn't count
     expect(v.choose('p4', 'p4')).toBe('not-that-one')
     v.night({ p4: 'p6' }).day({}).next()
     expect(v.choose('p4', 'p4')).toBeUndefined()

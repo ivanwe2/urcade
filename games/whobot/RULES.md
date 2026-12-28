@@ -16,12 +16,14 @@
 | Phase | Time | What happens |
 | --- | --- | --- |
 | `prepare` | 60 s | Rules in three lines. Everyone writes a question and, if they like, a no-go topic. Skipping is fine |
+| `mix` | 5 to 20 s | The rules again, while the bot looks through the questions for no-go topics |
 | `write` | 60 s | Everyone answers in up to 80 characters |
 | `vote` | 45 s | Up to 6 human answers and exactly 1 from the bot, shuffled. Pick the bot and your favourite. Meanwhile the model prepares the next round |
 | `reveal` | 15 s | Answers turn over one by one, the bot last, with who fell for what and who wrote the question |
 | `scores` | 8 s | The scoreboard |
+| `toofew` | 5 s | Instead of a vote, when fewer than 3 people answered |
 
-A phase ends early when everyone's done.
+A phase ends early when everyone's done. If the bot is still writing, the round waits for it, and nobody can tell.
 
 ## Points
 
@@ -31,7 +33,7 @@ A phase ends early when everyone's done.
 | Someone's favourite is your answer | +1 per vote | +1 per vote |
 | Someone thought you were the bot | 0 | +1 per vote |
 
-**Awards:** best detective, crowd favourite, most robotic human.
+**Awards:** best detective, crowd favourite, most robotic human. Shared by two at most.
 
 ## The bot
 
@@ -43,7 +45,7 @@ A phase ends early when everyone's done.
 ## Rules that keep it fair
 
 - **More than 6 players:** authors take turns, so everyone is shown about equally often. Everyone always votes.
-- **No small giveaways:** every answer loses its final full stop and its first letter becomes lower case.
+- **No small giveaways:** every answer loses its final full stop, capital first letter, curly quotes and long dashes.
 - **Not yourself:** your own answer is marked, and you can't vote for it.
 - **Secret until the reveal:** the view never says which answer is the bot's, who wrote what, or whether the model has answered.
 
