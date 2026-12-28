@@ -158,6 +158,30 @@ describe('room codes', () => {
     expect((await guess(1))[0]).toBe('no-room')
   })
 
+  test('someone who has a seat gets back in while others are guessing', async () => {
+    w = new World()
+    const { code, people } = await w.party(2)
+    const [host] = people
+    for (let i = 0; i < 60; i++) await host!.post('/api/admin/claim', { key: newKey() })
+    const stranger = await (await w.phone('stranger')).open()
+    stranger.send({ t: 'enter', room: code })
+    expect((await stranger.next('no')).code).toBe('slow-down')
+    people[1]!.got.length = 0
+    await people[1]!.open()
+    people[1]!.send({ t: 'enter', room: code })
+    expect((await people[1]!.until(() => true)).you).toBe('p2')
+  })
+
+  test('only what our own proxy added to the list of addresses counts', async () => {
+    w = new World({ trusted: () => true })
+    const p = await w.phone()
+    const statuses: number[] = []
+    for (let i = 0; i < 61; i++) {
+      statuses.push((await p.post('/api/admin/claim', { key: newKey() }, { 'x-forwarded-for': `10.0.0.${i}, 203.0.113.7` })).status)
+    }
+    expect(statuses.at(-1)).toBe(429)
+  })
+
   test('headers about the address count only from our own tunnel', async () => {
     w = new World() // nothing is trusted
     const p = await w.phone()
@@ -201,6 +225,18 @@ describe('messages', () => {
     p.send({ t: 'handover', seat: 'p1' })
     expect((await p.next('no')).code).toBe('not-host')
   })
+})
+
+test('one address can not use up every connection', async () => {
+  w = new World()
+  const p = await w.phone()
+  const phones = await Promise.all(Array.from({ length: 80 }, (_, i) => w.phone(`p${i}`)))
+  for (const x of phones) await x.open()
+  await expect(p.open()).rejects.toThrow()
+  phones[0]!.ws!.close()
+  await phones[0]!.gone()
+  await Bun.sleep(20)
+  await p.open()
 })
 
 test('the log of a whole evening holds no names, answers, codes or cookies', async () => {

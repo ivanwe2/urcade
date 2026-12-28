@@ -29,17 +29,18 @@ export class Store {
 
   constructor(path: string) {
     this.db = new Database(path, { create: true })
-    // WAL so a reader never blocks a writer; NORMAL is enough with WAL.
-    this.db.exec('PRAGMA journal_mode = WAL')
-    this.db.exec('PRAGMA synchronous = NORMAL')
-    // Deleted text must not linger in free pages.
-    this.db.exec('PRAGMA secure_delete = ON')
-
     const version = this.db.query<{ user_version: number }, []>('PRAGMA user_version').get()!.user_version
     if (version > VERSION) {
       this.db.close()
       throw new Error(`store schema version ${version} is newer than this hub supports (${VERSION})`)
     }
+
+    // Only now: these change the file, and a newer one isn't ours to touch.
+    // WAL so a reader never blocks a writer; NORMAL is enough with WAL.
+    this.db.exec('PRAGMA journal_mode = WAL')
+    this.db.exec('PRAGMA synchronous = NORMAL')
+    // Deleted text must not linger in free pages.
+    this.db.exec('PRAGMA secure_delete = ON')
 
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS rooms (

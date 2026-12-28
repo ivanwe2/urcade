@@ -40,6 +40,8 @@ export class Rooms {
   private readonly alarms = new Map<string, ReturnType<typeof setTimeout>>()
   private readonly phones = new Map<string, Phone>()
   private readonly handovers = new Map<string, { room: string; seat: string; until: number }>()
+  /** What was saved last, so nothing is written or sent when nothing has changed. */
+  private readonly saved = new Map<string, string>()
 
   constructor(o: RoomsOptions) {
     this.o = o
@@ -74,17 +76,19 @@ export class Rooms {
     const seed = [...crypto.getRandomValues(new Int32Array(4))] as Seed
     const room = createRoom({ code, lang, seed, now: this.o.now() })
     this.rooms.set(code, room)
-    this.o.store.saveRoom(room)
+    this.save(room)
     this.schedule(room)
     return code
   }
 
-  has(code: string): boolean {
-    return this.rooms.has(cleanCode(code))
+  /** Whether this device belongs in that room already. */
+  hasSeat(device: string, rawCode: string): boolean {
+    return this.rooms.get(cleanCode(rawCode))?.seats.some((s) => s.device === device) ?? false
   }
 
   close(code: string): boolean {
     if (!this.rooms.delete(code)) return false
+    this.saved.delete(code)
     clearTimeout(this.alarms.get(code))
     this.alarms.delete(code)
     for (const [key, h] of this.handovers) if (h.room === code) this.handovers.delete(key)
@@ -101,12 +105,13 @@ export class Rooms {
   overview() {
     const now = this.o.now()
     return [...this.rooms.values()].map((room) => {
-      const view = phoneView(room, null, now, this.o.games)
+      // Without the running game: an admin has no business seeing it, not even by accident.
+      const view = phoneView({ ...room, running: null, results: null }, null, now, this.o.games)
       return {
         code: view.code,
         lang: view.lang,
         status: view.status,
-        game: view.play?.game ?? view.chosen?.game ?? null,
+        game: room.running?.id ?? view.chosen?.game ?? null,
         people: view.people.map(({ name, here, watching }) => ({ name, here, watching })),
       }
     })
@@ -215,7 +220,7 @@ export class Rooms {
 
     this.rooms.set(code, result.room)
     // Saved before anyone sees it, so a crash can't take back what a phone has shown.
-    this.o.store.saveRoom(result.room)
+    const changed = this.save(result.room)
 
     for (const { device, why } of result.bye) {
       const phone = this.phones.get(device)
@@ -228,20 +233,53 @@ export class Rooms {
       return result.refused
     }
     this.schedule(result.room)
-    for (const phone of this.phones.values()) if (phone.room === code) this.show(phone)
+    if (changed) this.showRoom(code)
+    // Someone who comes back needs a view even when nothing is new.
+    else if (event.type === 'connect') this.showOne(event.device)
     for (const ask of result.asks) this.askModel(code, ask)
     return result.refused
+  }
+
+  /** Whether there was anything new. A disk that's full mustn't stop the game. */
+  private save(room: Room): boolean {
+    const text = JSON.stringify(room)
+    if (this.saved.get(room.code) === text) return false
+    this.saved.set(room.code, text)
+    try {
+      this.o.store.saveRoom(room)
+    } catch (e) {
+      this.o.log(`a room could not be saved: ${e instanceof Error ? e.name : 'error'}`)
+    }
+    return true
   }
 
   private show(phone: Phone): void {
     const room = phone.room && this.rooms.get(phone.room)
     if (!room) return
-    phone.send({ t: 'room', view: phoneView(room, phone.device, this.o.now(), this.o.games), address: this.o.address() })
+    let view
+    try {
+      view = phoneView(room, phone.device, this.o.now(), this.o.games)
+    } catch (e) {
+      // A game that can't be shown is over. Everyone is back in the lobby, with their points.
+      this.o.log(`game "${room.running?.id}" could not be shown: ${where(e instanceof Error ? e : new Error())}`)
+      if (room.running) this.dispatch(room.code, { type: 'broke' })
+      return
+    }
+    phone.send({ t: 'room', view, address: this.o.address() })
+  }
+
+  private showRoom(code: string): void {
+    for (const phone of [...this.phones.values()]) if (phone.room === code) this.show(phone)
+  }
+
+  private showOne(device: string): void {
+    const phone = this.phones.get(device)
+    if (phone) this.show(phone)
   }
 
   /** Everyone gets a fresh view, for example when the public address is known. */
   showAll(): void {
-    for (const phone of this.phones.values()) this.show(phone)
+    for (const phone of [...this.phones.values()]) this.show(phone)
   }
 
   private schedule(room: Room): void {
