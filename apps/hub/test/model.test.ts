@@ -206,6 +206,14 @@ test('a think block is removed', async () => {
   }
 })
 
+test('a closing think tag inside the JSON payload is kept', async () => {
+  const { baseUrl } = serve(() => chat('<think>hmm</think>{"a":"x </think> y"}'))
+  const reply = await askModel(config(baseUrl), ask())
+  expect(reply.ok).toBe(true)
+  if (!reply.ok) return
+  expect(reply.data).toEqual({ a: 'x </think> y' })
+})
+
 test('a failure holds no key, prompt or reply text', async () => {
   const secret = 'sk-very-secret'
   const prompt = 'the secret prompt'

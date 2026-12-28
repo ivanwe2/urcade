@@ -117,7 +117,8 @@ function clean(content: string): string {
 }
 
 function stripThink(text: string): string {
-  const end = text.lastIndexOf('</think>')
+  // First closing tag only: a later one may be data inside the JSON payload.
+  const end = text.indexOf('</think>')
   return end === -1 ? text : text.slice(end + '</think>'.length)
 }
 
