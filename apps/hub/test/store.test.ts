@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test'
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Database } from 'bun:sqlite'
@@ -87,13 +87,12 @@ test('a deleted room is gone and its text is in none of the store files', () => 
   store.saveRoom(room('FGHIJ', 'OtherName'))
   store.deleteRoom('ABCDE')
   expect(store.rooms().map((r) => r.code)).toEqual(['FGHIJ'])
+  const text = () => readdirSync(dir).map((f) => readFileSync(join(dir, f), 'latin1')).join('')
+  // At once, not only when the hub stops.
+  expect(text()).not.toContain('ZebraUniqueName')
   store.close()
-
-  for (const file of readdirSync(dir)) {
-    const full = join(dir, file)
-    if (!existsSync(full)) continue
-    expect(readFileSync(full, 'utf8')).not.toContain('ZebraUniqueName')
-  }
+  expect(text()).not.toContain('ZebraUniqueName')
+  expect(text()).toContain('OtherName')
 })
 
 test('a broken row is skipped and stays in the file', () => {

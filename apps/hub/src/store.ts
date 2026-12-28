@@ -1,5 +1,5 @@
 import { Database, type Statement } from 'bun:sqlite'
-import type { Room } from '../../../packages/engine/src/room.ts'
+import type { Room } from '@urcade/engine'
 
 export type Device = {
   hash: string
@@ -101,6 +101,8 @@ export class Store {
 
   deleteRoom(code: string): void {
     this.deleteRoomStmt.run(code)
+    // The side file still holds every earlier version of the room, names and answers included.
+    this.db.exec('PRAGMA wal_checkpoint(TRUNCATE)')
   }
 
   device(hash: string): Device | null {
