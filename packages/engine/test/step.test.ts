@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { defineGame, seedFrom, z } from '@urcade/sdk'
 import highest from '../../../games/highest/game.ts'
-import { nextAlarm } from '../src/index.ts'
+import { nextAlarm, step } from '../src/index.ts'
 import { notes, Table } from './helpers.ts'
 
 const table = () => new Table({ notes, highest })
@@ -310,12 +310,44 @@ describe('the end', () => {
     expect(t.view('b').people).toHaveLength(2)
   })
 
+  test('a game can remember something until the room closes', () => {
+    const counting = defineGame({
+      id: 'counting', name: { en: 'Counting', bg: 'Броене' }, players: [1, 9],
+      setup: (ctx): { times: number } => {
+        const times = ((ctx.memory as number | null) ?? 0) + 1
+        ctx.remember(times)
+        return { times }
+      },
+      start: 'a', phases: { a: { seconds: 5, end: (_s, ctx) => ctx.finish() } },
+      view: (s) => s, twin: null, bot: () => null,
+    })
+    const t = new Table({ counting }).join('a').start('counting')
+    expect(t.view('a').play!.view).toEqual({ times: 1 })
+    t.wait(5)
+    expect(t.start('counting').view('a').play!.view).toEqual({ times: 2 })
+  })
+
   test('skip goes where the game says', () => {
     const t = table().join('a', 'b').start('notes').wait(30)
     expect(t.phase).toBe('read')
     t.host({ do: 'skip' })
     expect(t.phase).toBe('write')
   })
+})
+
+test('two names for one object come apart at once, not only after a restart', () => {
+  const twice = defineGame({
+    id: 'twice', name: { en: 'Twice', bg: 'Два пъти' }, players: [1, 9],
+    setup: () => { const one = { n: 0 }; return { a: one, b: one } },
+    start: 'x', phases: { x: { seconds: 5, end: (s) => { s.a.n++; return 'x' } } },
+    view: (s) => ({ a: s.a.n, b: s.b.n }), twin: null, bot: () => null,
+  })
+  const t = new Table({ twice }).join('a')
+  t.host({ do: 'choose', game: 'twice' })
+  // Without saving in between, the way the hub keeps a room in memory.
+  const { room } = t.host({ do: 'start' })
+  const next = step(room, { type: 'alarm' }, t.now + 5000, t.games).room
+  expect(next.running!.state).toEqual({ a: { n: 1 }, b: { n: 0 } })
 })
 
 test('the same seed gives the same game', () => {

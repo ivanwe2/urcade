@@ -82,7 +82,7 @@ export const notes = defineGame({
   id: 'notes',
   name: { en: 'Notes', bg: 'Бележки' },
   players: [2, 4],
-  options: { length: { name: { en: 'Length', bg: 'Дължина' }, values: { short: { en: 'Short', bg: 'Къса' }, long: { en: 'Long', bg: 'Дълга' } } } },
+  options: { length: { name: { en: 'Length', bg: 'Дължина' }, values: { short: { en: 'Short', bg: 'Къса' }, long: { en: 'Long', bg: 'Дълга' } }, default: 'short' } },
   setup: (): Note => ({ notes: {}, heard: [], reply: null, left: [] }),
   start: 'write',
   phases: {

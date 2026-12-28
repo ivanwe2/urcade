@@ -16,6 +16,7 @@ const hints = {
   'twin-is-the-same': '`twin` never changed anything, so the leak check proves nothing. Shuffle the secrets in it, or set `twin: null` when the game deals none.',
   'model-off': 'The game breaks when the model fails and the fallback is used. `live` is false then.',
   bot: 'The made-up players have to play the game, or the other checks prove nothing. Let `bot` return every move with a valid input.',
+  options: 'Set `default` to one of the keys in `values`.',
   'bad-input': 'A move broke on input that its schema lets through. Make the schema stricter.',
 } as const
 
@@ -56,9 +57,14 @@ const MAX_MS = 6 * 60 * 60_000
 
 /** Plays many random games and gives back the first problem, or null. */
 export function checkGame(game: Game, o: CheckOptions = {}): Problem | null {
-  const games = o.games ?? Number(globalThis.process?.env.CHECK_GAMES ?? 200)
   const first = o.seed ?? 1
   const [min, max] = game.players
+  for (const [id, option] of Object.entries(game.options ?? {})) {
+    if (Object.hasOwn(option.values, option.default)) continue
+    return { check: 'options', message: `option "${id}" has no value "${option.default}", which is its default`, hint: hints.options, where: { seed: first, players: min, model: 'on', phase: null } }
+  }
+
+  const games = o.games ?? Number(globalThis.process?.env.CHECK_GAMES ?? 200)
   const seen = { twins: 0, changed: 0, moves: new Set<string>(), phases: new Set<string>() }
   const sizes = [min, max, Math.min(min + 1, max), ...Array.from({ length: max - min + 1 }, (_, i) => min + i)]
 
@@ -133,6 +139,20 @@ class Sim {
     const options = Object.fromEntries(Object.entries(game.options ?? {}).map(([id, opt]) => [id, random.pick(Object.keys(opt.values))]))
     this.send({ type: 'host', device: 'd1', command: { do: 'choose', game: game.id, options } })
     this.send({ type: 'host', device: 'd1', command: { do: 'start' } })
+    this.untilTheEnd()
+    // Some rooms play again, for games that remember something.
+    if (this.where.seed % 4 === 0) {
+      for (const s of this.room.seats) this.send({ type: 'connect', device: s.device! })
+      const host = this.room.seats.find((s) => s.id === this.room.host)!.device!
+      this.send({ type: 'host', device: host, command: { do: 'start' } })
+      this.untilTheEnd()
+    }
+    const views = [null, ...this.room.seats.map((s) => s.device)].map((d) => phoneView(this.room, d, this.now, this.games))
+    return JSON.stringify([this.trace, this.room, views])
+  }
+
+  private untilTheEnd(): void {
+    const { random } = this
     const started = this.now
 
     for (let steps = 0; this.room.running; steps++) {
@@ -147,8 +167,6 @@ class Sim {
         this.send({ type: 'alarm' })
       }
     }
-    const views = [null, ...this.room.seats.map((s) => s.device)].map((d) => phoneView(this.room, d, this.now, this.games))
-    return JSON.stringify([this.trace, this.room, views])
   }
 
   private send(event: RoomEvent): StepResult {
@@ -156,6 +174,8 @@ class Sim {
     if (result.error) this.crashed(result.error, event)
     this.room = result.room
     this.asks.push(...result.asks)
+    const forgotten = notJson(this.room.memory, 'memory')
+    if (forgotten) throw new Found('plain-json', forgotten)
     this.where.phase = this.room.running?.phase ?? this.where.phase
     if (this.room.running) {
       this.seen.phases.add(this.room.running.phase)

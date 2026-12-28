@@ -4,6 +4,10 @@
   "workspaces": {
     "": {
       "name": "urcade",
+      "dependencies": {
+        "@urcade/engine": "workspace:*",
+        "@urcade/sdk": "workspace:*",
+      },
       "devDependencies": {
         "@tailwindcss/vite": "^4.3.5",
         "@types/bun": "1.5",
@@ -40,9 +44,32 @@
         "@urcade/sdk": "workspace:*",
       },
     },
+    "games/mafia": {
+      "name": "@urcade/game-mafia",
+      "version": "0.0.0",
+      "dependencies": {
+        "@urcade/engine": "workspace:*",
+        "@urcade/sdk": "workspace:*",
+      },
+    },
+    "games/whobot": {
+      "name": "@urcade/game-whobot",
+      "version": "0.0.0",
+      "dependencies": {
+        "@urcade/engine": "workspace:*",
+        "@urcade/sdk": "workspace:*",
+      },
+    },
     "packages/cli": {
       "name": "@urcade/cli",
       "version": "0.0.0",
+      "bin": {
+        "urcade": "./src/index.ts",
+      },
+      "dependencies": {
+        "@urcade/engine": "workspace:*",
+        "@urcade/sdk": "workspace:*",
+      },
     },
     "packages/engine": {
       "name": "@urcade/engine",
@@ -198,6 +225,10 @@
     "@urcade/engine": ["@urcade/engine@workspace:packages/engine"],
 
     "@urcade/game-highest": ["@urcade/game-highest@workspace:games/highest"],
+
+    "@urcade/game-mafia": ["@urcade/game-mafia@workspace:games/mafia"],
+
+    "@urcade/game-whobot": ["@urcade/game-whobot@workspace:games/whobot"],
 
     "@urcade/hub": ["@urcade/hub@workspace:apps/hub"],
 

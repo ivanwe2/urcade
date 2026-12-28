@@ -12,7 +12,7 @@ const RECENT_MOVES = 20
  * reads no clock and sends nothing: the caller saves the new room, then acts on the rest.
  */
 export function step(before: Room, event: RoomEvent, now: number, games: Games): StepResult {
-  const out: StepResult = { room: structuredClone(before), asks: [], bye: [] }
+  const out: StepResult = { room: copy(before), asks: [], bye: [] }
 
   if (event.type === 'restart') stopForRestart(out.room, event.aliveAt, now)
 
@@ -74,6 +74,14 @@ function endGame(room: Room): void {
   room.running = null
   room.status = 'lobby'
   for (const s of room.seats) s.watching = false
+}
+
+/**
+ * Through JSON, exactly like saving and loading. structuredClone would keep two names for one object
+ * together, and a game could work until the first restart and not after.
+ */
+function copy(room: Room): Room {
+  return JSON.parse(JSON.stringify(room))
 }
 
 const isHere = (s: Seat) => !s.gone && s.device !== null
@@ -222,7 +230,7 @@ function move(out: StepResult, event: Extract<RoomEvent, { type: 'move' }>, now:
   if (!running.players.includes(seat.id)) throw new Refused('watching')
 
   // The game works on a copy, so a move that's turned down leaves nothing behind.
-  const room = structuredClone(out.room)
+  const room = copy(out.room)
   const play = new Play(games[running.id]!, room, now)
   try {
     play.move(seat.id, event.phaseNo, event.move, event.input)
@@ -249,7 +257,7 @@ function command(out: StepResult, cmd: HostCommand, me: PlayerId, now: number, g
       const options: Record<string, string> = {}
       for (const [id, option] of Object.entries(game.options ?? {})) {
         const value = cmd.options?.[id]
-        options[id] = value !== undefined && Object.hasOwn(option.values, value) ? value : Object.keys(option.values)[0]!
+        options[id] = value !== undefined && Object.hasOwn(option.values, value) ? value : option.default
       }
       room.chosen = { game: game.id, options }
       return

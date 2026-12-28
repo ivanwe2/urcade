@@ -11,8 +11,10 @@ export type Player = { readonly id: PlayerId; readonly name: string }
 
 export type GameOption = {
   name: Text
-  /** Value to label. The first one is the default. */
+  /** Value to label, in the order they're shown. */
   values: Record<string, Text>
+  /** One of the values. Not "the first one": JavaScript sorts keys that look like numbers. */
+  default: string
 }
 
 /** What every function of a game can read. */
@@ -38,6 +40,10 @@ export type Ctx = Info & {
   award(player: PlayerId, award: string): void
   /** Asks the AI model. The answer comes to `asks[name].run`, sooner or later, or the fallback does. */
   ask(name: string, request: AskRequest): void
+  /** What this game remembered the last time it was played in this room. null the first time. */
+  readonly memory: unknown
+  /** Keeps something for the next time, such as questions already used. Plain JSON, gone when the room closes. */
+  remember(value: unknown): void
   /** Ends the game. With `winners` it was a team game. */
   finish(result?: { winners: readonly PlayerId[] }): void
 }
