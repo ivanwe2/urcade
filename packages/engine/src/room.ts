@@ -1,0 +1,174 @@
+import type { Lang, PlayerId, Seed } from '@urcade/sdk'
+
+/** How long someone may be gone before the game goes on without them. */
+export const GRACE_MS = 60_000
+/** How long a room without anyone in it is kept. */
+export const EMPTY_MS = 15 * 60_000
+export const MAX_SEATS = 24
+
+export type Seat = {
+  id: PlayerId
+  name: string
+  avatar: string
+  /** Who sits here: an opaque key from the hub. null once removed. Never shown to anyone. */
+  device: string | null
+  connected: boolean
+  /** Since when they're disconnected, in wall time. null while connected. */
+  awaySince: number | null
+  /** Away for longer than the grace period. */
+  gone: boolean
+  /** Came while a game was running. Plays from the next one. */
+  watching: boolean
+  /** The hub says this person runs the server or opened the room. */
+  mayHost: boolean
+  /** The last few move ids, so a move that's sent twice counts once. */
+  recent: string[]
+}
+
+export type Gain = { player: PlayerId; points: number; reason: string }
+
+export type PendingAsk = {
+  id: number
+  name: string
+  tag: string | null
+  system: string
+  input: unknown
+  fallback: unknown
+  attempt: 1 | 2
+  /** In game time. */
+  deadline: number
+}
+
+export type BoardRow = {
+  id: PlayerId
+  points: number
+  place: number
+  gained: { points: number; reason: string }[]
+  /** Places moved since the last scoreboard. Positive is up. */
+  up: number
+}
+
+export type Running = {
+  id: string
+  options: Record<string, string>
+  /** Everyone who started it. */
+  players: PlayerId[]
+  seed: Seed
+  state: unknown
+  phase: string
+  /** Counts phases, so a move made for an earlier one is refused. */
+  phaseNo: number
+  /** In game time. */
+  endsAt: number
+  earliest: number
+  moved: PlayerId[]
+  asks: PendingAsk[]
+  nextAsk: number
+  scores: Record<PlayerId, number>
+  /** Since the last scoreboard. */
+  gains: Gain[]
+  places: Record<PlayerId, number>
+  board: BoardRow[] | null
+  awards: { player: PlayerId; award: string }[]
+}
+
+export type Results = {
+  game: string
+  board: BoardRow[]
+  winners: PlayerId[] | null
+  awards: { player: PlayerId; award: string }[]
+  /** Points for the evening. */
+  evening: Record<PlayerId, number>
+  /** The last view of every player and of a watcher, for the final screen. */
+  views: Record<string, unknown>
+}
+
+/** Everything about a room. Plain JSON: saving it saves the game. */
+export type Room = {
+  v: 1
+  code: string
+  lang: Lang
+  status: 'lobby' | 'playing' | 'paused' | 'results'
+  /** In the order they joined. */
+  seats: Seat[]
+  nextSeat: number
+  /** The first seat with `mayHost` that's here. Without one, whoever has been here longest. */
+  host: PlayerId | null
+  banned: string[]
+  chosen: { game: string; options: Record<string, string> } | null
+  running: Running | null
+  results: Results | null
+  /** Points for the evening, across games. */
+  evening: Record<PlayerId, number>
+  games: number
+  /** Randomness for the room. Every game gets a seed of its own from it. */
+  seed: Seed
+  /** Game time: stands still while paused, while nobody is here, and while the hub is down. */
+  clock: { passed: number; since: number | null }
+  emptySince: number | null
+  /** Set when a game broke, until the next one starts. */
+  broke: string | null
+}
+
+export function createRoom(o: { code: string; lang: Lang; seed: Seed; now: number }): Room {
+  return {
+    v: 1,
+    code: o.code,
+    lang: o.lang,
+    status: 'lobby',
+    seats: [],
+    nextSeat: 1,
+    host: null,
+    banned: [],
+    chosen: null,
+    running: null,
+    results: null,
+    evening: {},
+    games: 0,
+    seed: [...o.seed],
+    clock: { passed: 0, since: null },
+    emptySince: o.now,
+    broke: null,
+  }
+}
+
+export type HostCommand =
+  | { do: 'choose'; game: string; options?: Record<string, string> }
+  | { do: 'start' }
+  | { do: 'pause' }
+  | { do: 'resume' }
+  | { do: 'skip' }
+  | { do: 'end' }
+  | { do: 'lobby' }
+  | { do: 'lang'; lang: Lang }
+  | { do: 'remove'; seat: PlayerId }
+
+export type RoomEvent =
+  | { type: 'join'; device: string; name: string; avatar: string; mayHost?: boolean }
+  | { type: 'connect'; device: string }
+  | { type: 'disconnect'; device: string }
+  | { type: 'move'; device: string; id: string; phaseNo: number; move: string; input: unknown }
+  | { type: 'host'; device: string; command: HostCommand }
+  /** The hub made and checked a one-time code. The engine only moves the seat. */
+  | { type: 'handover'; seat: PlayerId; device: string }
+  /** What the model said, already parsed. null when it failed. */
+  | { type: 'reply'; ask: number; data: unknown }
+  | { type: 'alarm' }
+  /** The hub is back. `aliveAt` is when it was last seen running. */
+  | { type: 'restart'; aliveAt: number }
+
+/** A request for the hub to send to the model. */
+export type AskOut = { id: number; system: string; input: unknown; schema: unknown; ms: number }
+
+export type StepResult = {
+  room: Room
+  /** Why nothing changed, as a code the phone translates. */
+  refused?: string
+  asks: AskOut[]
+  /** Devices to disconnect. */
+  bye: { device: string; why: 'removed' | 'moved' }[]
+  /** The room is done and can be deleted. */
+  closed?: true
+  /** A mistake in a game's code. For the log. */
+  error?: Error
+}
