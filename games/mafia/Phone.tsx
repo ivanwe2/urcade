@@ -98,7 +98,7 @@ function News(p: Props & { small: string }) {
 function Roles(p: Props & { ids: readonly string[] }) {
   const t = words[p.lang]
   return p.ids.filter((id) => p.view.roles[id]).map((id) => (
-    <Hint key={id}>{icons[p.view.roles[id]!]} {p.person(id).name}: {t.was(t.role[p.view.roles[id]!])}</Hint>
+    <Hint key={id}>{p.person(id).name}: {icons[p.view.roles[id]!]} {t.role[p.view.roles[id]!]}</Hint>
   ))
 }
 

@@ -78,11 +78,13 @@ export function Lobby(p: { room: Connection; view: PhoneView; address: string | 
               ))}
             </Panel>
           )}
-          <div className="sticky bottom-3">
-            <Button disabled={!chosen || people.length < chosen.players[0] || people.length > chosen.players[1]} onClick={() => p.room.host({ do: 'start' })}>
-              {t.start}
-            </Button>
-          </div>
+          {chosen && (
+            <div className="sticky bottom-0 -mx-4 bg-linear-to-t from-night via-night/90 to-transparent px-4 pt-6 pb-3">
+              <Button disabled={people.length < chosen.players[0] || people.length > chosen.players[1]} onClick={() => p.room.host({ do: 'start' })}>
+                {people.length < chosen.players[0] || people.length > chosen.players[1] ? t.needPeople(...chosen.players) : t.start}
+              </Button>
+            </div>
+          )}
         </section>
       ) : (
         <div className="flex flex-col gap-3">

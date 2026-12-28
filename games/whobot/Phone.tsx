@@ -152,7 +152,7 @@ function Reveal(p: Props) {
                 {suspectedBy.length > 0 && (
                   <span className="flex items-center">
                     <span aria-hidden className="mr-1">🔎</span>
-                    {suspectedBy.slice(0, 5).map((id) => <span key={id} className="-ml-2 first-of-type:ml-0"><Avatar person={p.person(id)} size="sm" /></span>)}
+                    {suspectedBy.slice(0, 5).map((id, i) => <span key={id} className={i ? '-ml-2' : ''}><Avatar person={p.person(id)} size="sm" /></span>)}
                     {suspectedBy.length > 5 && <span className="ml-1">+{suspectedBy.length - 5}</span>}
                   </span>
                 )}

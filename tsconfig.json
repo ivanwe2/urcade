@@ -3,8 +3,15 @@
     "target": "ESNext",
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "lib": ["ESNext", "DOM", "DOM.Iterable"],
-    "types": ["bun", "vite/client"],
+    "lib": [
+      "ESNext",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "types": [
+      "bun",
+      "vite/client"
+    ],
     "jsx": "react-jsx",
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -19,5 +26,12 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["packages", "apps", "games", "test"]
+  "include": [
+    "packages",
+    "apps",
+    "games",
+    "test",
+    "e2e",
+    "playwright.config.ts"
+  ]
 }
