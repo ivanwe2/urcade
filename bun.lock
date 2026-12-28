@@ -18,6 +18,10 @@
     "apps/hub": {
       "name": "@urcade/hub",
       "version": "0.0.0",
+      "dependencies": {
+        "@urcade/engine": "workspace:*",
+        "@urcade/sdk": "workspace:*",
+      },
     },
     "apps/web": {
       "name": "@urcade/web",
@@ -59,6 +63,13 @@
     "packages/cli": {
       "name": "@urcade/cli",
       "version": "0.0.0",
+      "bin": {
+        "urcade": "./src/index.ts",
+      },
+      "dependencies": {
+        "@urcade/engine": "workspace:*",
+        "@urcade/sdk": "workspace:*",
+      },
     },
     "packages/engine": {
       "name": "@urcade/engine",

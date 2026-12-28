@@ -3,14 +3,20 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "workspaces": ["packages/*", "apps/*", "games/*"],
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "games/*"
+  ],
   "scripts": {
     "dev": "bun --watch apps/hub/src/main.ts",
     "dev:web": "bun run --cwd apps/web dev",
     "build": "bun run --cwd apps/web build",
     "start": "bun apps/hub/src/main.ts",
     "test": "bun test --path-ignore-patterns 'e2e/**'",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check:games": "bun packages/cli/src/index.ts check",
+    "admin-link": "bun apps/hub/src/admin-link.ts"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
