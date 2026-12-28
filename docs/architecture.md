@@ -75,7 +75,8 @@ export default defineGame({
 **The engine does this for every game:** time limits and countdown, ending early when everyone present has moved, one move per person and phase (`change: true` lets them change it), refusing moves in the wrong phase, not waiting for people who left, pause, scores, saving.
 
 - **State is plain JSON.** A move gets a copy. Throwing refuses the move and drops the copy.
-- **`ctx` is the only way out:** seeded `random`, `score`, `award`, `ask`, `finish`.
+- **`ctx` is the only way out:** seeded `random`, `score`, `award`, `ask`, `remember`, `finish`.
+- **`ctx.remember`** keeps something for the next time this game is played in the same room, such as questions already used. It's gone when the room closes.
 - **`ctx.ask` needs a `fallback`,** so every game finishes with the model off. The reply comes back checked against its shape, or as the fallback.
 - **A move's schema is used four times:** validation, TypeScript types, bad input in tests, and tool descriptions for AI players later.
 
@@ -111,7 +112,7 @@ apps/web/         the page: join, lobby, host menu, scoreboard, admin
 packages/sdk/     defineGame, checkGame, the types a game uses
 packages/engine/  rooms, seats, phases, clock, scores
 packages/ui/      buttons, player grid, vote list, card, scoreboard
-packages/cli/     urcade check, urcade bots
+packages/cli/     urcade check
 games/<id>/       one folder per game
 games/index.ts    the catalogue
 ```
