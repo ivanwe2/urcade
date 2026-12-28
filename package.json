@@ -30,6 +30,9 @@
   },
   "dependencies": {
     "@urcade/engine": "workspace:*",
-    "@urcade/sdk": "workspace:*"
+    "@urcade/sdk": "workspace:*",
+    "@urcade/ui": "workspace:*",
+    "motion": "^15.0.3",
+    "react": "^19.3.1"
   }
 }

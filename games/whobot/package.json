@@ -1,1 +1,11 @@
-{ "name": "@urcade/game-whobot", "private": true, "type": "module", "version": "0.0.0", "dependencies": { "@urcade/sdk": "workspace:*", "@urcade/engine": "workspace:*" } }
+{
+  "name": "@urcade/game-whobot",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "dependencies": {
+    "@urcade/sdk": "workspace:*",
+    "@urcade/engine": "workspace:*",
+    "@urcade/ui": "workspace:*"
+  }
+}
