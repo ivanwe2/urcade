@@ -14,6 +14,7 @@ export const hostCommand = z.discriminatedUnion('do', [
   z.object({ do: z.literal('end') }),
   z.object({ do: z.literal('lobby') }),
   z.object({ do: z.literal('lang'), lang }),
+  z.object({ do: z.literal('lock'), on: z.boolean() }),
   z.object({ do: z.literal('remove'), seat }),
 ])
 

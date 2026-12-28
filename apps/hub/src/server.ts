@@ -48,6 +48,8 @@ const MAX_BODY = 4096
 /** A party of twenty shares one address, so these are generous per address and firm in total. */
 const WRONG_CODES = { perAddress: 60, all: 600, window: 10 * MINUTE }
 const MAX_CONNECTIONS = 300
+/** A big party behind one address, with a second tab here and there. */
+const MAX_PER_ADDRESS = 80
 
 const securityHeaders = {
   'content-security-policy': [
@@ -115,7 +117,8 @@ export function startHub(options: HubOptions): Hub {
   const wrongHere = new Limit(WRONG_CODES.perAddress, WRONG_CODES.window)
   const wrongAll = new Limit(WRONG_CODES.all, WRONG_CODES.window)
   const newDevices = new Limit(200, 10 * MINUTE)
-  let connections = 0
+  const connections = new Map<string, number>()
+  let open = 0
   let lastModel: ModelStatus | null = null
 
   const off = () => store.setting<string[]>('games-off') ?? []
@@ -162,7 +165,8 @@ export function startHub(options: HubOptions): Hub {
 
   function clientIp(req: Request, direct: string): string {
     if (!options.trusted?.(direct)) return direct
-    return req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? direct
+    // The last address in the list is the one our own proxy added. The others can be made up.
+    return req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() ?? direct
   }
 
   async function page(): Promise<Response> {
@@ -289,6 +293,8 @@ export function startHub(options: HubOptions): Hub {
       case 'ping':
         return phone.send({ t: 'pong' })
       case 'enter':
+        // Whoever has a seat gets back in, however many wrong codes others are trying.
+        if (rooms.hasSeat(phone.device, m.room)) return void rooms.enter(phone, m.room)
         return withCode('no-room', () => rooms.enter(phone, m.room))
       case 'claim':
         return withCode('bad-code', () => rooms.claim(phone, m.code))
@@ -317,7 +323,7 @@ export function startHub(options: HubOptions): Hub {
         if (!origin) return reply('wrong origin', 403)
         const key = readCookie(req.headers.get('cookie'), origin.protocol === 'https:')
         if (!key) return reply('no device', 401)
-        if (connections >= MAX_CONNECTIONS) return reply('full', 503)
+        if (open >= MAX_CONNECTIONS || (connections.get(ip) ?? 0) >= MAX_PER_ADDRESS) return reply('full', 503)
         const data: Conn = { device: hashKey(key), ip, phone: null, bucket: new Bucket(10, 30, now()) }
         return srv.upgrade(req, { data }) ? undefined : reply('not a websocket', 400)
       }
@@ -342,12 +348,14 @@ export function startHub(options: HubOptions): Hub {
 
     websocket: {
       maxPayloadLength: MAX_MESSAGE,
-      idleTimeout: 60,
+      // Phones ping every 5 seconds. A locked one goes silent, and the others should see that soon.
+      idleTimeout: 20,
       // A phone that doesn't read its messages holds nobody up: it's disconnected and comes back.
       backpressureLimit: 512 * 1024,
       closeOnBackpressureLimit: true,
       open(ws) {
-        connections++
+        open++
+        connections.set(ws.data.ip, (connections.get(ws.data.ip) ?? 0) + 1)
         const phone: Phone = {
           device: ws.data.device,
           room: null,
@@ -365,7 +373,10 @@ export function startHub(options: HubOptions): Hub {
         receive(ws, message)
       },
       close(ws) {
-        connections--
+        open--
+        const left = (connections.get(ws.data.ip) ?? 1) - 1
+        if (left > 0) connections.set(ws.data.ip, left)
+        else connections.delete(ws.data.ip)
         if (ws.data.phone) rooms.disconnected(ws.data.phone)
       },
     },

@@ -50,6 +50,10 @@ address.watch(() => {
   hub.addressChanged()
 })
 
+// One mistake shouldn't end the evening for everyone. The name is enough to find it, the message could be private.
+process.on('uncaughtException', (e) => console.error(`something broke, going on: ${e.name} ${e.stack?.split('\n')[1]?.trim() ?? ''}`))
+process.on('unhandledRejection', () => console.error('something broke, going on: a promise was rejected'))
+
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, async () => {
     address.stop()

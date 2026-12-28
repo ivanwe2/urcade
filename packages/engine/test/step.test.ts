@@ -57,6 +57,19 @@ describe('people', () => {
     expect(t.view('a').people.find((p) => p.id === 'p2')!.here).toBe('gone') // still on the board of this game
   })
 
+  test('a locked room lets nobody new in, but everyone back', () => {
+    const t = table().join('a', 'b')
+    t.host({ do: 'lock', on: true })
+    expect(t.view(null).locked).toBe(true)
+    expect(t.send({ type: 'join', device: 'c', name: 'c', avatar: 'fox' }).refused).toBe('locked')
+    t.send({ type: 'disconnect', device: 'b' })
+    expect(t.send({ type: 'connect', device: 'b' }).refused).toBeUndefined()
+    // A new phone for someone who's already in is fine.
+    expect(t.send({ type: 'handover', seat: 'p2', device: 'b2' }).refused).toBeUndefined()
+    t.host({ do: 'lock', on: false })
+    expect(t.send({ type: 'join', device: 'c', name: 'c', avatar: 'fox' }).refused).toBeUndefined()
+  })
+
   test('a seat moves to another phone, with everything in it', () => {
     const t = table().join('a', 'b').start('highest')
     t.move('b', 'pick', { n: 7 })

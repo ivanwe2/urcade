@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
+import { defineGame, z, type Game } from '@urcade/sdk'
+import { games } from '../../../games/index.ts'
 import { World } from './helpers.ts'
 
 let w: World
@@ -161,6 +163,39 @@ describe('games', () => {
     expect(res.sample).toBeNull()
     expect(res.model.last).toMatchObject({ ok: false, why: 'unreachable' })
     expect(w.log.join()).not.toContain('secret prompt')
+  })
+
+  test('a game that can not be shown ends, and the room goes on', async () => {
+    const blind = defineGame({
+      id: 'blind', name: { en: 'Blind', bg: 'Сляпа' }, players: [1, 9],
+      setup: () => ({ n: 0 }), start: 'a',
+      phases: { a: { seconds: 60, moves: { go: { input: z.object({}), run: (s) => void s.n++, change: true } }, done: () => false, end: (_s, ctx) => ctx.finish() } },
+      view: (s) => { if (s.n > 0) throw new Error('secret answer'); return {} },
+      twin: null, bot: () => null,
+    }) as Game
+    w = new World({ games: { ...games, blind } })
+    const { people } = await w.party(2)
+    people[0]!.send({ t: 'host', command: { do: 'choose', game: 'blind' } })
+    people[0]!.send({ t: 'host', command: { do: 'start' } })
+    await people[1]!.until((v) => v.play !== null)
+    people[1]!.move('go', {})
+    const after = await people[1]!.until((v) => v.broke === 'blind')
+    expect(after).toMatchObject({ status: 'lobby', play: null })
+    expect(w.log.join()).toContain('could not be shown')
+    expect(w.log.join()).not.toContain('secret answer')
+    people[0]!.send({ t: 'host', command: { do: 'choose', game: 'highest' } })
+    people[0]!.send({ t: 'host', command: { do: 'start' } })
+    await people[1]!.until((v) => v.play?.game === 'highest')
+  })
+
+  test('a full disk does not stop the game', async () => {
+    w = new World()
+    const { people } = await w.party(2)
+    w.store.saveRoom = () => { throw new Error('disk full') }
+    people[0]!.send({ t: 'host', command: { do: 'choose', game: 'highest' } })
+    people[0]!.send({ t: 'host', command: { do: 'start' } })
+    await people[1]!.until((v) => v.play !== null)
+    expect(w.log.join()).toContain('could not be saved')
   })
 
   test('a closed room is gone for everyone', async () => {

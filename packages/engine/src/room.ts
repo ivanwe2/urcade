@@ -95,6 +95,8 @@ export type Room = {
   /** The first seat with `mayHost` that's here. Without one, whoever has been here longest. */
   host: PlayerId | null
   banned: string[]
+  /** Nobody new gets in, not even to watch. */
+  locked: boolean
   chosen: { game: string; options: Record<string, string> } | null
   running: Running | null
   results: Results | null
@@ -122,6 +124,7 @@ export function createRoom(o: { code: string; lang: Lang; seed: Seed; now: numbe
     nextSeat: 1,
     host: null,
     banned: [],
+    locked: false,
     chosen: null,
     running: null,
     results: null,
@@ -144,6 +147,7 @@ export type HostCommand =
   | { do: 'end' }
   | { do: 'lobby' }
   | { do: 'lang'; lang: Lang }
+  | { do: 'lock'; on: boolean }
   | { do: 'remove'; seat: PlayerId }
 
 export type RoomEvent =
@@ -157,6 +161,8 @@ export type RoomEvent =
   /** What the model said, already parsed. null when it failed. */
   | { type: 'reply'; ask: number; data: unknown }
   | { type: 'alarm' }
+  /** Showing the game failed, so its rules can't be trusted either. */
+  | { type: 'broke' }
   /** The hub is back. `aliveAt` is when it was last seen running. */
   | { type: 'restart'; aliveAt: number }
 
