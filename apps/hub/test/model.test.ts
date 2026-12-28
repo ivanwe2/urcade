@@ -158,6 +158,16 @@ test('missing or blank content is empty', async () => {
   }
 })
 
+test('content blank after stripping fence or think block is empty', async () => {
+  for (const content of ['<think>hmm</think>', '```json\n```']) {
+    const { baseUrl } = serve(() => chat(content))
+    const reply = await askModel(config(baseUrl), ask())
+    expect(reply.ok).toBe(false)
+    if (reply.ok) return
+    expect(reply.why).toBe('empty')
+  }
+})
+
 test('finish_reason length is cut-off', async () => {
   const { baseUrl } = serve(() => chat('{"a":"hi', 'length'))
   const reply = await askModel(config(baseUrl), ask())

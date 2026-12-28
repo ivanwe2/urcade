@@ -84,10 +84,14 @@ export async function askModel(config: ModelConfig, ask: ModelAsk): Promise<Mode
   if (choice.finish_reason === 'length') return fail('cut-off')
 
   const content = choice.content
-  if (typeof content !== 'string' || content.trim() === '') return fail('empty')
+  if (typeof content !== 'string') return fail('empty')
+
+  // Blank is judged after stripping, so a lone think block or empty fence is empty too.
+  const cleaned = clean(content)
+  if (cleaned === '') return fail('empty')
 
   try {
-    return { ok: true, data: JSON.parse(clean(content)), ms: Date.now() - started }
+    return { ok: true, data: JSON.parse(cleaned), ms: Date.now() - started }
   } catch {
     return fail('not-json')
   }
