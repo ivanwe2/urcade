@@ -219,3 +219,35 @@ test('a failure holds no key, prompt or reply text', async () => {
   expect(text).not.toContain(said)
   expect(Object.keys(reply).sort()).toEqual(['ms', 'ok', 'why'])
 })
+
+test('a circular input returns a failure instead of throwing', async () => {
+  const { seen, baseUrl } = serve(() => chat('{"a":"hi"}'))
+  const input: Record<string, unknown> = {}
+  input.self = input
+  const reply = await askModel(config(baseUrl), ask({ input }))
+  expect(reply.ok).toBe(false)
+  if (reply.ok) return
+  expect(reply.why).toBe('not-json')
+  expect(typeof reply.ms).toBe('number')
+  expect(seen).toHaveLength(0)
+})
+
+test('a circular or BigInt schema or extra returns a failure instead of throwing', async () => {
+  const circular: Record<string, unknown> = {}
+  circular.self = circular
+  const cases: { askOver: Partial<ModelAsk>; configOver: Partial<ModelConfig> }[] = [
+    { askOver: { input: 10n }, configOver: {} },
+    { askOver: { schema: circular }, configOver: {} },
+    { askOver: { schema: { n: 10n } }, configOver: {} },
+    { askOver: {}, configOver: { extra: { n: 10n } } },
+    { askOver: {}, configOver: { extra: { loop: circular } } },
+  ]
+  for (const { askOver, configOver } of cases) {
+    const { seen, baseUrl } = serve(() => chat('{"a":"hi"}'))
+    const reply = await askModel(config(baseUrl, configOver), ask(askOver))
+    expect(reply.ok).toBe(false)
+    if (reply.ok) return
+    expect(reply.why).toBe('not-json')
+    expect(seen).toHaveLength(0)
+  }
+})

@@ -25,17 +25,28 @@ export async function askModel(config: ModelConfig, ask: ModelAsk): Promise<Mode
   const headers: Record<string, string> = { 'content-type': 'application/json' }
   if (config.key) headers.authorization = `Bearer ${config.key}`
 
-  const body = {
-    model: config.model,
-    messages: [
-      { role: 'system', content: ask.system },
-      { role: 'user', content: JSON.stringify(ask.input) },
-    ],
-    max_tokens: 600,
-    temperature: 0.9,
-    stream: false,
-    response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: ask.schema } },
-    ...config.extra,
+  // Serializing can throw on a circular value or a BigInt, in the input, the
+  // schema or extra. That is a bad request, not a dead server, so it must not
+  // reach the fetch try below, where it would be misreported as unreachable.
+  let payload: string
+  try {
+    const inputJson = JSON.stringify(ask.input)
+    if (typeof inputJson !== 'string') return fail('not-json')
+    const body = {
+      model: config.model,
+      messages: [
+        { role: 'system', content: ask.system },
+        { role: 'user', content: inputJson },
+      ],
+      max_tokens: 600,
+      temperature: 0.9,
+      stream: false,
+      response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: ask.schema } },
+      ...config.extra,
+    }
+    payload = JSON.stringify(body)
+  } catch {
+    return fail('not-json')
   }
 
   // One signal covers the request and the body, so a slow body still times out.
@@ -43,7 +54,7 @@ export async function askModel(config: ModelConfig, ask: ModelAsk): Promise<Mode
 
   let res: Response
   try {
-    res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal })
+    res = await fetch(url, { method: 'POST', headers, body: payload, signal })
   } catch (err) {
     return fail(isTimeout(err) ? 'timeout' : 'unreachable')
   }
