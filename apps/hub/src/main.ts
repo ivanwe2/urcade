@@ -41,7 +41,8 @@ const local = `http://localhost:${env.PUBLIC_PORT ?? port}`
 console.log(`Urcade is on ${local}`)
 console.log(model ? 'The AI model is set up.' : 'No AI model is set up. The games use their written questions and answers.')
 if (!hub.admins.any()) {
-  console.log(`\nOpen this link to run this server. It works once:\n\n  ${local}/admin#${hub.admins.newLink(Date.now(), true)}\n`)
+  // It ends up in the log, so it doesn't stay good for long.
+  console.log(`\nOpen this link to run this server. It works once, within an hour:\n\n  ${local}/admin#${hub.admins.newLink(Date.now(), 60)}\n\nToo late? Start again, or run: docker compose exec hub bun run admin-link\n`)
 }
 
 address.watch(() => {
