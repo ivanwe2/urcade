@@ -133,6 +133,20 @@ class Sim {
     const options = Object.fromEntries(Object.entries(game.options ?? {}).map(([id, opt]) => [id, random.pick(Object.keys(opt.values))]))
     this.send({ type: 'host', device: 'd1', command: { do: 'choose', game: game.id, options } })
     this.send({ type: 'host', device: 'd1', command: { do: 'start' } })
+    this.untilTheEnd()
+    // Some rooms play again, for games that remember something.
+    if (this.where.seed % 4 === 0) {
+      for (const s of this.room.seats) this.send({ type: 'connect', device: s.device! })
+      const host = this.room.seats.find((s) => s.id === this.room.host)!.device!
+      this.send({ type: 'host', device: host, command: { do: 'start' } })
+      this.untilTheEnd()
+    }
+    const views = [null, ...this.room.seats.map((s) => s.device)].map((d) => phoneView(this.room, d, this.now, this.games))
+    return JSON.stringify([this.trace, this.room, views])
+  }
+
+  private untilTheEnd(): void {
+    const { random } = this
     const started = this.now
 
     for (let steps = 0; this.room.running; steps++) {
@@ -147,8 +161,6 @@ class Sim {
         this.send({ type: 'alarm' })
       }
     }
-    const views = [null, ...this.room.seats.map((s) => s.device)].map((d) => phoneView(this.room, d, this.now, this.games))
-    return JSON.stringify([this.trace, this.room, views])
   }
 
   private send(event: RoomEvent): StepResult {
@@ -156,6 +168,8 @@ class Sim {
     if (result.error) this.crashed(result.error, event)
     this.room = result.room
     this.asks.push(...result.asks)
+    const forgotten = notJson(this.room.memory, 'memory')
+    if (forgotten) throw new Found('plain-json', forgotten)
     this.where.phase = this.room.running?.phase ?? this.where.phase
     if (this.room.running) {
       this.seen.phases.add(this.room.running.phase)

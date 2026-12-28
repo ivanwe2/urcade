@@ -101,6 +101,8 @@ export type Room = {
   /** Points for the evening, across games. */
   evening: Record<PlayerId, number>
   games: number
+  /** What each game wants to know the next time it's played here. */
+  memory: Record<string, unknown>
   /** Randomness for the room. Every game gets a seed of its own from it. */
   seed: Seed
   /** Game time: stands still while paused, while nobody is here, and while the hub is down. */
@@ -125,6 +127,7 @@ export function createRoom(o: { code: string; lang: Lang; seed: Seed; now: numbe
     results: null,
     evening: {},
     games: 0,
+    memory: {},
     seed: [...o.seed],
     clock: { passed: 0, since: null },
     emptySince: o.now,

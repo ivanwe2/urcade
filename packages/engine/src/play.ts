@@ -103,6 +103,10 @@ export class Play {
         running.asks.push(pending)
         this.asks.push(this.askOut(pending))
       },
+      memory: structuredClone(room.memory[this.game.id] ?? null),
+      remember: (value) => {
+        room.memory[this.game.id] = structuredClone(value)
+      },
       finish: (result) => {
         result?.winners.forEach(known)
         this.finished = { winners: result?.winners ?? null }

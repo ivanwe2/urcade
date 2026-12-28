@@ -40,6 +40,14 @@
         "@urcade/sdk": "workspace:*",
       },
     },
+    "games/whobot": {
+      "name": "@urcade/game-whobot",
+      "version": "0.0.0",
+      "dependencies": {
+        "@urcade/engine": "workspace:*",
+        "@urcade/sdk": "workspace:*",
+      },
+    },
     "packages/cli": {
       "name": "@urcade/cli",
       "version": "0.0.0",
@@ -198,6 +206,8 @@
     "@urcade/engine": ["@urcade/engine@workspace:packages/engine"],
 
     "@urcade/game-highest": ["@urcade/game-highest@workspace:games/highest"],
+
+    "@urcade/game-whobot": ["@urcade/game-whobot@workspace:games/whobot"],
 
     "@urcade/hub": ["@urcade/hub@workspace:apps/hub"],
 

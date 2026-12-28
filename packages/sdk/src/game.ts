@@ -38,6 +38,10 @@ export type Ctx = Info & {
   award(player: PlayerId, award: string): void
   /** Asks the AI model. The answer comes to `asks[name].run`, sooner or later, or the fallback does. */
   ask(name: string, request: AskRequest): void
+  /** What this game remembered the last time it was played in this room. null the first time. */
+  readonly memory: unknown
+  /** Keeps something for the next time, such as questions already used. Plain JSON, gone when the room closes. */
+  remember(value: unknown): void
   /** Ends the game. With `winners` it was a team game. */
   finish(result?: { winners: readonly PlayerId[] }): void
 }
