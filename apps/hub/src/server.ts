@@ -1,17 +1,53 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
+import { clientMessage, type AskOut, type Games, type ServerMessage } from '@urcade/engine'
+import { z, type Lang } from '@urcade/sdk'
+import type { ServerWebSocket } from 'bun'
+import { Admins } from './admin.ts'
+import { Bucket, Limit } from './limits.ts'
+import { Rooms, type Phone } from './rooms.ts'
+import { hashKey, newKey, readCookie, writeCookie } from './secrets.ts'
+import type { Store } from './store.ts'
+
+export type ModelStatus = { ok: boolean; why?: string; ms: number; at: number }
 
 export type HubOptions = {
   port: number
   hostname?: string
   /** The built web app. */
   webDir: string
+  store: Store
+  games: Games
+  /** Not in the lobby, unless this hub is for development. */
+  hidden?: readonly string[]
+  /** Asks the model. Left out when none is set up. */
+  model?: { name: string; ask: (ask: Pick<AskOut, 'system' | 'input' | 'schema' | 'ms'>) => Promise<{ ok: true; data: unknown; ms: number } | { ok: false; why: string; ms: number }> }
+  /** The public address, when it's known. */
+  address?: () => string | null
+  /** Whether this connection comes from our own tunnel, so its headers can be believed. */
+  trusted?: (ip: string) => boolean
+  now?: () => number
+  log?: (line: string) => void
 }
 
 export type Hub = {
   url: URL
-  /** Closes the open connections, then the server. */
+  rooms: Rooms
+  admins: Admins
+  /** Tells every phone, after the public address has changed. */
+  addressChanged(): void
   stop(): Promise<void>
 }
+
+type Conn = { device: string; ip: string; phone: Phone | null; bucket: Bucket }
+
+const MINUTE = 60_000
+const MAX_MESSAGE = 4096
+const MAX_BODY = 4096
+/** A party of twenty shares one address, so these are generous per address and firm in total. */
+const WRONG_CODES = { perAddress: 60, all: 600, window: 10 * MINUTE }
+const MAX_CONNECTIONS = 300
 
 const securityHeaders = {
   'content-security-policy': [
@@ -35,6 +71,10 @@ function reply(body: BodyInit | null, status: number, headers: Record<string, st
   return new Response(body, { status, headers: { ...securityHeaders, ...headers } })
 }
 
+function json(value: unknown, status = 200, headers: Record<string, string> = {}): Response {
+  return reply(JSON.stringify(value), status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers })
+}
+
 /** The file a URL path points to, or null when it would leave the folder. */
 function fileFor(webDir: string, pathname: string): string | null {
   let path: string
@@ -48,8 +88,82 @@ function fileFor(webDir: string, pathname: string): string | null {
   return file.startsWith(webDir + sep) ? file : null
 }
 
+/** The page that sent this request, if it's one of ours. Browsers set `Origin` themselves, a page can't fake it. */
+function ownOrigin(req: Request): URL | null {
+  const origin = req.headers.get('origin')
+  if (!origin || !URL.canParse(origin)) return null
+  const url = new URL(origin)
+  return /^https?:$/.test(url.protocol) && url.host === req.headers.get('host') ? url : null
+}
+
+const adminCommand = z.discriminatedUnion('do', [
+  z.object({ do: z.literal('open'), lang: z.enum(['bg', 'en']) }),
+  z.object({ do: z.literal('close'), room: z.string().max(12) }),
+  z.object({ do: z.literal('game'), game: z.string().max(40), on: z.boolean() }),
+  z.object({ do: z.literal('model'), on: z.boolean() }),
+  z.object({ do: z.literal('test-model') }),
+  z.object({ do: z.literal('pair') }),
+])
+
 export function startHub(options: HubOptions): Hub {
   const webDir = resolve(options.webDir)
+  const now = options.now ?? Date.now
+  const log = options.log ?? console.log
+  const { store, games, model } = options
+  const hidden = options.hidden ?? []
+  const admins = new Admins(store)
+  const wrongHere = new Limit(WRONG_CODES.perAddress, WRONG_CODES.window)
+  const wrongAll = new Limit(WRONG_CODES.all, WRONG_CODES.window)
+  const newDevices = new Limit(200, 10 * MINUTE)
+  let connections = 0
+  let lastModel: ModelStatus | null = null
+
+  const off = () => store.setting<string[]>('games-off') ?? []
+  const modelOn = () => model !== undefined && store.setting<boolean>('model-on') !== false
+  const address = () => options.address?.() ?? null
+
+  async function ask(request: Pick<AskOut, 'system' | 'input' | 'schema' | 'ms'>): Promise<unknown> {
+    if (!model || !modelOn()) return null
+    try {
+      const result = await model.ask(request)
+      lastModel = result.ok ? { ok: true, ms: result.ms, at: now() } : { ok: false, why: result.why, ms: result.ms, at: now() }
+      return result.ok ? result.data : null
+    } catch {
+      lastModel = { ok: false, why: 'unreachable', ms: 0, at: now() }
+      return null
+    }
+  }
+
+  const rooms = new Rooms({
+    store,
+    games,
+    now,
+    ask,
+    address,
+    mayHost: (device) => admins.is(device),
+    isOn: (game) => Object.hasOwn(games, game) && !hidden.includes(game) && !off().includes(game),
+    log,
+  })
+  rooms.load()
+
+  /** Phones reload when the page they have is from an older version. */
+  const version = () => {
+    try {
+      return createHash('sha256').update(readFileSync(resolve(webDir, 'index.html'))).digest('hex').slice(0, 12)
+    } catch {
+      return 'none'
+    }
+  }
+  const build = version()
+
+  const heartbeat = setInterval(() => {
+    if (rooms.anyPlaying) store.touch(now())
+  }, 1000)
+
+  function clientIp(req: Request, direct: string): string {
+    if (!options.trusted?.(direct)) return direct
+    return req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? direct
+  }
 
   async function page(): Promise<Response> {
     const index = Bun.file(resolve(webDir, 'index.html'))
@@ -57,11 +171,157 @@ export function startHub(options: HubOptions): Hub {
     return reply(index, 200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' })
   }
 
-  const server = Bun.serve({
+  const gameList = () =>
+    Object.values(games)
+      .filter((g) => !hidden.includes(g.id))
+      .map((g) => ({ id: g.id, name: g.name, players: g.players, options: g.options ?? {}, on: !off().includes(g.id) }))
+
+  function overview() {
+    return {
+      rooms: rooms.overview(),
+      games: gameList().map(({ id, name, on }) => ({ id, name, on })),
+      model: { name: model?.name ?? null, on: modelOn(), last: lastModel },
+      address: address(),
+      build,
+    }
+  }
+
+  async function body(req: Request): Promise<unknown> {
+    if (Number(req.headers.get('content-length') ?? MAX_BODY + 1) > MAX_BODY) return null
+    try {
+      return await req.json()
+    } catch {
+      return null
+    }
+  }
+
+  async function api(req: Request, pathname: string, ip: string): Promise<Response> {
+    const origin = ownOrigin(req)
+    const https = origin?.protocol === 'https:'
+
+    if (pathname === '/api/admin' && req.method === 'GET') {
+      // No Origin on a plain GET. Another site can send it, but never read the answer.
+      const key = readCookie(req.headers.get('cookie'), true) ?? readCookie(req.headers.get('cookie'), false)
+      return key && admins.is(hashKey(key)) ? json(overview()) : json({ code: 'not-admin' }, 403)
+    }
+
+    if (req.method !== 'POST') return json({ code: 'no' }, 405)
+    if (!origin) return json({ code: 'wrong-origin' }, 403)
+    const key = readCookie(req.headers.get('cookie'), https)
+
+    if (pathname === '/api/hello') {
+      const answer = { build, games: gameList().filter((g) => g.on), admin: key !== undefined && admins.is(hashKey(key)) }
+      if (key) return json(answer)
+      if (newDevices.full(ip, now())) return json({ code: 'slow-down' }, 429)
+      newDevices.add(ip, now())
+      return json(answer, 200, { 'set-cookie': writeCookie(newKey(), https) })
+    }
+
+    if (!key) return json({ code: 'no-device' }, 401)
+    const device = hashKey(key)
+
+    if (pathname === '/api/admin/claim') {
+      if (wrongHere.full(ip, now()) || wrongAll.full('all', now())) return json({ code: 'slow-down' }, 429)
+      const data = z.object({ key: z.string().max(100) }).safeParse(await body(req))
+      if (data.success && admins.claim(device, data.data.key, now())) return json({ ok: true })
+      wrongHere.add(ip, now())
+      wrongAll.add('all', now())
+      return json({ code: 'bad-link' }, 403)
+    }
+
+    if (pathname !== '/api/admin') return json({ code: 'no' }, 404)
+    if (!admins.is(device)) return json({ code: 'not-admin' }, 403)
+    const parsed = adminCommand.safeParse(await body(req))
+    if (!parsed.success) return json({ code: 'bad-input' }, 400)
+    const cmd = parsed.data
+    switch (cmd.do) {
+      case 'open': {
+        const room = rooms.open(cmd.lang as Lang)
+        return room ? json({ room }) : json({ code: 'too-many-rooms' }, 409)
+      }
+      case 'close':
+        return rooms.close(cmd.room) ? json(overview()) : json({ code: 'no-room' }, 404)
+      case 'game': {
+        if (!Object.hasOwn(games, cmd.game)) return json({ code: 'no-game' }, 404)
+        store.setSetting('games-off', cmd.on ? off().filter((g) => g !== cmd.game) : [...new Set([...off(), cmd.game])])
+        return json(overview())
+      }
+      case 'model':
+        store.setSetting('model-on', cmd.on)
+        return json(overview())
+      case 'test-model': {
+        const schema = z.toJSONSchema(z.object({ question: z.string() }))
+        const system = 'Write one short, cheeky question for a group of friends at a party, in Bulgarian. Reply as JSON.'
+        const data = await ask({ system, input: {}, schema, ms: 30_000 })
+        const sample = z.object({ question: z.string() }).safeParse(data)
+        return json({ ...overview(), sample: sample.success ? sample.data.question.slice(0, 200) : null })
+      }
+      case 'pair':
+        return json({ link: `/admin#${admins.newLink(now())}` })
+    }
+  }
+
+  function receive(ws: ServerWebSocket<Conn>, text: string): void {
+    const { phone, bucket, ip } = ws.data
+    if (!phone) return
+    const time = now()
+    if (!bucket.take(time)) return ws.close(4008, 'slow-down')
+    let raw: unknown
+    try {
+      raw = JSON.parse(text)
+    } catch {
+      return phone.send({ t: 'no', code: 'bad-input' })
+    }
+    const parsed = clientMessage.safeParse(raw)
+    if (!parsed.success) return phone.send({ t: 'no', code: 'bad-input' })
+    const m = parsed.data
+
+    /** Codes can be guessed, so wrong ones are counted. */
+    const withCode = (wrong: string, attempt: () => boolean) => {
+      if (wrongHere.full(ip, time) || wrongAll.full('all', time)) return phone.send({ t: 'no', code: 'slow-down' })
+      if (attempt()) return
+      wrongHere.add(ip, time)
+      wrongAll.add('all', time)
+      phone.send({ t: 'no', code: wrong })
+    }
+
+    switch (m.t) {
+      case 'ping':
+        return phone.send({ t: 'pong' })
+      case 'enter':
+        return withCode('no-room', () => rooms.enter(phone, m.room))
+      case 'claim':
+        return withCode('bad-code', () => rooms.claim(phone, m.code))
+      case 'join':
+        return rooms.join(phone, m.name, m.avatar)
+      case 'move':
+        return rooms.move(phone, m)
+      case 'host':
+        return rooms.host(phone, m.command)
+      case 'handover':
+        return rooms.handover(phone, m.seat)
+    }
+  }
+
+  const server = Bun.serve<Conn>({
     port: options.port,
     hostname: options.hostname ?? '127.0.0.1',
-    async fetch(req) {
+    maxRequestBodySize: 64 * 1024,
+
+    async fetch(req, srv) {
       const { pathname } = new URL(req.url)
+      const ip = clientIp(req, srv.requestIP(req)?.address ?? '?')
+
+      if (pathname === '/ws') {
+        const origin = ownOrigin(req)
+        if (!origin) return reply('wrong origin', 403)
+        const key = readCookie(req.headers.get('cookie'), origin.protocol === 'https:')
+        if (!key) return reply('no device', 401)
+        if (connections >= MAX_CONNECTIONS) return reply('full', 503)
+        const data: Conn = { device: hashKey(key), ip, phone: null, bucket: new Bucket(10, 30, now()) }
+        return srv.upgrade(req, { data }) ? undefined : reply('not a websocket', 400)
+      }
+      if (pathname.startsWith('/api/')) return api(req, pathname, ip)
       if (req.method !== 'GET' && req.method !== 'HEAD') return reply(null, 405, { allow: 'GET, HEAD' })
       if (pathname === '/healthz') return reply('ok', 200, { 'cache-control': 'no-store' })
 
@@ -79,13 +339,52 @@ export function startHub(options: HubOptions): Hub {
       // A path with a file extension is a missing file. Anything else is a page of the app.
       return pathname.startsWith('/assets/') || /\.\w+$/.test(pathname) ? reply('not found', 404) : page()
     },
-    error() {
+
+    websocket: {
+      maxPayloadLength: MAX_MESSAGE,
+      idleTimeout: 60,
+      // A phone that doesn't read its messages holds nobody up: it's disconnected and comes back.
+      backpressureLimit: 512 * 1024,
+      closeOnBackpressureLimit: true,
+      open(ws) {
+        connections++
+        const phone: Phone = {
+          device: ws.data.device,
+          room: null,
+          send: (message: ServerMessage) => void ws.send(JSON.stringify(message)),
+          bye: (why) => {
+            ws.send(JSON.stringify({ t: 'bye', why } satisfies ServerMessage))
+            ws.close(4000, why)
+          },
+        }
+        ws.data.phone = phone
+        rooms.connected(phone)
+      },
+      message(ws, message) {
+        if (typeof message !== 'string') return ws.close(4003, 'text only')
+        receive(ws, message)
+      },
+      close(ws) {
+        connections--
+        if (ws.data.phone) rooms.disconnected(ws.data.phone)
+      },
+    },
+
+    error(error) {
+      log(`a request broke: ${error.name}`)
       return reply('something broke', 500)
     },
   })
 
   return {
     url: server.url,
-    stop: () => server.stop(true),
+    rooms,
+    admins,
+    addressChanged: () => rooms.showAll(),
+    async stop() {
+      clearInterval(heartbeat)
+      rooms.stop()
+      await server.stop(true)
+    },
   }
 }

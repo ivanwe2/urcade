@@ -1,0 +1,272 @@
+import {
+  createRoom, nextAlarm, phoneView, step,
+  type AskOut, type Games, type HostCommand, type Room, type RoomEvent, type ServerMessage,
+} from '@urcade/engine'
+import type { Lang, Seed } from '@urcade/sdk'
+import { cleanCode, newCode } from './secrets.ts'
+import type { Store } from './store.ts'
+
+const CODE_LENGTH = 5
+const HANDOVER_LENGTH = 8
+const HANDOVER_MS = 5 * 60_000
+const MAX_ROOMS = 50
+
+/** One open connection. The hub has at most one per device. */
+export type Phone = {
+  readonly device: string
+  room: string | null
+  send(message: ServerMessage): void
+  /** Says why, then closes. */
+  bye(why: 'replaced' | 'removed' | 'moved' | 'closed'): void
+}
+
+export type RoomsOptions = {
+  store: Store
+  games: Games
+  now: () => number
+  /** Asks the model. null when it failed or is off. Must never reject. */
+  ask: (ask: AskOut) => Promise<unknown>
+  /** The public address, when there is one. */
+  address: () => string | null
+  mayHost: (device: string) => boolean
+  isOn: (game: string) => boolean
+  log: (line: string) => void
+}
+
+/** Keeps every room: saves it, wakes it on time, and shows each phone its own view. */
+export class Rooms {
+  private readonly o: RoomsOptions
+  private readonly rooms = new Map<string, Room>()
+  private readonly alarms = new Map<string, ReturnType<typeof setTimeout>>()
+  private readonly phones = new Map<string, Phone>()
+  private readonly handovers = new Map<string, { room: string; seat: string; until: number }>()
+
+  constructor(o: RoomsOptions) {
+    this.o = o
+  }
+
+  /** Brings back the rooms from before a restart. */
+  load(): void {
+    const now = this.o.now()
+    const aliveAt = this.o.store.aliveAt() ?? now
+    for (const room of this.o.store.rooms()) {
+      this.rooms.set(room.code, room)
+      this.dispatch(room.code, { type: 'restart', aliveAt })
+    }
+  }
+
+  stop(): void {
+    this.o.store.touch(this.o.now())
+    for (const alarm of this.alarms.values()) clearTimeout(alarm)
+    this.alarms.clear()
+    for (const phone of [...this.phones.values()]) phone.bye('closed')
+    this.phones.clear()
+  }
+
+  get anyPlaying(): boolean {
+    return [...this.rooms.values()].some((r) => r.clock.since !== null)
+  }
+
+  open(lang: Lang): string | null {
+    if (this.rooms.size >= MAX_ROOMS) return null
+    let code = newCode(CODE_LENGTH)
+    while (this.rooms.has(code)) code = newCode(CODE_LENGTH)
+    const seed = [...crypto.getRandomValues(new Int32Array(4))] as Seed
+    const room = createRoom({ code, lang, seed, now: this.o.now() })
+    this.rooms.set(code, room)
+    this.o.store.saveRoom(room)
+    this.schedule(room)
+    return code
+  }
+
+  has(code: string): boolean {
+    return this.rooms.has(cleanCode(code))
+  }
+
+  close(code: string): boolean {
+    if (!this.rooms.delete(code)) return false
+    clearTimeout(this.alarms.get(code))
+    this.alarms.delete(code)
+    for (const [key, h] of this.handovers) if (h.room === code) this.handovers.delete(key)
+    this.o.store.deleteRoom(code)
+    for (const phone of [...this.phones.values()]) {
+      if (phone.room !== code) continue
+      phone.room = null
+      phone.bye('closed')
+    }
+    return true
+  }
+
+  /** What an admin sees. Built from what everyone in the room may see, and less. */
+  overview() {
+    const now = this.o.now()
+    return [...this.rooms.values()].map((room) => {
+      const view = phoneView(room, null, now, this.o.games)
+      return {
+        code: view.code,
+        lang: view.lang,
+        status: view.status,
+        game: view.play?.game ?? view.chosen?.game ?? null,
+        people: view.people.map(({ name, here, watching }) => ({ name, here, watching })),
+      }
+    })
+  }
+
+  // Phones
+
+  connected(phone: Phone): void {
+    const old = this.phones.get(phone.device)
+    this.phones.set(phone.device, phone)
+    if (!old) return
+    const left = old.room
+    old.room = null
+    old.bye('replaced')
+    // The new tab may never enter the room, so the seat isn't taken for connected.
+    if (left) this.dispatch(left, { type: 'disconnect', device: phone.device })
+  }
+
+  disconnected(phone: Phone): void {
+    if (this.phones.get(phone.device) !== phone) return // another tab has taken over
+    this.phones.delete(phone.device)
+    if (phone.room) this.dispatch(phone.room, { type: 'disconnect', device: phone.device })
+  }
+
+  /** Into a room: back to the seat, or to watch. false when there's no such room. */
+  enter(phone: Phone, rawCode: string): boolean {
+    const code = cleanCode(rawCode)
+    const room = this.rooms.get(code)
+    if (!room) return false
+    if (phone.room && phone.room !== code) {
+      const left = phone.room
+      phone.room = null
+      this.dispatch(left, { type: 'disconnect', device: phone.device })
+    }
+    phone.room = code
+    if (room.banned.includes(phone.device)) {
+      phone.room = null
+      phone.bye('removed')
+    } else if (room.seats.some((s) => s.device === phone.device)) {
+      this.dispatch(code, { type: 'connect', device: phone.device })
+    } else this.show(phone)
+    return true
+  }
+
+  join(phone: Phone, name: string, avatar: string): void {
+    if (!phone.room) return phone.send({ t: 'no', code: 'no-room' })
+    const { device } = phone
+    this.tell(phone, this.dispatch(phone.room, { type: 'join', device, name, avatar, mayHost: this.o.mayHost(device) }))
+  }
+
+  move(phone: Phone, m: { id: string; no: number; move: string; input: unknown }): void {
+    if (!phone.room) return phone.send({ t: 'no', code: 'no-room', id: m.id })
+    const refused = this.dispatch(phone.room, {
+      type: 'move', device: phone.device, id: m.id, phaseNo: m.no, move: m.move, input: m.input,
+    })
+    phone.send(refused ? { t: 'no', code: refused, id: m.id } : { t: 'ok', id: m.id })
+  }
+
+  host(phone: Phone, command: HostCommand): void {
+    if (!phone.room) return phone.send({ t: 'no', code: 'no-room' })
+    if (command.do === 'choose' && !this.o.isOn(command.game)) return phone.send({ t: 'no', code: 'no-game' })
+    this.tell(phone, this.dispatch(phone.room, { type: 'host', device: phone.device, command }))
+  }
+
+  /** A one-time code that moves a seat to the phone that uses it. Only the host gets one. */
+  handover(phone: Phone, seat: string): void {
+    const room = phone.room ? this.rooms.get(phone.room) : undefined
+    const me = room?.seats.find((s) => s.device === phone.device)
+    if (!room || !me || me.id !== room.host) return phone.send({ t: 'no', code: 'not-host' })
+    if (!room.seats.some((s) => s.id === seat && s.device !== null)) return phone.send({ t: 'no', code: 'no-seat' })
+    const now = this.o.now()
+    for (const [key, h] of this.handovers) {
+      if (h.until < now || (h.room === room.code && h.seat === seat)) this.handovers.delete(key)
+    }
+    const code = newCode(HANDOVER_LENGTH)
+    const until = now + HANDOVER_MS
+    this.handovers.set(code, { room: room.code, seat, until })
+    phone.send({ t: 'handover', seat, code, until })
+  }
+
+  /** false when the code is wrong, used or too old. */
+  claim(phone: Phone, rawCode: string): boolean {
+    const code = cleanCode(rawCode)
+    const h = this.handovers.get(code)
+    if (!h || h.until < this.o.now() || h.room !== phone.room) return false
+    const refused = this.dispatch(h.room, { type: 'handover', seat: h.seat, device: phone.device })
+    // A phone that already has a seat can't take another. The code stays good for the right one.
+    if (!refused) this.handovers.delete(code)
+    this.tell(phone, refused)
+    return true
+  }
+
+  private tell(phone: Phone, refused: string | undefined): void {
+    if (refused) phone.send({ t: 'no', code: refused })
+  }
+
+  // The engine
+
+  /** Gives back why it was refused, if it was. */
+  dispatch(code: string, event: RoomEvent): string | undefined {
+    const room = this.rooms.get(code)
+    if (!room) return 'no-room'
+    const now = this.o.now()
+    const result = step(room, event, now, this.o.games)
+    if (result.error) this.o.log(`game "${room.running?.id}" made a mistake: ${where(result.error)}`)
+
+    this.rooms.set(code, result.room)
+    // Saved before anyone sees it, so a crash can't take back what a phone has shown.
+    this.o.store.saveRoom(result.room)
+
+    for (const { device, why } of result.bye) {
+      const phone = this.phones.get(device)
+      if (phone?.room !== code) continue
+      phone.room = null
+      phone.bye(why)
+    }
+    if (result.closed) {
+      this.close(code)
+      return result.refused
+    }
+    this.schedule(result.room)
+    for (const phone of this.phones.values()) if (phone.room === code) this.show(phone)
+    for (const ask of result.asks) this.askModel(code, ask)
+    return result.refused
+  }
+
+  private show(phone: Phone): void {
+    const room = phone.room && this.rooms.get(phone.room)
+    if (!room) return
+    phone.send({ t: 'room', view: phoneView(room, phone.device, this.o.now(), this.o.games), address: this.o.address() })
+  }
+
+  /** Everyone gets a fresh view, for example when the public address is known. */
+  showAll(): void {
+    for (const phone of this.phones.values()) this.show(phone)
+  }
+
+  private schedule(room: Room): void {
+    clearTimeout(this.alarms.get(room.code))
+    this.alarms.delete(room.code)
+    const now = this.o.now()
+    const at = nextAlarm(room, now)
+    if (at === null) return
+    const alarm = setTimeout(() => this.dispatch(room.code, { type: 'alarm' }), Math.max(0, at - now) + 1)
+    this.alarms.set(room.code, alarm)
+  }
+
+  private askModel(code: string, ask: AskOut): void {
+    const game = this.rooms.get(code)?.games
+    void this.o.ask(ask).then((data) => {
+      // The numbers of requests start again with every game.
+      if (this.rooms.get(code)?.games !== game) return
+      this.dispatch(code, { type: 'reply', ask: ask.id, data })
+    })
+  }
+}
+
+/** Where a mistake happened, without the message: that could hold what a player wrote. */
+function where(error: Error): string {
+  const lines = (error.stack ?? '').split('\n').filter((l) => /^\s+at /.test(l))
+  const place = lines.find((l) => l.includes('/games/')) ?? lines[0] ?? ''
+  return `${error.name} ${place.trim()}`
+}
