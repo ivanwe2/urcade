@@ -11,8 +11,10 @@ export type Player = { readonly id: PlayerId; readonly name: string }
 
 export type GameOption = {
   name: Text
-  /** Value to label. The first one is the default. */
+  /** Value to label, in the order they're shown. */
   values: Record<string, Text>
+  /** One of the values. Not "the first one": JavaScript sorts keys that look like numbers. */
+  default: string
 }
 
 /** What every function of a game can read. */

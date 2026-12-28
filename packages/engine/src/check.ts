@@ -16,6 +16,7 @@ const hints = {
   'twin-is-the-same': '`twin` never changed anything, so the leak check proves nothing. Shuffle the secrets in it, or set `twin: null` when the game deals none.',
   'model-off': 'The game breaks when the model fails and the fallback is used. `live` is false then.',
   bot: 'The made-up players have to play the game, or the other checks prove nothing. Let `bot` return every move with a valid input.',
+  options: 'Set `default` to one of the keys in `values`.',
   'bad-input': 'A move broke on input that its schema lets through. Make the schema stricter.',
 } as const
 
@@ -56,9 +57,14 @@ const MAX_MS = 6 * 60 * 60_000
 
 /** Plays many random games and gives back the first problem, or null. */
 export function checkGame(game: Game, o: CheckOptions = {}): Problem | null {
-  const games = o.games ?? Number(globalThis.process?.env.CHECK_GAMES ?? 200)
   const first = o.seed ?? 1
   const [min, max] = game.players
+  for (const [id, option] of Object.entries(game.options ?? {})) {
+    if (Object.hasOwn(option.values, option.default)) continue
+    return { check: 'options', message: `option "${id}" has no value "${option.default}", which is its default`, hint: hints.options, where: { seed: first, players: min, model: 'on', phase: null } }
+  }
+
+  const games = o.games ?? Number(globalThis.process?.env.CHECK_GAMES ?? 200)
   const seen = { twins: 0, changed: 0, moves: new Set<string>(), phases: new Set<string>() }
   const sizes = [min, max, Math.min(min + 1, max), ...Array.from({ length: max - min + 1 }, (_, i) => min + i)]
 

@@ -96,6 +96,7 @@ describe('catches', () => {
   caught('dealt-secret', (g) => { const { view } = g; g.view = (s, v) => ({ ...view(s, v), roles: s.roles }) }, /view\.roles/)
   caught('twin-is-the-same', (g) => { g.twin = (s) => s })
   caught('model-off', (g) => { g.asks!.word.run = (_s, { live }) => { if (!live) throw new Error('needs the model') } }, /needs the model/)
+  caught('options', (g) => { g.options = { speed: { name: { en: 'Speed', bg: 'Скорост' }, values: { a: { en: 'A', bg: 'А' } }, default: 'b' } } }, /speed/)
   caught('bot', (g) => { g.bot = () => ({ move: 'pick', input: { n: 99 } }) }, /bad-input/)
   caught('bot', (g) => { g.bot = () => null }, /ever did "pick"/)
   caught('model-off', (g) => { g.asks!.word.run = (_s, { live }) => { if (!live) throw new Error('only live') } }, /fallback of "word"/)

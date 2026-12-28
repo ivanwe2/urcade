@@ -257,7 +257,7 @@ function command(out: StepResult, cmd: HostCommand, me: PlayerId, now: number, g
       const options: Record<string, string> = {}
       for (const [id, option] of Object.entries(game.options ?? {})) {
         const value = cmd.options?.[id]
-        options[id] = value !== undefined && Object.hasOwn(option.values, value) ? value : Object.keys(option.values)[0]!
+        options[id] = value !== undefined && Object.hasOwn(option.values, value) ? value : option.default
       }
       room.chosen = { game: game.id, options }
       return

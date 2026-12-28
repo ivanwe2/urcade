@@ -142,10 +142,12 @@ export default defineGame({
     length: {
       name: { en: 'Length', bg: 'Дължина' },
       values: { normal: { en: 'Normal', bg: 'Нормална' }, short: { en: 'Short', bg: 'Кратка' } },
+      default: 'normal',
     },
     tone: {
       name: { en: 'Tone', bg: 'Тон' },
       values: { roast: { en: 'Full roast', bg: 'Без милост' }, gentle: { en: 'Gentle', bg: 'По-кротко' } },
+      default: 'roast',
     },
     flavour: {
       name: { en: 'Questions', bg: 'Въпроси' },
@@ -156,10 +158,12 @@ export default defineGame({
         confess: { en: 'Confessions', bg: 'Признания' },
         imagine: { en: 'What if', bg: 'Какво ако' },
       },
+      default: 'mixed',
     },
     mode: {
       name: { en: 'Points', bg: 'Точки' },
       values: { fair: { en: 'Fair', bg: 'Честни' }, tricky: { en: 'Tricky: fool people for points', bg: 'Хитри: точки и за заблуда' } },
+      default: 'fair',
     },
   },
 
