@@ -211,6 +211,20 @@ describe('time', () => {
     expect(t.phase).toBe('reveal')
   })
 
+  test('time while the hub is down does not count as being away', () => {
+    const t = table().join('a', 'b').start('highest').wait(10)
+    // A tidy stop: everyone is disconnected first, then the hub is down for a while.
+    t.send({ type: 'disconnect', device: 'a' })
+    t.send({ type: 'disconnect', device: 'b' })
+    const aliveAt = t.now
+    t.now += 20 * 60_000
+    t.send({ type: 'restart', aliveAt })
+    expect(t.last.closed).toBeUndefined()
+    expect(t.view(null).people.map((p) => p.here)).toEqual(['away', 'away'])
+    t.send({ type: 'connect', device: 'a' })
+    expect(t.view('a').play).toMatchObject({ phase: 'pick', left: 20_000 })
+  })
+
   test('the round stops waiting for someone after a minute', () => {
     const t = table().join('a', 'b').start('notes')
     const { phaseNo } = t.room.running!

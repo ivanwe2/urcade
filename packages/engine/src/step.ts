@@ -119,12 +119,14 @@ function stopForRestart(room: Room, aliveAt: number, now: number): void {
   if (room.clock.since !== null) {
     room.clock = { passed: gameTime(room, Math.min(aliveAt, now)), since: null }
   }
+  // Nobody can come back while the hub is down, so that time doesn't count as being away.
+  const down = Math.max(0, now - aliveAt)
   for (const s of room.seats) {
-    if (!s.connected) continue
+    if (s.connected) s.awaySince = now
+    else if (s.awaySince !== null && !s.gone) s.awaySince = Math.min(now, s.awaySince + down)
     s.connected = false
-    s.awaySince = now
   }
-  room.emptySince ??= now
+  room.emptySince = room.emptySince === null ? now : Math.min(now, room.emptySince + down)
 }
 
 function arrive(out: StepResult, seat: Seat, now: number, games: Games): void {

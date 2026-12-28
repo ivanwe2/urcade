@@ -32,7 +32,10 @@ export class World {
     this.store.close()
   }
 
+  private ended = false
   async end(): Promise<void> {
+    if (this.ended) return
+    this.ended = true
     await this.stop()
     rmSync(this.dir, { recursive: true })
   }

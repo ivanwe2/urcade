@@ -4,6 +4,10 @@
   "workspaces": {
     "": {
       "name": "urcade",
+      "dependencies": {
+        "@urcade/engine": "workspace:*",
+        "@urcade/sdk": "workspace:*",
+      },
       "devDependencies": {
         "@tailwindcss/vite": "^4.3.5",
         "@types/bun": "1.5",
