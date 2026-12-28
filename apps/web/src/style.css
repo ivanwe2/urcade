@@ -1,0 +1,12 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-night: #14110f;
+  --color-cream: #f5ead9;
+  --color-ember: #ffb14a;
+}
+
+body {
+  background: var(--color-night);
+  color: var(--color-cream);
+}

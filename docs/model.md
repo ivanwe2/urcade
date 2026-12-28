@@ -1,31 +1,25 @@
-# The local model
+# The AI model
 
-The model writes answers and stories. It never decides rules, points or roles, and every game works with it off.
+The model writes questions, answers and stories. It never decides rules, points or roles, and every game works with it off.
 
-It's reached through any OpenAI-compatible server. The address, the key and the model's name are configuration.
+It's reached through any OpenAI-compatible server: local (llama.cpp, Ollama, LM Studio) or cloud. The address, the key and the model's name are configuration.
+
+## Rules for every request
+
+- Player text goes in as data, apart from the instructions.
+- The reply must fit a schema, and the game checks it: length, language, repeats.
+- One more try after a bad reply. Then the fallback, which every request has to bring.
+- A deadline. A late reply is thrown away.
+
+## Who's the Bot
+
+- **Its answer** is written before the round starts, so timing gives nothing away. It gets 5 to 8 earlier answers as examples of how this group writes.
+- **Its questions** come from a separate request that knows the names, earlier questions and answers, and the no-go topics.
 
 ## Choosing one
 
-A blind test with 40 questions, in Bulgarian and in English separately. Two people look for the bot's answer among human ones, for each candidate:
+By playing real rounds at the rehearsal. The bar: a tester finds the bot in no more than 10 of 20 rounds.
 
-- Qwen4-35B-A3B
-- Qwen3.8-27B
-- BgGPT-3 27B
+## Mafia's narrator, from 0.2
 
-The one that gets caught least often wins. It can be a different one per language.
-
-## Settings
-
-- No long thinking, at most 80 characters, a JSON schema.
-- It has the 60 seconds while people write, so speed isn't the problem.
-- **To sound like the group:** 5 to 8 human answers from earlier rounds go in as examples of style, only from people who agreed to it.
-
-## When it fails
-
-1. An answer that's empty, too long, the same as a player's, or says it's an AI is asked for once more.
-2. If that fails too, or there's no answer 20 seconds before writing ends, the game uses a prepared one. Every question has 3 per language.
-3. A round with a prepared answer is marked and stays out of the study.
-
-## Mafia's narrator
-
-It gets only what's public, such as "player 4 died, night 2". Role names go in only after the game ends. Templates replace it when it's off.
+It gets only what's public, such as "player 4 died, night 2". Role names go in only after the game ends. Written lines replace it when it's off.

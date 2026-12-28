@@ -1,167 +1,115 @@
 # Architecture
 
-The platform knows about rooms and people. A game knows only its own rules.
+The hub knows about connections. The engine knows about rooms and people. A game knows only its own rules.
 
 ```mermaid
 flowchart TB
-    phones["Phones, up to 20"] --> funnel["Tailscale Funnel<br/>HTTPS and WebSocket"]
-    screen["Shared screen, optional"] --> funnel
-    funnel --> web
-    subgraph bin["One Go binary"]
-        web["web: sessions, codes, limits"] --> room["room: one goroutine each,<br/>timers, reconnect"]
-        room --> games["games: pure logic"]
-        room --> llm["llm: schema, deadline, retry"]
-        room --> store["store"]
+    phones["Phones and computers, a web page"] --> address["Public address or home Wi-Fi"]
+    address --> hub
+    subgraph program["One program"]
+        hub["hub: sessions, limits, SQLite,<br/>model client"] <--> engine["engine: rooms, seats, phases,<br/>clock, scores"]
+        engine <--> games["games: rules"]
     end
-    llm --> model["Local model<br/>OpenAI-compatible server"]
-    store --> db[("SQLite file")]
+    hub --> model["Any OpenAI-compatible model"]
 ```
 
-## Decisions
-
-| Topic | Decision | Why |
+| Part | Owns | Never does |
 | --- | --- | --- |
-| Server | Go, one binary, SQLite | No separate database or frontend server |
-| Client | React, TypeScript, Vite, Tailwind, Motion | Modern and well known. PixiJS only on the shared screen, later |
-| Access | Tailscale Funnel through `tsnet`, inside the binary | No domain, no open port. Stop the program and the address is gone |
-| Hosting | A small container or VM at home, near the model | Switched on only for the evening |
-| Screens | Phones are enough for a whole game; `/screen` is optional | Nobody needs a smart TV |
-| Players | 4 to 20 in a room | Usually about 8, sometimes 15 |
-| Languages | Bulgarian and English, chosen per room | The study compares them |
+| **hub** `apps/hub` | HTTP, WebSocket, sessions, limits, SQLite, model client, public address | Know a game's rules |
+| **engine** `packages/engine` | Rooms, seats, roles, phases, clock, scores | Open a socket, read a clock, import Bun or browser APIs |
+| **game** `games/<id>` | Rules and screens | Use the clock, the network or its own randomness |
 
-**Not now:** accounts with passwords, public rooms for strangers, a mobile app, more than one server, loading games without a rebuild.
+Only plain JSON crosses between them. So a game can later move into a sandbox, and the engine into a browser tab, without a rewrite.
+
+## The engine is one pure function
+
+`step(room, event, now)` gives back the new room and a list of things to do.
+
+- **Events:** join, connect, disconnect, move, host command, alarm, model reply.
+- **Things to do:** send a view, wake me at a time, ask the model.
+
+The hub is a thin shell: it turns messages into events, saves the room, then does what the engine asked.
+
+- **Saving:** the room is JSON and is saved after every event, before anyone sees the result. A restart loads it and goes on.
+- **The game clock** stops while the host has paused and while the hub is down. Nobody loses a turn to a crash.
+- **A room's life:** `lobby → playing ⇄ paused → results → lobby`. It closes 15 minutes after the last person leaves, and everything in it is deleted.
+
+## Roles
+
+Admin belongs to a **device**, host to a **seat**. In a game both are ordinary players.
+
+| Role | Who | May do |
+| --- | --- | --- |
+| **Admin** | Whoever runs the server, on any device they pair | Open and close rooms, turn games on or off, model settings and test, see connection quality |
+| **Host** | The seat of whoever opened the room. Passes on after 60 seconds away | Pick the game and options, start, pause, skip, end, remove someone, hand a seat to another phone |
+| **Player** | Anyone with a seat | Play |
+| **Watcher** | Late arrivals, the shared screen | See the public view; gets a seat in the next game |
+| **AI host** | The model | Write questions and stories. No say over rules, points or roles |
+| **AI player** | Bots in tests; your own agent from 0.4 | Hold a seat and see only what that seat sees |
+
+The admin page never shows roles, answers or votes, because the admin plays too.
 
 ## The game contract
 
-> **Proposal.** It gets signed off as the first task of [stage 0](plans/stage-0.md). It compiles and passes `go vet` with Go 1.27.5.
+Party games are a row of phases: everyone does something, time runs out, something is revealed. The engine runs the phases and a game fills them in.
 
-```go
-type Game interface {
-	Info() Info
-	New(players []Player, cfg Config, seed uint64, now time.Time) (State, []Effect)
-	Apply(s State, a Action, now time.Time) (State, []Effect, error)
-	View(s State, v Viewer) any
-	Bot(view json.RawMessage, rng *rand.Rand) (Action, bool)
-}
-
-type (
-	State    any    // the game's own type; the platform never looks inside
-	PlayerID string // a room pseudonym, never the device key
-	Lang     string // "bg" or "en"
-)
-
-type Player struct {
-	ID   PlayerID
-	Name string
-}
-
-type Config struct {
-	Lang    Lang
-	Options map[string]string // option id -> chosen value
-}
-
-type Info struct {
-	ID                     string
-	Name                   map[Lang]string
-	MinPlayers, MaxPlayers int
-	Options                []Option
-}
-
-type Option struct {
-	ID      string
-	Name    map[Lang]string
-	Values  []string
-	Default string
-}
-
-type ActionKind string
-
-const (
-	FromPlayer ActionKind = "player" // a move
-	FromTimer  ActionKind = "timer"  // a SetTimer ran out; Type is its ID
-	FromModel  ActionKind = "model"  // the answer to an AskModel; Type is its ID
-	Left       ActionKind = "left"   // gone for longer than the grace period
-	Back       ActionKind = "back"
-)
-
-type Action struct {
-	Kind   ActionKind
-	Player PlayerID        // empty for timer and model
-	Type   string          // the game's name for the move
-	Data   json.RawMessage // for model: {"text": "..."} or {"error": "late"}
-}
-
-type Viewer struct {
-	Player PlayerID // empty for the shared screen
-}
-
-type Effect interface{ effect() }
-
-type SetTimer struct { // the same ID again replaces the timer
-	ID string
-	At time.Time
-}
-
-type AskModel struct {
-	ID       string
-	System   string
-	Input    any             // player text goes here, as data
-	Schema   json.RawMessage // what the reply must fit
-	Deadline time.Time
-}
-
-type PlaySound struct{ ID string }
-
-type Record struct { // one row for the study
-	Kind string
-	Data any
-}
-
-type Finish struct{ Scores map[PlayerID]int }
+```ts
+export default defineGame({
+  id: 'highest', name: { en: 'Highest', bg: 'Най-високото' }, players: [2, 20],
+  setup: () => ({ round: 1, picks: {} }),
+  start: 'pick',
+  phases: {
+    pick: {
+      seconds: 30,
+      moves: { pick: { input: z.object({ n: z.int().min(1).max(10) }),
+                       run(state, { player, input }) { state.picks[player] = input.n } } },
+      end(state, ctx) { ctx.score(winner(state), 1, 'highest'); return 'reveal' },
+    },
+    reveal: { seconds: 8, end(state, ctx) { /* next round, or ctx.finish() */ } },
+  },
+  view: (state, { player, phase }) => ({ round: state.round, mine: state.picks[player] }),
+  bot: (view, random) => ({ move: 'pick', input: { n: random.int(1, 10) } }),
+})
 ```
 
-- **`Apply` is pure.** The same actions always give the same game. An error means the move was refused and nothing changed.
-- **An `Effect` is a request to the platform.** Its result comes back as an `Action`: a timer that ran out and a reply from the model enter the game the same way a player's move does. So everything is recorded and can be replayed.
-- **After a restart** the room replays its recorded actions with their recorded times. Effects are ignored during the replay, except timers that are still open and model requests that never got a reply. A timer that ran out while the server was down fires at once.
-- **Every change sends the whole view** to each phone, a few KB. No partial updates.
-- **`Bot`** gets the same JSON a phone gets, so it also works from `cmd/bots`, outside the server. `false` means there's nothing to do now.
+**The engine does this for every game:** time limits and countdown, ending early when everyone present has moved, one move per person and phase (`change: true` lets them change it), refusing moves in the wrong phase, not waiting for people who left, pause, scores, saving.
 
-## Protocol
+- **State is plain JSON.** A move gets a copy. Throwing refuses the move and drops the copy.
+- **`ctx` is the only way out:** seeded `random`, `score`, `award`, `ask`, `finish`.
+- **`ctx.ask` needs a `fallback`,** so every game finishes with the model off. The reply comes back checked against its shape, or as the fallback.
+- **A move's schema is used four times:** validation, TypeScript types, bad input in tests, and tool descriptions for AI players later.
 
-| Route | Does |
+This fits party games. Fast action games, with many moves a second, would need a second mode.
+
+## Scores
+
+Every game gets the scoreboard from the engine: a ranking after each round, a podium and awards after each game, and one board for the evening. For the evening a game counts by place: 5, 3, 2, then 1 for everyone else who finished. In team games each winner gets 3 and the others 1.
+
+Points are public the moment they're given. A game with secrets gives them only at the end.
+
+## Messages
+
+JSON over one WebSocket, one object each.
+
+| Client sends | Server sends |
 | --- | --- |
-| `POST /api/rooms` | Creates a room. Needs the host password |
-| `POST /api/rooms/{code}/join` | Takes a seat, with a name and a character |
-| `GET /ws?room={code}` | The game's WebSocket. Needs the cookie and a seat |
-| `GET /healthz` | For the person who runs it |
+| `hello` (room, client version) | `room`: people, host, status, scores |
+| `join` (name, avatar) | `view`: phase, time left, what this seat may see |
+| `move` (own id, phase, name, input) | `ok` or `refused` with a code the phone translates |
+| `host` (command) | `bye` with a reason: replaced by another tab, removed, new version |
 
-JSON messages, one object each. Client to server: `act` with `type` and `data`. Server to client: `room` (who's here, who's host), `view` (with `seq` and the server's `now`, so the phone can show a countdown) and `error` with a code the client translates.
-
-TypeScript types come from the Go types through `go generate`. CI fails when the generated files are out of date.
+- Every change sends the whole view, a few KB. Reconnecting is `hello` and one view.
+- A move carries its own id, so one sent twice counts once. It carries its phase, so a tap that arrives late is refused, not counted in the next phase.
 
 ## Folders
 
 ```text
-go.mod
-cmd/urcade/               the server
-cmd/bots/                 bots that join like phones do
-cmd/bakeoff/              the blind test of the models
-content/                  questions and prepared answers, bg and en
-internal/game/            the contract
-internal/game/gametest/   the checks every game passes
-internal/games/games.go   the catalogue
-internal/games/<id>/      one package per game
-internal/platform/store/  SQLite
-internal/platform/room/   goroutine per room, timers, replay
-internal/platform/web/    HTTP, WebSocket, sessions, limits
-internal/llm/             the client for the model
-internal/study/           study records and export
-web/                      Vite and React
-web/src/games/<id>/       Phone.tsx and Screen.tsx
+apps/hub/         the server
+apps/web/         the page: join, lobby, host menu, scoreboard, admin
+packages/sdk/     defineGame, checkGame, the types a game uses
+packages/engine/  rooms, seats, phases, clock, scores
+packages/ui/      buttons, player grid, vote list, card, scoreboard
+packages/cli/     urcade check, urcade bots
+games/<id>/       one folder per game
+games/index.ts    the catalogue
 ```
-
-Three details that are easy to get wrong:
-
-- **`go.mod` has `ignore ./web/node_modules`.** Some npm packages contain Go files, and `./...` would pick them up.
-- **`web/embed.go` has the build tag `embed`.** Without it the server reads `web/dist` from disk, so Go builds and tests don't need a frontend build.
-- **The catalogue is in `internal/games`, not `internal/game`.** Otherwise the contract would import the games that import it.

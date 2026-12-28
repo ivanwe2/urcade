@@ -1,6 +1,6 @@
 # Sessions and security
 
-There are no accounts. A phone gets a secret key, and a room code lets it into a game. Every decision is made on the server.
+There are no accounts. A phone gets a secret key, and a room code lets it into a room. Every decision is made on the server.
 
 ## Sessions
 
@@ -8,33 +8,36 @@ There are no accounts. A phone gets a secret key, and a room code lets it into a
 - **Seat:** tied to the device. A locked phone, a reload or a change of network brings the person back to the same place.
 - **Two open tabs:** the last one is active, the other shows "Continue here".
 - **Missing player:** 60 seconds of grace, then the game goes on without them. They can come back at any time.
-- **Host:** creates the room with a password. Gone for 60 seconds, and the role passes to the player who joined next.
-- **New phone:** a one-time code from the old one, valid for 10 minutes. Comes in stage 4.
+- **Admin:** the first start prints a one-time link in the terminal. The device that opens it becomes the admin and can pair another one with a QR code.
+- **Handing over a seat:** the host shows a one-time code, valid for 5 minutes. The old phone loses the seat.
 
 ## Threats
 
 | Threat | Defence |
 | --- | --- |
-| A stranger finds the public address | Only the host password creates a room. The code is 5 letters and expires 15 minutes after the last person leaves |
-| Guessing codes | A limit on wrong codes per address and one for the whole server. The room locks when the game starts |
+| A stranger finds the public address | Only the admin opens rooms. The code is 5 letters and dies with the room |
+| Guessing codes | A limit on wrong codes per address and one for the whole server. A party shares one address, so the first allows for 20 phones |
 | Another site opens a WebSocket as the player | `Origin` check and a `SameSite` cookie |
-| A player reads the network traffic for roles | `View` sends only what's allowed. A shared test looks for leaked secrets in every game |
-| A forged move | `Apply` checks every move. Time is the server's. At most 10 messages a second, 4 KB each |
+| A player reads the network traffic for roles | A view holds only what's allowed. `checkGame` looks for leaks in every game |
+| The admin sees too much | The admin page is built from public data only, with the same check |
+| A forged or late move | Every move is checked against its schema, phase and seat. Time is the server's. At most 10 messages a second, 4 KB each |
 | Code in a name or an answer | React prints text, not HTML. The CSP allows scripts only from the server itself |
-| "Ignore your instructions" to the bot | Player text is data. The model has no tools, gets no secrets and only returns JSON that fits a schema |
-| A hole in the program itself | Its own container, no root. The firewall lets it reach Tailscale and the model's port, nothing else at home |
-| A vulnerable library | `govulncheck`, `npm audit` and Dependabot in CI |
+| Posing as someone else | Names are unique in a room, look-alike letters included |
+| "Ignore your instructions" to the bot | Player text is data. The model has no tools, gets no secrets and only returns JSON that fits a shape |
+| A hole in the program itself | A container without root, read-only, no capabilities |
+| Someone else's game (from 0.3) | Rules in a sandbox without network, screens in an isolated frame |
+| A vulnerable library | `bun audit` and Dependabot in CI |
 
-The host password and the model's key live in the server's configuration, never in the repo. Logs hold no answers, roles or cookies.
+Keys live in the server's configuration, never in the repo. Logs hold no names, answers, roles or cookies.
 
-## To verify in stage 0
+## What the model sees
 
-- **The player's real address behind Funnel.** Tailscale wraps the connection in `ipn.FunnelConn`, whose `Src` is documented as the client's address. The per-address limit depends on it, so check it with a phone on mobile data. If it doesn't hold, only the server-wide limit remains.
+Names, questions and answers from the room go into the prompt. A local model keeps them at home. With a cloud model they leave the house, and the settings say so.
 
 ## Home network mode
 
-If the internet is down, the server can listen on the home network over plain HTTP. Then the cookie can't be `Secure` and phones may fall asleep, since Screen Wake Lock needs HTTPS. It's off by default and turned on with a flag.
+Over plain HTTP the cookie can't be `Secure`, and phones may fall asleep, because keeping the screen on needs HTTPS. It's a fallback.
 
 ## Reporting a problem
 
-Until there's a `SECURITY.md`, use GitHub's private vulnerability reporting, not a public issue.
+Use GitHub's private vulnerability reporting, not a public issue.
