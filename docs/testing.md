@@ -7,11 +7,14 @@ Every game goes through the same checks, so a new one can't quietly break what m
 | Same seed, same game | No hidden clock or randomness |
 | Random play | No crash, the game always ends, a refused move changes nothing |
 | Sizes | Works with the fewest, the most and an odd number of players |
-| Model off | The game finishes on fallbacks alone |
+| Model off | The game finishes on fallbacks alone, on silence and on nonsense |
+| Bad input | Nothing the schema lets through breaks a move |
+| Plain JSON | State and views survive being saved |
+| Bots play | Every move of every phase was really tried |
 | Secret moves | The game is played twice with one person's move different. Nobody else's view changes before the phase ends, unless the move says `seenBy` |
 | Dealt secrets | The game gives a `twin`: itself, with the secrets this viewer shouldn't know shuffled. Both views are identical |
 
-Each check has a deliberately broken game that it must catch. A failure prints the seed.
+Each check has a deliberately broken game that it must catch. A failure says what to do and prints the seed. `CHECK_GAMES=5000 bun run test` looks harder than the usual 200 games.
 
 Besides that:
 

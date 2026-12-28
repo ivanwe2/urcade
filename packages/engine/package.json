@@ -1,1 +1,14 @@
-{ "name": "@urcade/engine", "private": true, "type": "module", "version": "0.0.0", "exports": { ".": "./src/index.ts" } }
+{
+  "name": "@urcade/engine",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "exports": {
+    ".": "./src/index.ts",
+    "./check": "./src/check.ts"
+  },
+  "dependencies": {
+    "@urcade/sdk": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}

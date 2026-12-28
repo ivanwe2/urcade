@@ -2,6 +2,14 @@
 
 What happened, what broke, what we changed. Newest first.
 
+## 2026-12-29: engine
+
+- **Done:** the game contract, the engine as one pure function, and `checkGame`. `games/highest` is the example.
+- **Broke, now tested:** the engine asked to be woken at a time in the past once a phase's shortest time was over. The hub would have spun in a loop.
+- **Broke, now tested:** `checkGame` missed a counter kept outside the state. It now compares the whole state of two plays of one seed, not only what players see.
+- **Measured:** an event with 20 players takes 5 to 8 µs.
+- **Decided:** a game says `twin: null` when it deals no secrets. It can't be left out, so nobody forgets to think about it.
+
 ## 2026-12-29: skeleton
 
 - **Done:** workspaces, the hub with a strict CSP, Docker, CI, and docs for the new design.

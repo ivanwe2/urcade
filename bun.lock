@@ -32,6 +32,14 @@
         "@types/qrcode": "^1.5.6",
       },
     },
+    "games/highest": {
+      "name": "@urcade/game-highest",
+      "version": "0.0.0",
+      "dependencies": {
+        "@urcade/engine": "workspace:*",
+        "@urcade/sdk": "workspace:*",
+      },
+    },
     "packages/cli": {
       "name": "@urcade/cli",
       "version": "0.0.0",
@@ -39,6 +47,10 @@
     "packages/engine": {
       "name": "@urcade/engine",
       "version": "0.0.0",
+      "dependencies": {
+        "@urcade/sdk": "workspace:*",
+        "zod": "^4.6.7",
+      },
     },
     "packages/sdk": {
       "name": "@urcade/sdk",
@@ -184,6 +196,8 @@
     "@urcade/cli": ["@urcade/cli@workspace:packages/cli"],
 
     "@urcade/engine": ["@urcade/engine@workspace:packages/engine"],
+
+    "@urcade/game-highest": ["@urcade/game-highest@workspace:games/highest"],
 
     "@urcade/hub": ["@urcade/hub@workspace:apps/hub"],
 

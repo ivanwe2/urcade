@@ -1,14 +1,8 @@
 FROM oven/bun:1.5 AS build
 WORKDIR /app
-COPY package.json bun.lock ./
-COPY apps/hub/package.json apps/hub/
-COPY apps/web/package.json apps/web/
-COPY packages/sdk/package.json packages/sdk/
-COPY packages/engine/package.json packages/engine/
-COPY packages/ui/package.json packages/ui/
-COPY packages/cli/package.json packages/cli/
-RUN bun install --frozen-lockfile
+# Everything at once, so a new game's folder needs no change here.
 COPY . .
+RUN bun install --frozen-lockfile
 RUN bun run build
 
 FROM oven/bun:1.5-slim

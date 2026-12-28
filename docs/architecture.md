@@ -41,7 +41,7 @@ Admin belongs to a **device**, host to a **seat**. In a game both are ordinary p
 | Role | Who | May do |
 | --- | --- | --- |
 | **Admin** | Whoever runs the server, on any device they pair | Open and close rooms, turn games on or off, model settings and test, see connection quality |
-| **Host** | The seat of whoever opened the room. Passes on after 60 seconds away | Pick the game and options, start, pause, skip, end, remove someone, hand a seat to another phone |
+| **Host** | The admin's seat, or whoever has been in the room longest. Passes on after 60 seconds away, and back when they return | Pick the game and options, start, pause, skip, end, remove someone, hand a seat to another phone |
 | **Player** | Anyone with a seat | Play |
 | **Watcher** | Late arrivals, the shared screen | See the public view; gets a seat in the next game |
 | **AI host** | The model | Write questions and stories. No say over rules, points or roles |
@@ -80,6 +80,8 @@ export default defineGame({
 - **A move's schema is used four times:** validation, TypeScript types, bad input in tests, and tool descriptions for AI players later.
 
 This fits party games. Fast action games, with many moves a second, would need a second mode.
+
+A mistake in a game's code never takes the room down: a broken move is refused, a broken phase ends the game, and everyone is back in the lobby.
 
 ## Scores
 
