@@ -31,6 +31,11 @@
       "name": "@urcade/web",
       "version": "0.0.0",
       "dependencies": {
+        "@fontsource-variable/onest": "^6.0.1",
+        "@fontsource-variable/unbounded": "^6.0.1",
+        "@urcade/engine": "workspace:*",
+        "@urcade/sdk": "workspace:*",
+        "@urcade/ui": "workspace:*",
         "motion": "^15.0.3",
         "qrcode": "^1.5.4",
         "react": "^19.3.1",
@@ -93,9 +98,17 @@
     "packages/ui": {
       "name": "@urcade/ui",
       "version": "0.0.0",
+      "dependencies": {
+        "motion": "^15.0.3",
+        "react": "^19.3.1",
+      },
     },
   },
   "packages": {
+    "@fontsource-variable/onest": ["@fontsource-variable/onest@6.0.1", "", {}, "sha512-ymKWxa6+mKh7KUeYizYFyLdnNVj0NiM/QdaYMpHNOS/ePFyw5lw8uFesgjWZ7LZiCzRWQQFX0wR0khcVhlzCUw=="],
+
+    "@fontsource-variable/unbounded": ["@fontsource-variable/unbounded@6.0.1", "", {}, "sha512-aaDZu2l9bA++xvcAwsgMe38dqDE7Zz6QT9dD4FinDJQQHIxJz6ZzHWJKb3YgB9MMWxa+H68blW2BkupmAdjvKw=="],
+
     "@jridgewell/gen-mapping": ["@jridgewell/gen-mapping@0.3.13", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.5.0", "@jridgewell/trace-mapping": "^0.3.24" } }, "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA=="],
 
     "@jridgewell/remapping": ["@jridgewell/remapping@2.3.5", "", { "dependencies": { "@jridgewell/gen-mapping": "^0.3.5", "@jridgewell/trace-mapping": "^0.3.24" } }, "sha512-LI9u/+laYG4Ds1TDKSJW2YPrIlcVYOwi2fUC6xB43lueCjgxV4lffOCZCtYFiH6TNOX+tQKXx97T4IKHbhyHEQ=="],
