@@ -119,12 +119,14 @@ function stopForRestart(room: Room, aliveAt: number, now: number): void {
   if (room.clock.since !== null) {
     room.clock = { passed: gameTime(room, Math.min(aliveAt, now)), since: null }
   }
+  // Nobody can come back while the hub is down, so that time doesn't count as being away.
+  const down = Math.max(0, now - aliveAt)
   for (const s of room.seats) {
-    if (!s.connected) continue
+    if (s.connected) s.awaySince = now
+    else if (s.awaySince !== null && !s.gone) s.awaySince = Math.min(now, s.awaySince + down)
     s.connected = false
-    s.awaySince = now
   }
-  room.emptySince ??= now
+  room.emptySince = room.emptySince === null ? now : Math.min(now, room.emptySince + down)
 }
 
 function arrive(out: StepResult, seat: Seat, now: number, games: Games): void {
@@ -143,6 +145,11 @@ function handle(out: StepResult, event: RoomEvent, now: number, games: Games): v
     case 'alarm':
       return
 
+    case 'broke':
+      if (!room.running) return
+      room.broke = room.running.id
+      return endGame(room)
+
     case 'restart':
       return inGame(out, games, now, (play) => {
         if (play) out.asks.push(...room.running!.asks.map((a) => play.askOut(a)))
@@ -153,6 +160,7 @@ function handle(out: StepResult, event: RoomEvent, now: number, games: Games): v
       const mine = seatOf(room, event.device)
       const between = room.status === 'lobby' || room.status === 'results'
       if (mine && !between) return arrive(out, mine, now, games)
+      if (!mine && room.locked) throw new Refused('locked')
       const name = cleanName(event.name)
       if (!name) throw new Refused('bad-name')
       if (!/^[a-z0-9-]{1,24}$/.test(event.avatar)) throw new Refused('bad-avatar')
@@ -310,6 +318,10 @@ function command(out: StepResult, cmd: HostCommand, me: PlayerId, now: number, g
       if (room.status !== 'results') throw new Refused('not-now')
       room.status = 'lobby'
       room.results = null
+      return
+
+    case 'lock':
+      room.locked = cmd.on
       return
 
     case 'lang':

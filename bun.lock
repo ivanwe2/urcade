@@ -22,6 +22,10 @@
     "apps/hub": {
       "name": "@urcade/hub",
       "version": "0.0.0",
+      "dependencies": {
+        "@urcade/engine": "workspace:*",
+        "@urcade/sdk": "workspace:*",
+      },
     },
     "apps/web": {
       "name": "@urcade/web",

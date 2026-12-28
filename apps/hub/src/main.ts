@@ -1,16 +1,65 @@
+import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { games } from '../../../games/index.ts'
+import { Address } from './address.ts'
+import { askModel, type ModelConfig } from './model.ts'
 import { startHub } from './server.ts'
+import { Store } from './store.ts'
+
+const env = process.env
+const dataDir = env.DATA_DIR ?? join(import.meta.dir, '../../../data')
+mkdirSync(dataDir, { recursive: true })
+const store = new Store(join(dataDir, 'urcade.sqlite'))
+const port = Number(env.PORT ?? 8080)
+
+const model: ModelConfig | null =
+  env.MODEL_URL && env.MODEL_NAME
+    ? {
+        baseUrl: env.MODEL_URL,
+        model: env.MODEL_NAME,
+        ...(env.MODEL_KEY ? { key: env.MODEL_KEY } : {}),
+        ...(env.MODEL_EXTRA ? { extra: JSON.parse(env.MODEL_EXTRA) as Record<string, unknown> } : {}),
+      }
+    : null
+
+const address = new Address({ url: env.URCADE_URL, tunnelMetrics: env.TUNNEL_METRICS, proxies: env.TRUST_PROXY })
 
 const hub = startHub({
-  port: Number(process.env.PORT ?? 8080),
-  hostname: process.env.HOST ?? '127.0.0.1',
-  webDir: process.env.WEB_DIR ?? join(import.meta.dir, '../../web/dist'),
+  port,
+  hostname: env.HOST ?? '127.0.0.1',
+  webDir: env.WEB_DIR ?? join(import.meta.dir, '../../web/dist'),
+  store,
+  games,
+  hidden: env.URCADE_DEV ? [] : ['highest'],
+  ...(model ? { model: { name: model.model, ask: (ask) => askModel(model, ask) } } : {}),
+  address: () => address.get(),
+  trusted: (ip) => address.trusted(ip),
 })
-console.log(`Urcade is on ${hub.url}`)
+
+// What people type into a browser on this computer, also when the hub runs in a container.
+const local = `http://localhost:${env.PUBLIC_PORT ?? port}`
+console.log(`Urcade is on ${local}`)
+console.log(model ? 'The AI model is set up.' : 'No AI model is set up. The games use their written questions and answers.')
+if (!hub.admins.any()) {
+  // It ends up in the log, so it doesn't stay good for long.
+  console.log(`\nOpen this link to run this server. It works once, within an hour:\n\n  ${local}/admin#${hub.admins.newLink(Date.now(), 60)}\n\nToo late? Start again, or run: docker compose exec hub bun run admin-link\n`)
+}
+
+address.watch(() => {
+  const url = address.get()
+  if (url) console.log(`Phones anywhere can use ${url}`)
+  hub.addressChanged()
+})
+
+// One mistake shouldn't end the evening for everyone. The name is enough to find it, the message could be private.
+process.on('uncaughtException', (e) => console.error(`something broke, going on: ${e.name} ${e.stack?.split('\n')[1]?.trim() ?? ''}`))
+process.on('unhandledRejection', () => console.error('something broke, going on: a promise was rejected'))
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, async () => {
+    address.stop()
     await hub.stop()
+    store.close()
     process.exit(0)
   })
 }

@@ -9,6 +9,8 @@ services:
     env_file: [{ path: .env, required: false }]
     environment:
       TUNNEL_METRICS: http://tunnel:2000
+      PUBLIC_PORT: ${PORT:-8080}
+      PORT: 8080
     volumes: ["data:/data"]
     read_only: true
     tmpfs: [/tmp]

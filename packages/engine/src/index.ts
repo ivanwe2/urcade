@@ -1,3 +1,4 @@
+export * from './messages.ts'
 export { cleanName, MAX_NAME, nameKey } from './names.ts'
 export * from './room.ts'
 export { eveningPoints, placesOf } from './scores.ts'

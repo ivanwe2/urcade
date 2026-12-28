@@ -1,1 +1,10 @@
-{ "name": "@urcade/hub", "private": true, "type": "module", "version": "0.0.0" }
+{
+  "name": "@urcade/hub",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "dependencies": {
+    "@urcade/engine": "workspace:*",
+    "@urcade/sdk": "workspace:*"
+  }
+}

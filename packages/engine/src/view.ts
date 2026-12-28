@@ -17,6 +17,7 @@ export type PhoneView = {
   code: string
   lang: Lang
   status: Room['status']
+  locked: boolean
   you: PlayerId | null
   host: PlayerId | null
   people: Person[]
@@ -63,6 +64,7 @@ export function phoneView(room: Room, device: string | null, now: number, games:
     code: room.code,
     lang: room.lang,
     status: room.status,
+    locked: room.locked,
     you,
     host: room.host,
     people: room.seats

@@ -3,6 +3,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { startHub, type Hub } from '../src/server.ts'
+import { Store } from '../src/store.ts'
 
 let hub: Hub
 let dir: string
@@ -14,7 +15,7 @@ beforeAll(() => {
   writeFileSync(join(web, 'index.html'), '<!doctype html><title>Urcade</title>')
   writeFileSync(join(web, 'assets', 'app-abc.js'), 'export {}')
   writeFileSync(join(dir, 'secret.txt'), 'secret')
-  hub = startHub({ port: 0, webDir: web })
+  hub = startHub({ port: 0, webDir: web, store: new Store(':memory:'), games: {} })
 })
 
 afterAll(async () => {
