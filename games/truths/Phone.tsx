@@ -61,10 +61,11 @@ function Guess(p: Props) {
     return (
       <>
         <Title small={t.round(p.view.round, p.view.rounds)}>{t.defend}</Title>
+        {/* Which one is the lie isn't on the screen: the person next to you is looking. */}
         <Hint>{t.defendHint}</Hint>
         <Choices
           lang={p.roomLang}
-          choices={p.view.statements.map((s) => ({ id: String(s.id), label: s.text, note: s.id === p.view.lie ? t.theLie : undefined }))}
+          choices={p.view.statements.map((s) => ({ id: String(s.id), label: s.text }))}
         />
       </>
     )
@@ -76,7 +77,7 @@ function Guess(p: Props) {
       {author && (
         <div className="flex items-center justify-center gap-3">
           <Avatar person={author} />
-          <span className="font-semibold">{t.whoseTurn(author.name)}</span>
+          <span className="font-semibold">{author.name}</span>
         </div>
       )}
       <Choices
@@ -100,7 +101,7 @@ function Reveal(p: Props) {
       {author && (
         <div className="flex items-center justify-center gap-3">
           <Avatar person={author} />
-          <span className="font-semibold">{t.whoseTurn(author.name)}</span>
+          <span className="font-semibold">{author.name}</span>
         </div>
       )}
       <Choices

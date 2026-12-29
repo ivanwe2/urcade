@@ -7,7 +7,7 @@
 | Phase | Time | What happens |
 | --- | --- | --- |
 | `write` | 120 s | Everyone writes two true statements and one lie, each up to 90 characters. Doing nothing is fine |
-| `guess` | 40 s | One person's three statements, mixed. Everyone else picks the one they think is the lie. The author defends themselves out loud |
+| `guess` | 40 s | One person's three statements, mixed. Everyone else picks the one they think is the lie, and may change their mind. The author defends themselves out loud, and the lie isn't marked on their screen, because the person next to them is looking |
 | `reveal` | 12 s | Which one was the lie, who fell for what, and the scoreboard |
 
 `guess` and `reveal` repeat for each author: at most 8, chosen at random.
