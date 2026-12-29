@@ -1,3 +1,4 @@
+export { drawing, DRAWING_LIMITS, type Drawing } from './drawing.ts'
 export * from './game.ts'
 export * from './random.ts'
 export { z } from 'zod'
