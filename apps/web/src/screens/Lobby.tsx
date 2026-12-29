@@ -4,7 +4,7 @@ import { screens } from '../../../../games/screens.ts'
 import type { GameInfo } from '../api.ts'
 import { useLang } from '../browser.ts'
 import type { Connection } from '../net/connection.ts'
-import { CopyLink, joinUrl, Qr, useTexts } from './parts.tsx'
+import { Invite, joinUrl, Qr, useTexts } from './parts.tsx'
 
 export function Lobby(p: { room: Connection; view: PhoneView; address: string | null; games: readonly GameInfo[]; onPerson: (id: string) => void }) {
   const t = useTexts()
@@ -23,7 +23,7 @@ export function Lobby(p: { room: Connection; view: PhoneView; address: string | 
           <span className="tracking-[0.25em]">{view.code}</span>
         </Title>
         <Qr text={url} label={`${t.scanToJoin}: ${url}`} />
-        <div className="flex justify-center"><CopyLink url={url} /></div>
+        <Invite url={url} />
         {onlyHere && isHost && <Hint>{t.onlyHere}</Hint>}
       </div>
 

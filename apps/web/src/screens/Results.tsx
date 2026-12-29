@@ -1,5 +1,5 @@
 import type { PhoneView } from '@urcade/engine'
-import { Avatar, Button, Panel, Scoreboard, Title } from '@urcade/ui'
+import { Avatar, Button, HostSays, Panel, Scoreboard, Title } from '@urcade/ui'
 import { motion } from 'motion/react'
 import { screens } from '../../../../games/screens.ts'
 import { useLang } from '../browser.ts'
@@ -19,6 +19,7 @@ export function Results(p: { room: Connection; view: PhoneView }) {
 
   return (
     <>
+      {results.say && <HostSays lang={view.lang}>{results.say}</HostSays>}
       {results.winners ? (
         <section className="flex flex-col items-center gap-4">
           <Title small={t.winners}>{text?.winners?.(results.view)[lang] ?? t.winners}</Title>

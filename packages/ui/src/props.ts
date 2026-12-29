@@ -1,6 +1,6 @@
 import type { Lang, PlayerId } from '@urcade/sdk'
 
-export type Person = { id: PlayerId; name: string; avatar: string; here: 'yes' | 'away' | 'gone' }
+export type Person = { id: PlayerId; name: string; avatar: string; here: 'yes' | 'away' | 'gone'; agent?: boolean }
 
 /**
  * What a game's `Phone.tsx` gets. This is all it needs: it never talks to the network,

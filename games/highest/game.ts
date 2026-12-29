@@ -25,6 +25,8 @@ export default defineGame({
   phases: {
     pick: {
       seconds: 30,
+      cue: 'write',
+      letIn: true,
       moves: {
         pick: {
           input: z.object({ n: z.int().min(1).max(10) }),
@@ -42,6 +44,7 @@ export default defineGame({
     reveal: {
       seconds: 8,
       scoreboard: true,
+      cue: 'reveal',
       end(state, ctx) {
         if (state.round === ROUNDS) return ctx.finish()
         state.round++

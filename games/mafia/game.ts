@@ -170,6 +170,7 @@ export default defineGame({
   phases: {
     deal: {
       seconds: 20,
+      cue: 'start',
       minSeconds: 6,
       moves: { ready: { input: z.object({}), run() {}, seenBy: 'all' } },
       end: () => 'night',
@@ -177,6 +178,7 @@ export default defineGame({
 
     night: {
       seconds: 40,
+      cue: 'night',
       // Never sooner, or a quick night would say something about who had to think.
       minSeconds: 20,
       start(state, ctx) {
@@ -204,10 +206,12 @@ export default defineGame({
 
     morning: {
       seconds: 12,
+      cue: 'morning',
       end: (state) => (state.won ? 'story' : 'talk'),
     },
 
     talk: {
+      cue: 'talk',
       seconds: (_state, info) => Number(info.options.talk ?? 4) * 60,
       who: (state) => state.alive,
       moves: { ready: { input: z.object({}), run() {}, seenBy: 'all' } },
@@ -217,6 +221,7 @@ export default defineGame({
 
     vote: {
       seconds: 30,
+      cue: 'vote',
       start(state) {
         state.votes = {}
       },
@@ -240,11 +245,13 @@ export default defineGame({
 
     verdict: {
       seconds: 12,
+      cue: 'verdict',
       end: (state) => (state.won ? 'story' : 'night'),
     },
 
     story: {
       seconds: 30,
+      cue: 'end',
       start: rewards,
       scoreboard: true,
       end(state, ctx) {

@@ -1,5 +1,5 @@
 import type { Lang } from '@urcade/sdk'
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 
 // Language of this phone's buttons
 
@@ -40,6 +40,18 @@ export function write(key: string, value: string): void {
   } catch {
     // Not remembered. Nothing depends on it.
   }
+}
+
+/** Sound on this phone. Off until somebody wants it, except for the host: one phone is enough for a room. */
+export function useSound(isHost: boolean): [boolean, (on: boolean) => void] {
+  const [choice, setChoice] = useState(() => read('sound'))
+  return [
+    choice === null ? isHost : choice === 'on',
+    (on) => {
+      write('sound', on ? 'on' : 'off')
+      setChoice(on ? 'on' : 'off')
+    },
+  ]
 }
 
 /** Keeps the screen on while `on`. The browser lets go of it whenever the page is hidden. */

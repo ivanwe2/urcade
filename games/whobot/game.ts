@@ -194,6 +194,7 @@ export default defineGame({
     /** Everyone writes a question for the group. */
     prepare: {
       seconds: 60,
+      cue: 'start',
       moves: {
         question: {
           input: z.object({ question: z.string().max(120), topic: z.string().max(60) }),
@@ -243,6 +244,8 @@ export default defineGame({
 
     write: {
       seconds: 60,
+      cue: 'write',
+      letIn: true,
       start(state, ctx) {
         const round = state.now!
         const examples = ctx.random.shuffle(Object.keys(state.said).sort().flatMap((id) => state.said[id]!)).slice(0, 8)
@@ -288,6 +291,7 @@ export default defineGame({
 
     vote: {
       seconds: 45,
+      cue: 'vote',
       start(state, ctx) {
         // The next question is written while people vote, so nobody waits for it.
         if (state.queue.length === 0 && state.round < state.rounds) askForQuestion(state, ctx, 32)
@@ -310,6 +314,7 @@ export default defineGame({
     },
 
     reveal: {
+      cue: 'reveal',
       seconds: (state) => 6 + 1.5 * state.now!.shown.length,
       end(state, ctx) {
         const { shown, votes } = state.now!

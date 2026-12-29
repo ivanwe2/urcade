@@ -62,6 +62,21 @@ export function Avatar(p: { person: Pick<Person, 'id' | 'avatar'>; size?: 'sm' |
   )
 }
 
+/** An AI sits here. Said out loud by screen readers too. */
+export function Robot() {
+  return <span role="img" aria-label="AI"> 🤖</span>
+}
+
+/** The AI host speaks. */
+export function HostSays(p: { children: ReactNode; lang?: string }) {
+  return (
+    <motion.aside initial={{ opacity: 0, y: -10, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 24 }} className="flex items-start gap-3" aria-live="polite">
+      <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-ember/20 text-2xl ring-1 ring-ember/40">🎙️</span>
+      <p lang={p.lang} className="min-w-0 flex-1 rounded-3xl rounded-tl-md bg-ember/12 px-4 py-3 text-lg leading-snug text-pretty break-words ring-1 ring-ember/25">{p.children}</p>
+    </motion.aside>
+  )
+}
+
 export type GridPerson = Person & { note?: ReactNode; disabled?: boolean; dim?: boolean }
 
 /** People to look at, or to choose from. */
@@ -74,7 +89,7 @@ export function PlayerGrid(p: { people: readonly GridPerson[]; chosen?: string |
           const inside = (
             <>
               <Avatar person={person} dim={person.dim ?? person.here === 'gone'} />
-              <span className={cx('w-full truncate text-sm font-medium', person.dim && 'text-cream/45')}>{person.name}</span>
+              <span className={cx('w-full truncate text-sm font-medium', person.dim && 'text-cream/45')}>{person.name}{person.agent && <Robot />}</span>
               {person.note && <span className="text-xs text-cream/60">{person.note}</span>}
             </>
           )
@@ -225,7 +240,7 @@ export function Scoreboard(p: { rows: readonly Row[]; person: (id: string) => Pe
             <span className="w-6 text-center font-display text-lg text-cream/60 tabular-nums">{row.place}</span>
             <Avatar person={person} size="sm" />
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium">{person.name}</span>
+              <span className="block truncate font-medium">{person.name}{person.agent && <Robot />}</span>
               {reasons && <span className="block truncate text-xs text-cream/55">{reasons}</span>}
             </span>
             {row.up !== 0 && <span className={cx('text-sm', row.up > 0 ? 'text-emerald-300' : 'text-cream/40')}>{row.up > 0 ? `▲${row.up}` : `▼${-row.up}`}</span>}

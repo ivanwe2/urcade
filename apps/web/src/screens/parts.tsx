@@ -41,7 +41,7 @@ export function Qr(p: { text: string; label: string }) {
   )
 }
 
-export function CopyLink(p: { url: string }) {
+export function CopyLink(p: { url: string; label?: string }) {
   const t = useTexts()
   const [done, setDone] = useState(false)
   return (
@@ -53,8 +53,24 @@ export function CopyLink(p: { url: string }) {
         setTimeout(() => setDone(false), 2000)
       }}
     >
-      {done ? t.copied : t.copyLink}
+      {done ? t.copied : (p.label ?? t.copyLink)}
     </Button>
+  )
+}
+
+/** The phone's own share menu, where it has one. That's how a link gets into a group chat in two taps. */
+export function Invite(p: { url: string }) {
+  const t = useTexts()
+  const canShare = typeof navigator.share === 'function'
+  return (
+    <div className="flex flex-wrap justify-center gap-2">
+      {canShare && (
+        <Button small onClick={() => void navigator.share({ title: 'Urcade', text: t.shareText, url: p.url }).catch(() => {})}>
+          {t.send}
+        </Button>
+      )}
+      <CopyLink url={p.url} />
+    </div>
   )
 }
 
@@ -62,7 +78,7 @@ export function CopyLink(p: { url: string }) {
 export function personOf(view: PhoneView): (id: string) => Person {
   return (id) => {
     const p = view.people.find((x) => x.id === id)
-    return p ? { id: p.id, name: p.name, avatar: p.avatar, here: p.here } : { id, name: '?', avatar: '', here: 'gone' }
+    return p ? { id: p.id, name: p.name, avatar: p.avatar, here: p.here, agent: p.agent } : { id, name: '?', avatar: '', here: 'gone' }
   }
 }
 
