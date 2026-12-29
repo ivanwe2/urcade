@@ -13,7 +13,7 @@ What happened, what broke, what we changed. Newest first.
 
 ### Notes for ork
 
-- `ork doctor --try` says "exited -1" when a setup command isn't in `allow_commands`. The real reason would save an hour.
+- `ork doctor --try` says "exited -1" when a setup command isn't in `allow_commands`. Saying the real reason would save the search.
 - In Docker mode the model's `grep` needs `git` in the image. Nothing says so until a job fails.
 - A plan's checks run in a folder without `worktree.setup`, so `node_modules` is missing there. Installing as the first plan check works.
 - A model whose replies are cut off again and again goes on until its turns run out.
