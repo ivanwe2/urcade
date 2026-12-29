@@ -19,16 +19,27 @@ On the server's page tap **Add another admin device** and scan the code with you
 
 ## The AI model
 
-Optional. Without it the games use their written questions and answers.
+Optional. Without it the games use their written questions and jokes.
 
-```bash
-cp .env.example .env     # then fill in MODEL_URL, MODEL_NAME and MODEL_KEY
-docker compose --profile share up --detach
-```
+On the server's page tap **Connect a model**. Type its address, or tap one that was found on this computer. **Show its models** lists what's there, **Try it** asks for a question. It should come back within about 10 seconds. Then **Save**. The games use it from the next question on.
 
-On the server's page tap **Try it**. A question should come back within about 10 seconds. If it takes longer, or says `cut-off` or `timeout`, the model probably thinks before it answers: see `MODEL_EXTRA` in `.env.example`.
+| | Address | Key |
+| --- | --- | --- |
+| [OpenRouter](https://openrouter.ai), many cloud models | `https://openrouter.ai/api/v1` | Yes |
+| [Ollama](https://ollama.com) on this computer | `http://localhost:11434/v1` | No |
+| [LM Studio](https://lmstudio.ai) on this computer | `http://localhost:1234/v1` | No |
+| llama.cpp, vLLM and others | wherever yours is, usually ending in `/v1` | Maybe |
 
-A local model keeps names and answers at home. A cloud model gets to see them.
+A model at home keeps names and answers at home. A cloud model gets to see them, and the page says so.
+
+**A key** can be typed only over `https` or on this computer, stays on the server, and is never shown again. A new address needs its key typed again.
+
+**A model on this computer doesn't answer?** Urcade runs in a container, so to the model it's another machine:
+
+- The model has to listen to the network, not only to its own computer. For Ollama set `OLLAMA_HOST=0.0.0.0`, in LM Studio turn on "Serve on Local Network". Docker Desktop on Windows and macOS usually doesn't need this.
+- On Linux a firewall may be in the way. With Ubuntu's: `sudo ufw allow from 172.16.0.0/12 to any port 11434 proto tcp`
+
+Prefer a file? `MODEL_URL`, `MODEL_NAME` and `MODEL_KEY` in `.env` still work, see `.env.example`. They win over the page.
 
 ## Which address
 
@@ -71,6 +82,7 @@ The hub can restart as often as it likes. Everyone goes on where they were.
 | Somebody uninvited is in the room | Menu, tap them, **Remove**, then **Lock the room** |
 | The link opened inside Viber or Messenger | Open it in Safari or Chrome. The page offers it |
 | You lost the server's page | `docker compose exec hub bun run admin-link` |
+| The AI host only tells jokes it has told before | The model is off or too slow. Tap **Try it** on the server's page |
 | A game is stuck or broken | Menu, **Skip this** or **End the game**. Points from earlier games stay |
 | Everything is odd | `docker compose restart hub`. Nobody loses their seat |
 

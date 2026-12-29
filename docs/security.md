@@ -30,11 +30,13 @@ There are no accounts. A phone gets a secret key, and a room code lets it into a
 | Code in a name or an answer | React prints text, not HTML. The CSP allows scripts only from the server itself |
 | Posing as someone else | Names are unique in a room, look-alike letters included |
 | "Ignore your instructions" to the bot | Player text is data. The model has no tools, gets no secrets and only returns JSON that fits a shape |
+| Somebody wants the AI model's key | It goes to the server and never comes back: no page, message or log has it. It's sent only to the address it was typed for, redirects aren't followed, and a new address starts without it. No key is taken over plain HTTP, except on the server's own computer |
+| A broken or hostile model server | A limit on time and on the size of its answer. What it says has to fit a shape |
 | A hole in the program itself | A container without root, read-only, no capabilities |
 | Someone else's game (from 0.4) | Rules in a sandbox without network, screens in an isolated frame |
 | A vulnerable library | `bun audit` and Dependabot in CI |
 
-Keys live in the server's configuration, never in the repo. Logs hold no names, answers, roles or cookies.
+Keys live on the server, in its configuration or its database, never in the repo. In the database they're as readable as in a file: whoever can read the server's disk can read them. A replaced key is wiped from it. Logs hold no names, answers, roles or cookies.
 
 ## What the model sees
 
