@@ -206,18 +206,37 @@ export function HoldToSee(p: { children: ReactNode; cover: ReactNode; label: str
   )
 }
 
-/** Shows its children one after the other. With reduced motion, all at once. */
+/** Shows its children one after the other, and scrolls along. With reduced motion, all at once. */
 export function OneByOne(p: { children: ReactNode[]; every?: number; className?: string }) {
   const still = useReducedMotion()
+  const list = useRef<HTMLUListElement>(null)
+  const every = p.every ?? 1.2
+  const count = p.children.length
+  useEffect(() => {
+    if (still) return
+    // The last one is usually the best one, and on a phone it's below the edge.
+    // Twice for each: when it starts to unfold, and at its full height.
+    const show = (i: number) => list.current?.children[i]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    const timers = Array.from({ length: count }, (_, i) => [50, 550].map((ms) => setTimeout(() => show(i), i * every * 1000 + ms))).flat()
+    const stop = () => timers.forEach(clearTimeout)
+    // Whoever scrolls wants to look at something else.
+    const byHand = ['touchmove', 'wheel'] as const
+    for (const e of byHand) addEventListener(e, stop, { passive: true, once: true })
+    return () => {
+      stop()
+      for (const e of byHand) removeEventListener(e, stop)
+    }
+  }, [still, count, every])
   return (
-    <ul className={p.className ?? 'flex flex-col gap-2'}>
+    <ul ref={list} className={p.className ?? 'flex flex-col gap-2'}>
       {p.children.map((child, i) => (
         <motion.li
           // The list never changes its order while it's shown.
           key={i}
+          className="scroll-mt-20 scroll-mb-6"
           initial={still ? false : { opacity: 0, rotateX: -80, y: 10 }}
           animate={{ opacity: 1, rotateX: 0, y: 0 }}
-          transition={still ? { duration: 0 } : { delay: i * (p.every ?? 1.2), duration: 0.5, ease: 'backOut' }}
+          transition={still ? { duration: 0 } : { delay: i * every, duration: 0.5, ease: 'backOut' }}
         >
           {child}
         </motion.li>

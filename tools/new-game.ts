@@ -36,9 +36,10 @@ if (import.meta.main) {
   }
   if (!/^[a-z][a-z0-9]{1,19}$/.test(id) || ['template', 'index', 'screens', 'default', 'new', 'lazy', 'text', 'games'].includes(id)) fail(`"${id}" can't be an id.`)
   const to = join(root, 'games', id)
-  if (existsSync(to)) fail(`games/${id} is there already.`)
+  // A deleted game can leave its node_modules behind, because git ignores them.
+  if (existsSync(to) && readdirSync(to).some((f) => f !== 'node_modules')) fail(`games/${id} is there already.`)
 
-  mkdirSync(to)
+  mkdirSync(to, { recursive: true })
   const from = join(import.meta.dir, 'template')
   for (const file of readdirSync(from).filter((f) => f !== 'node_modules')) writeFileSync(join(to, file), fill(readFileSync(join(from, file), 'utf8'), id, en, bg))
   const [index, screens] = ['games/index.ts', 'games/screens.ts'].map((f) => join(root, f)) as [string, string]
