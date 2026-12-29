@@ -24,6 +24,8 @@ export type Seat = {
   mayHost: boolean
   /** An AI agent sits here, not a person. Everyone can see that. */
   agent: boolean
+  /** The game they'd like next. Missing in rooms saved before 0.3. */
+  wish?: string | null
   /** The last few move ids, so a move that's sent twice counts once. */
   recent: string[]
 }
@@ -169,6 +171,8 @@ export type RoomEvent =
   | { type: 'disconnect'; device: string }
   | { type: 'move'; device: string; id: string; phaseNo: number; move: string; input: unknown }
   | { type: 'host'; device: string; command: HostCommand }
+  /** What somebody would like to play next. null takes it back. The host still decides. */
+  | { type: 'wish'; device: string; game: string | null }
   /** The hub made and checked a one-time code. The engine only moves the seat. */
   | { type: 'handover'; seat: PlayerId; device: string }
   /** What the model said, already parsed. null when it failed. */

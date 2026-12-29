@@ -51,7 +51,7 @@ test('a whole game, from the link to the podium', async () => {
   }
   await expect(guest.getByRole('heading', { name: 'Тази вечер' })).toBeVisible({ timeout: 15_000 })
   await expect(guest.getByRole('button', { name: 'Още веднъж' })).toHaveCount(0) // only for the host
-  await host.getByRole('button', { name: 'Друга игра' }).click()
+  await host.getByRole('button', { name: 'Към стаята' }).click()
   await expect(guest.getByRole('img', { name: /Сканирай/ })).toBeVisible()
 })
 
@@ -160,6 +160,29 @@ test("the bot's answer turns over in plain sight, also on a small phone", async 
   } finally {
     bots.kill()
   }
+})
+
+test('a guest wishes for a game, and the host sees whose wish it is', async () => {
+  const card = (p: Page, name: RegExp) => p.getByRole('button', { name })
+  await card(guest, /^Мафия/).click()
+  await expect(host.getByRole('img', { name: 'Искат я: Мария' })).toBeVisible()
+  await card(guest, /^Най-високото/).click()
+  await expect(card(host, /^Най-високото/).getByRole('img', { name: 'Искат я: Мария' })).toBeVisible()
+  await expect(host.getByRole('img', { name: 'Искат я: Мария' })).toHaveCount(1)
+
+  // Again on the results, where the host picks it from the same list.
+  await start()
+  await host.getByRole('button', { name: 'Меню' }).click()
+  await host.getByRole('button', { name: 'Прескочи' }).click()
+  for (let i = 0; i < 12 && !(await guest.getByRole('heading', { name: 'Тази вечер' }).isVisible()); i++) {
+    await host.getByRole('button', { name: 'Меню' }).click()
+    await host.getByRole('button', { name: 'Прескочи' }).click()
+    await host.waitForTimeout(150)
+  }
+  await card(guest, /^Мафия/).click()
+  await card(host, /^Мафия.*/).filter({ has: host.getByRole('img', { name: 'Искат я: Мария' }) }).click()
+  await expect(guest.getByText('Следва')).toBeVisible()
+  await expect(guest.getByRole('heading', { name: 'Мафия' })).toBeVisible()
 })
 
 test('nothing scrolls sideways on a small phone', async () => {
