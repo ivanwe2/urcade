@@ -156,11 +156,13 @@ function writtenRemark(state: State, round: Round, ctx: Ctx): string {
     : loved && loved.liked >= 2 ? ['loved', loved.by]
     : ['plain', null]
   const name = who ? nameOf(ctx, who) : ''
-  const lines = (m: Moment) => remarks[ctx.lang][m].map((line) => line(name))
-  // The same joke twice is worse than one that fits less, and so is the same person twice in a row.
+  // The same joke twice is worse than one that fits less, whoever it was about the first time.
+  const told = (line: (name: string) => string) => ctx.players.some((p) => state.remarks.includes(line(p.name)))
+  const fresh = (m: Moment) => remarks[ctx.lang][m].filter((line) => !told(line))
+  // Nor is the same person funny twice in a row.
   const again = name !== '' && state.remarks.at(-1)?.includes(name)
-  const fresh = [again ? [] : lines(moment), lines('plain')].map((all) => all.filter((line) => !state.remarks.includes(line)))
-  return ctx.random.pick(fresh.find((all) => all.length > 0) ?? lines('plain'))
+  const choices = [again ? [] : fresh(moment), fresh('plain'), remarks[ctx.lang].plain].find((lines) => lines.length > 0)!
+  return ctx.random.pick(choices)(name)
 }
 
 /** The host writes its line while the answers turn over, so nobody waits for it. */
