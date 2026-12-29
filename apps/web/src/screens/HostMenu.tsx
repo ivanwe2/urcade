@@ -2,7 +2,7 @@ import type { PhoneView } from '@urcade/engine'
 import { Button, Hint, PlayerGrid, Sheet } from '@urcade/ui'
 import { useState } from 'react'
 import type { Connection, RoomState } from '../net/connection.ts'
-import { joinUrl, Qr, useTexts } from './parts.tsx'
+import { CopyLink, joinUrl, Qr, useTexts } from './parts.tsx'
 
 /** What the host can do besides playing. */
 export function HostMenu(p: { room: Connection; view: PhoneView; open: boolean; person: string | null; onPerson: (id: string | null) => void; onClose: () => void }) {
@@ -42,6 +42,7 @@ export function HostMenu(p: { room: Connection; view: PhoneView; open: boolean; 
               {sure === 'end' ? t.endGameSure : t.endGame}
             </Button>
           )}
+          <Button kind="quiet" onClick={() => { room.invite(); close() }}>{t.seatAi}</Button>
           <Button kind="quiet" onClick={() => act({ do: 'lock', on: !view.locked })}>{view.locked ? t.unlock : t.lock}</Button>
           {between && (
             <div className="flex items-center justify-between gap-3 py-1">
@@ -57,6 +58,28 @@ export function HostMenu(p: { room: Connection; view: PhoneView; open: boolean; 
           )}
           <Hint>{t.seatMenu}</Hint>
           <PlayerGrid people={view.people.filter((x) => x.here !== 'gone' || view.play).map((x) => ({ ...x, dim: x.here !== 'yes' }))} onChoose={p.onPerson} />
+        </div>
+      )}
+    </Sheet>
+  )
+}
+
+/** The address for an AI agent. Whoever has it has the seat, so it's shown once and only to the host. */
+export function SeatAi(p: { room: Connection; state: RoomState }) {
+  const t = useTexts()
+  const { invite, address } = p.state
+  const url = `${address ?? location.origin}/mcp/${invite}`
+  return (
+    <Sheet open={invite !== null} onClose={() => p.room.closeInvite()} title={t.seatAi} close={t.close}>
+      {invite && (
+        <div className="flex flex-col gap-4">
+          <Hint>{t.seatAiHint}</Hint>
+          <p className="rounded-2xl bg-white/6 p-3 text-center text-sm break-all text-cream/70">{url}</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <CopyLink url={url} label={t.copyAddress} />
+            <CopyLink url={`claude mcp add --transport http urcade ${url} && claude "Join the Urcade room as Claude and play until the evening is over."`} label={t.copyCommand} />
+          </div>
+          <Hint>{t.seatAiWait}</Hint>
         </div>
       )}
     </Sheet>

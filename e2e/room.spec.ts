@@ -105,7 +105,36 @@ test('a seat moves to a new phone with a code', async () => {
   expect(fresh.url()).not.toContain(code)
 })
 
+test('someone comes late: any phone shows the QR code, and they are in from the next round', async () => {
+  await start()
+  await guest.getByRole('button', { name: 'Покани' }).click()
+  await expect(guest.getByRole('dialog').getByRole('img', { name: new RegExp(party.code) })).toBeVisible()
+  await guest.keyboard.press('Escape')
+  await expect(guest.getByRole('dialog')).toHaveCount(0)
+  const late = await party.phone(browsers[1]!, 'Pixel 7')
+  await party.join(late, 'Жоро')
+  await expect(late.getByText('Влизаш от следващия рунд')).toBeVisible()
+  await pick(host, 9)
+  await pick(guest, 4)
+  await expect(late.getByText('Рунд 2 от 3')).toBeVisible({ timeout: 15_000 })
+  await pick(late, 10)
+  await expect(late.getByRole('button', { name: '10', exact: true })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('the host seats an AI, and everyone sees what it is', async () => {
+  await host.getByRole('button', { name: 'Меню' }).click()
+  await host.getByRole('button', { name: 'Място за AI' }).click()
+  const address = (await host.getByText(/\/mcp\//).textContent())!
+  const res = await host.request.post(address, {
+    data: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'join', arguments: { name: 'Клод' } } },
+  })
+  expect(res.status()).toBe(200)
+  await expect(guest.getByText('Клод')).toBeVisible()
+  await expect(guest.getByRole('img', { name: 'AI' })).toBeVisible()
+})
+
 test('nothing scrolls sideways on a small phone', async () => {
+  await start()
   for (const p of [host, guest]) {
     await p.setViewportSize({ width: 320, height: 568 })
     expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)

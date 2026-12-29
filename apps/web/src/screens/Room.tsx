@@ -1,15 +1,16 @@
 import type { PhoneView } from '@urcade/engine'
-import { Button, Hint, Title } from '@urcade/ui'
+import { Button, Hint, Sheet, Title } from '@urcade/ui'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { screens } from '../../../../games/screens.ts'
-import { go, inAppBrowser, realBrowserLink, useLang, useWakeLock } from '../browser.ts'
+import { go, inAppBrowser, realBrowserLink, useLang, useSound, useWakeLock } from '../browser.ts'
 import type { RoomState } from '../net/connection.ts'
+import { useCues } from '../useCues.ts'
 import { useRoom, useSecondsLeft } from '../useRoom.ts'
-import { Handover, HostMenu } from './HostMenu.tsx'
+import { Handover, HostMenu, SeatAi } from './HostMenu.tsx'
 import { Join } from './Join.tsx'
 import { Lobby } from './Lobby.tsx'
-import { CopyLink, Page, useTexts } from './parts.tsx'
+import { CopyLink, Invite, joinUrl, Page, Qr, useTexts } from './parts.tsx'
 import { Play } from './Play.tsx'
 import { Results } from './Results.tsx'
 
@@ -27,7 +28,11 @@ export function Room(p: { code: string }) {
   const [menu, setMenu] = useState(false)
   const [person, setPerson] = useState<string | null>(null)
   const { view, link } = state
+  const [inviting, setInviting] = useState(false)
+  const isHost = view !== null && view.you !== null && view.you === view.host
+  const [sound, setSound] = useSound(isHost)
   useWakeLock(view !== null && view.you !== null)
+  useCues(view, useSecondsLeft(state), sound)
 
   if (link === 'no-room') return <Goodbye title={t.noRoomTitle} hint={t.noRoomHint} />
   if (link === 'closed') return <Goodbye title={t.closedTitle} />
@@ -53,16 +58,25 @@ export function Room(p: { code: string }) {
     )
   }
 
-  const isHost = view.you === view.host
+  const { url } = joinUrl(state.address, view.code)
   return (
     <>
-      <Page top={<TopBar state={state} view={view} {...(isHost ? { onMenu: () => setMenu(true) } : {})} />}>
+      <Page top={<TopBar state={state} view={view} onInvite={() => setInviting(true)} sound={sound} onSound={setSound} {...(isHost ? { onMenu: () => setMenu(true) } : {})} />}>
         {view.status === 'lobby' && <Lobby room={room} view={view} address={state.address} games={hello?.games ?? []} onPerson={setPerson} />}
         {view.play && <Play room={room} view={view} />}
         {view.status === 'results' && <Results room={room} view={view} />}
       </Page>
       {isHost && <HostMenu room={room} view={view} open={menu} person={person} onPerson={setPerson} onClose={() => setMenu(false)} />}
       {isHost && <Handover room={room} view={view} state={state} />}
+      {isHost && <SeatAi room={room} state={state} />}
+      <Sheet open={inviting} onClose={() => setInviting(false)} title={t.shareTitle} close={t.close}>
+        <div className="flex flex-col gap-4">
+          <Hint>{t.shareHint}</Hint>
+          <Qr text={url} label={`${t.scanToJoin}: ${url}`} />
+          <p className="text-center font-display text-3xl font-semibold tracking-[0.25em]">{view.code}</p>
+          <Invite url={url} />
+        </div>
+      </Sheet>
       <AnimatePresence>
         {view.status === 'paused' && !menu && person === null && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-10 grid place-items-center bg-night/85 p-6 backdrop-blur-sm">
@@ -80,7 +94,7 @@ export function Room(p: { code: string }) {
   )
 }
 
-function TopBar(p: { state: RoomState; view: PhoneView; onMenu?: () => void }) {
+function TopBar(p: { state: RoomState; view: PhoneView; sound: boolean; onSound: (on: boolean) => void; onInvite: () => void; onMenu?: () => void }) {
   const t = useTexts()
   const lang = useLang()
   const left = useSecondsLeft(p.state)
@@ -98,7 +112,15 @@ function TopBar(p: { state: RoomState; view: PhoneView; onMenu?: () => void }) {
       <span className="min-w-0 truncate text-center text-sm text-cream/50" aria-live="polite">
         {offline ? <span className="text-ember">{t.connecting}</span> : game ? (gameName(game, lang) ?? '') : ''}
       </span>
-      <span className="flex w-20 justify-end">
+      <span className="flex min-w-20 items-center justify-end">
+        <button type="button" aria-label={t.sound} aria-pressed={p.sound} onClick={() => p.onSound(!p.sound)} className="grid size-11 place-items-center rounded-xl text-lg">
+          <span aria-hidden className={p.sound ? '' : 'opacity-40'}>{p.sound ? '🔔' : '🔕'}</span>
+        </button>
+        {p.view.status !== 'lobby' && (
+          <button type="button" aria-label={t.share} onClick={p.onInvite} className="grid size-11 place-items-center rounded-xl text-cream/75">
+            <svg viewBox="0 0 24 24" aria-hidden className="size-5 fill-current"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h3v3h-3zm5 0h3v3h-3zm-3 3h3v3h-3zm-2 2h2v3h-2zm5 0h3v3h-3z" /></svg>
+          </button>
+        )}
         {p.onMenu && <button type="button" onClick={p.onMenu} className="min-h-11 rounded-xl px-2 font-medium text-cream/75">{t.menu}</button>}
       </span>
     </div>

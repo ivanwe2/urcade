@@ -3,7 +3,8 @@ import { checkGame, describeProblem } from '@urcade/engine/check'
 import { Table } from '../../packages/engine/test/helpers.ts'
 import { anyAnswer, questions } from './backup.ts'
 import game, { type State } from './game.ts'
-import { givesItselfAway, inLanguage, key, plain } from './words.ts'
+import { inLanguage } from '@urcade/sdk'
+import { givesItselfAway, key, plain } from './words.ts'
 
 test('passes the checks every game passes', () => {
   const problem = checkGame(game, { games: Number(process.env.CHECK_GAMES ?? 60) })
@@ -182,12 +183,13 @@ describe('the bot', () => {
     for (let round = 0; round < 3; round++) {
       p.answer(everyone(p))
       const ask = p.asks.at(-1)!
-      expect(ask.system).toContain('roast')
+      expect(ask.input).toHaveProperty('target')
       const target = ask.input.target as { name: string; said: { answer: string }[] } | null
       targets.push(target?.name ?? '-')
       if (target) expect(target.said).toHaveLength(round + 1)
       p.reply({ question: `What will question number ${round} be about?` })
-      p.wait(45 + 16 + 8)
+      p.wait(45 + 16 + 11)
+      p.asks = p.asks.filter((a) => !('yours' in a.input)) // the host's line isn't what this is about
     }
     for (let i = 1; i < targets.length; i++) if (targets[i] !== '-') expect(targets[i]).not.toBe(targets[i - 1])
     expect(targets.some((t) => t !== '-')).toBe(true)
@@ -322,5 +324,74 @@ describe('texts', () => {
         expect(plain(answer)).toBe(answer)
       }
     }
+  })
+})
+
+describe('the host', () => {
+  /** A round up to the reveal: everyone suspects `suspect`. */
+  const toReveal = (p: Party, suspect: string | 'bot', topics: Record<string, string> = {}) => {
+    p.prepare({ ana: 'Кой ще закъснее пръв?' }, topics)
+    if (Object.keys(topics).length) p.reply({ hits: [] })
+    p.wait(6)
+    p.answer(everyone(p))
+    for (const who of p.who) p.move(who, 'vote', { bot: p.answerOf(who === suspect ? 'bot' : suspect), favourite: null })
+    expect(p.phase).toBe('reveal')
+    return p.asks.at(-1)!
+  }
+  const say = (p: Party) => p.t.view('ana').play!.say
+
+  test('hears what everyone sees, and speaks only with the scores', () => {
+    const p = new Party(5)
+    const ask = toReveal(p, 'bot', { vera: 'бившата ми' })
+    expect(ask.input).toMatchObject({ yours: { text: 'botska', suspected: 5 }, avoid: ['бившата ми'], foundYou: p.who })
+    p.reply({ line: 'You all found me. I blame the wine.' })
+    expect(say(p)).toBeNull() // the answers are still turning over
+    p.wait(16)
+    expect(p.phase).toBe('scores')
+    expect(say(p)).toBe('You all found me. I blame the wine.')
+    p.wait(11)
+    expect(p.phase).toBe('write')
+    expect(say(p)).toBeNull()
+  })
+
+  test('has a written line that fits when the model is silent, in both languages', () => {
+    const p = new Party(5)
+    toReveal(p, 'boris')
+    p.wait(16)
+    p.wait(3)
+    expect(p.phase).toBe('scores')
+    expect(say(p)).toContain('boris') // four people took boris for the bot
+  })
+
+  test('a slow line comes a little into the scores', () => {
+    const p = new Party(5)
+    toReveal(p, 'bot')
+    p.wait(16)
+    expect(say(p)).toBeNull()
+    p.reply({ line: 'Better late than never, said the bot.' })
+    expect(say(p)).toBe('Better late than never, said the bot.')
+  })
+
+  test('gives a toast at the end, model or not', () => {
+    const p = new Party(4)
+    p.prepare()
+    for (let i = 0; i < 3000 && p.t.room.status === 'playing'; i++) {
+      if (p.phase === 'write') for (const who of p.who) p.move(who, 'answer', { text: `${who} says` })
+      p.wait(1)
+    }
+    expect(p.t.view('ana').results!.say!.length).toBeGreaterThan(20)
+  })
+
+  test('answers nobody has seen are never quoted with a name', () => {
+    const p = new Party(10, { length: 'normal' })
+    p.prepare({ ana: 'Кой ще закъснее пръв?' })
+    p.wait(6)
+    p.answer(Object.fromEntries(p.who.map((w) => [w, `secret of ${w}`])))
+    const shown = new Set(p.state.now!.shown.map((a) => a.by))
+    const hidden = p.who.filter((w) => !shown.has(p.id(w)))
+    expect(hidden).toHaveLength(4)
+    for (let i = 0; i < 500 && p.t.room.status === 'playing'; i++) p.wait(1)
+    const quoted = JSON.stringify(p.asks.filter((a) => 'best' in a.input || 'target' in a.input).map((a) => [a.input.best, a.input.target]))
+    for (const w of hidden) expect(quoted).not.toContain(`secret of ${w}`)
   })
 })

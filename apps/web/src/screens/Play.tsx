@@ -1,5 +1,5 @@
 import type { PhoneView } from '@urcade/engine'
-import { Hint, Scoreboard, Title } from '@urcade/ui'
+import { Hint, HostSays, Scoreboard, Title } from '@urcade/ui'
 import { Suspense } from 'react'
 import { screens } from '../../../../games/screens.ts'
 import { useLang } from '../browser.ts'
@@ -16,7 +16,8 @@ export function Play(p: { room: Connection; view: PhoneView }) {
   const { Phone, text } = screen
   return (
     <>
-      {!play.playing && p.view.you !== null && <Hint>{t.watchingShort}</Hint>}
+      {!play.playing && p.view.you !== null && <Hint>{play.soon ? t.soon : t.watchingShort}</Hint>}
+      {play.say && <HostSays key={play.say} lang={p.view.lang}>{play.say}</HostSays>}
       <Suspense fallback={<Hint>…</Hint>}>
         <Phone
           view={play.view}

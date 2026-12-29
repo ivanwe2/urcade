@@ -1,5 +1,6 @@
+import { endings, talePrompt, tellPrompt } from './narrator.ts'
 import { NOBODY } from './nobody.ts'
-import { defineGame, refuse, z, type Ctx, type Info, type PlayerId, type Random } from '@urcade/sdk'
+import { defineGame, inLanguage, refuse, z, type Ctx, type Info, type PlayerId, type Random } from '@urcade/sdk'
 
 export type Role = 'wolf' | 'seer' | 'doctor' | 'villager'
 export type Side = 'village' | 'wolves'
@@ -23,6 +24,8 @@ export type State = {
   /** What the narrator says, with a number to choose the wording by. */
   news: { kind: 'first' | 'quiet' | 'saved' | 'died' | 'out' | 'tie' | 'spared' | 'lost'; who: PlayerId[]; wording: number } | null
   won: Side | null
+  /** What the narrator has said, so it doesn't repeat itself. */
+  told: string[]
 }
 
 export function wolvesFor(players: number): number {
@@ -126,7 +129,68 @@ function rewards(state: State, ctx: Ctx): void {
   if (first) ctx.award(first, 'first')
 }
 
+const nameOf = (info: Info, id: PlayerId) => info.players.find((p) => p.id === id)?.name ?? ''
+
+const events: Record<NonNullable<State['news']>['kind'], string> = {
+  first: 'The first night has passed. Nobody dies on it, but the wolves have met.',
+  quiet: 'A night in which nobody died.',
+  saved: 'A night in which the wolves came for somebody and the doctor was there. Nobody knows for whom.',
+  died: 'In the morning these people were dead.',
+  lost: 'These people had to leave the game and are gone from the village.',
+  out: 'The village voted, and this person has to leave.',
+  tie: 'The village voted, it was a tie, and nobody has to leave.',
+  spared: 'The village voted to send nobody away.',
+}
+
+/**
+ * Lets the narrator tell what happened. It gets public facts and nothing else: not the names of the living
+ * either, so it can't point at anyone even by accident.
+ */
+function tell(state: State, ctx: Ctx, tag: string, seconds: number): void {
+  const { kind, who } = state.news!
+  const named = (id: PlayerId) => ({ name: nameOf(ctx, id), ...(ctx.options.reveal === 'end' ? {} : { was: state.roles[id] }) })
+  ctx.say(null)
+  ctx.ask('tell', {
+    system: tellPrompt(ctx.lang),
+    input: { event: events[kind], night: state.night, who: who.map(named), stillAlive: state.alive.length, before: state.told.slice(-4) },
+    seconds,
+    tag,
+    // The phones show the fact by themselves, so no story is fine too.
+    fallback: { text: '' },
+  })
+}
+
+function tellAll(state: State, ctx: Ctx, seconds: number): void {
+  const n = (id: PlayerId | null | undefined) => (id ? nameOf(ctx, id) : null)
+  const picked = (night: State['nights'][number], role: Role) =>
+    Object.entries(night.picks).filter(([id]) => state.roles[id] === role).map(([id, target]) => ({ by: n(id), chose: n(target) }))
+  ctx.say(null)
+  ctx.ask('tale', {
+    system: talePrompt(ctx.lang),
+    input: {
+      winners: state.won === 'wolves' ? 'the wolves' : 'the village',
+      roles: Object.entries(state.roles).map(([id, role]) => ({ name: n(id), role, survived: state.alive.includes(id) })),
+      nights: state.nights.map((night, i) => ({
+        night: i + 1, wolvesWanted: n(night.victim), died: n(night.died), savedByTheDoctor: night.saved,
+        seer: picked(night, 'seer')[0]?.chose ?? null, doctor: picked(night, 'doctor')[0]?.chose ?? null,
+      })),
+      days: state.days.map((day, i) => ({
+        day: i + 1, sentAway: n(day.out),
+        votes: Object.entries(day.votes).map(([id, target]) => ({ by: n(id), for: target === NOBODY ? 'nobody' : n(target) })),
+      })),
+    },
+    seconds,
+    fallback: { text: ctx.random.pick(endings[ctx.lang][state.won ?? 'village']) },
+  })
+}
+
 const present = (ids: readonly PlayerId[], info: Info) => ids.filter((id) => info.present.includes(id))
+
+/** Long enough to read the whole story, and the narrator's version of it. */
+const STORY_S = 40
+
+const tidy = (text: string) => text.replace(/\s+/g, ' ').trim()
+const goodText = (text: string, most: number, lang: Info['lang']) => tidy(text).length >= 20 && tidy(text).length <= most && inLanguage(text, lang)
 
 export default defineGame({
   id: 'mafia',
@@ -163,6 +227,7 @@ export default defineGame({
       away: [],
       news: null,
       won: null,
+      told: [],
     }
   },
   start: 'deal',
@@ -170,6 +235,7 @@ export default defineGame({
   phases: {
     deal: {
       seconds: 20,
+      cue: 'start',
       minSeconds: 6,
       moves: { ready: { input: z.object({}), run() {}, seenBy: 'all' } },
       end: () => 'night',
@@ -177,11 +243,13 @@ export default defineGame({
 
     night: {
       seconds: 40,
+      cue: 'night',
       // Never sooner, or a quick night would say something about who had to think.
       minSeconds: 20,
       start(state, ctx) {
         state.night++
         state.picks = {}
+        ctx.say(null)
         state.away = state.alive.filter((id) => !ctx.present.includes(id))
       },
       who: (state) => state.alive,
@@ -204,10 +272,14 @@ export default defineGame({
 
     morning: {
       seconds: 12,
+      cue: 'morning',
+      // The story may still come while people talk, for a model that takes its time.
+      start: (state, ctx) => tell(state, ctx, `night ${state.night}`, state.won ? 11 : 60),
       end: (state) => (state.won ? 'story' : 'talk'),
     },
 
     talk: {
+      cue: 'talk',
       seconds: (_state, info) => Number(info.options.talk ?? 4) * 60,
       who: (state) => state.alive,
       moves: { ready: { input: z.object({}), run() {}, seenBy: 'all' } },
@@ -217,7 +289,9 @@ export default defineGame({
 
     vote: {
       seconds: 30,
-      start(state) {
+      cue: 'vote',
+      start(state, ctx) {
+        ctx.say(null)
         state.votes = {}
       },
       who: (state) => [...state.alive, ...state.lastVote],
@@ -240,17 +314,41 @@ export default defineGame({
 
     verdict: {
       seconds: 12,
+      cue: 'verdict',
+      start: (state, ctx) => tell(state, ctx, `day ${state.night}`, 11),
       end: (state) => (state.won ? 'story' : 'night'),
     },
 
     story: {
-      seconds: 30,
-      start: rewards,
+      seconds: STORY_S,
+      cue: 'end',
+      start(state, ctx) {
+        rewards(state, ctx)
+        tellAll(state, ctx, STORY_S - 5)
+      },
       scoreboard: true,
       end(state, ctx) {
         const winners = Object.keys(state.roles).filter((id) => isWolf(state, id) === (state.won === 'wolves'))
         ctx.finish({ winners })
       },
+    },
+  },
+
+  asks: {
+    tell: {
+      shape: z.object({ text: z.string() }),
+      check: (_state, { text }, { lang }) => goodText(text, 360, lang),
+      run(state, { data, live, tag }, ctx) {
+        const now = ctx.phase === 'verdict' ? `day ${state.night}` : ctx.phase === 'morning' || ctx.phase === 'talk' ? `night ${state.night}` : null
+        if (!live || tag !== now) return // nothing to tell, or about something that's over
+        state.told.push(tidy(data.text))
+        ctx.say(tidy(data.text))
+      },
+    },
+    tale: {
+      shape: z.object({ text: z.string() }),
+      check: (_state, { text }, { lang }) => goodText(text, 680, lang),
+      run: (_state, { data }, ctx) => ctx.say(tidy(data.text)),
     },
   },
 

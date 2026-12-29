@@ -22,6 +22,8 @@ export type RoomState = {
   /** The last thing that was refused, with a number so the same one can show twice. */
   refused: { code: string; n: number } | null
   handover: { seat: string; code: string; until: number } | null
+  /** The secret part of the address for an AI agent. */
+  invite: string | null
 }
 
 /** What the connection needs from the browser. Tests bring their own. */
@@ -57,7 +59,7 @@ type PendingMove = Extract<ClientMessage, { t: 'move' }>
  * or a restart of the hub, and sends again what may have been lost.
  */
 export class Connection {
-  state: RoomState = { link: 'connecting', view: null, viewAt: 0, address: null, refused: null, handover: null }
+  state: RoomState = { link: 'connecting', view: null, viewAt: 0, address: null, refused: null, handover: null, invite: null }
   private readonly env: Env
   private readonly room: string
   private readonly listeners = new Set<() => void>()
@@ -210,6 +212,8 @@ export class Connection {
         return this.set({ refused: { code: m.code, n: (this.state.refused?.n ?? 0) + 1 } })
       case 'handover':
         return this.set({ handover: { seat: m.seat, code: m.code, until: m.until } })
+      case 'invite':
+        return this.set({ invite: m.key })
       case 'bye':
         this.set({ link: m.why })
         return this.drop()
@@ -242,6 +246,14 @@ export class Connection {
 
   closeHandover(): void {
     this.set({ handover: null })
+  }
+
+  invite(): void {
+    this.raw({ t: 'invite' })
+  }
+
+  closeInvite(): void {
+    this.set({ invite: null })
   }
 
   claim(code: string): void {

@@ -31,7 +31,8 @@ export class Party {
     if (!page.url().includes(`/r/${this.code}`)) await page.goto(`${this.url}/r/${this.code}`)
     await page.locator('#name').fill(name)
     await page.locator('form button[type=submit]').click()
-    await page.getByText(name).first().waitFor()
+    // In the lobby the name shows up. In the middle of a game only the game is there.
+    await page.locator('#name').waitFor({ state: 'detached' })
   }
 
   async close(): Promise<void> {

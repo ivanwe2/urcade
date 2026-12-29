@@ -208,7 +208,7 @@ describe('the end', () => {
     expect(v.view('p5')).toMatchObject({ won: 'village', roles: { p1: 'wolf', p2: 'wolf', p3: 'seer' } })
     const board = Object.fromEntries(v.t.view(null).play!.board!.map((r) => [r.id, r.points]))
     expect(board).toEqual({ p1: 0, p2: 0, p3: 3 + 1 + 2, p4: 4, p5: 3, p6: 4, p7: 4 })
-    v.t.wait(30)
+    v.t.wait(40)
     expect(v.t.view('p1').results!.winners!.sort()).toEqual(['p3', 'p4', 'p5', 'p6', 'p7'])
     expect(v.t.view('p1').evening.find((e) => e.id === 'p3')!.points).toBe(3)
   })
@@ -242,5 +242,85 @@ describe('the end', () => {
     expect(v.phase).toBe('vote')
     expect(v.vote('p5', 'p1')).toBeUndefined()
     expect(v.state.alive).toContain('p5')
+  })
+})
+
+describe('the narrator', () => {
+  type Ask = { id: number; system: string; input: Record<string, unknown> }
+
+  /** Plays random games and collects everything the narrator hears before the end. */
+  const heard = (reveal: string) => {
+    const all: { ask: Ask; village: Village }[] = []
+    for (let seed = 1; seed <= 12; seed++) {
+      const v = new Village(8, { reveal, talk: '2' }, seed)
+      const send = v.t.send.bind(v.t)
+      v.t.send = (event) => {
+        const r = send(event)
+        for (const ask of r.asks) if (v.phase !== 'story') all.push({ ask: ask as Ask, village: { state: structuredClone(v.state), t: v.t } as Village })
+        return r
+      }
+      for (let i = 0; i < 40 && v.t.room.running; i++) {
+        if (v.phase === 'night') v.choose('p1', v.view('p1').targets[(seed + i) % v.view('p1').targets.length] ?? '')
+        if (v.phase === 'vote') for (const id of v.state.alive) v.vote(id, v.state.alive[(seed * 3 + i) % v.state.alive.length]!)
+        v.t.wait(20)
+      }
+    }
+    return all
+  }
+
+  test('hears no name of anybody alive, and no role that is still a secret', () => {
+    for (const reveal of ['now', 'end']) {
+      const all = heard(reveal)
+      expect(all.length).toBeGreaterThan(20)
+      for (const { ask, village } of all) {
+        const { who, before: _, event, ...rest } = ask.input as { who: { name: string; was?: Role }[]; before: string[]; event: string }
+        for (const { name, was } of who) {
+          expect(village.state.alive).not.toContain(name)
+          expect(was).toBe(reveal === 'end' ? undefined : village.state.roles[name])
+        }
+        expect(Object.keys(rest).sort()).toEqual(['night', 'stillAlive'])
+        expect(event).not.toMatch(/p\d/)
+        expect(ask.system).not.toMatch(/\bp\d+\b/)
+      }
+    }
+  })
+
+  const lastAsk = (v: Village) => v.t.room.running!.asks.at(-1)!
+  const story = 'The bakery opened late, and the bread had an opinion about it.'
+
+  test('its story shows up during the morning or the talk, and is gone at the vote', () => {
+    const v = new Village(8)
+    v.night({ p1: 'p7' })
+    v.t.wait(20) // a slow model: people are talking already
+    expect(v.phase).toBe('talk')
+    v.t.send({ type: 'reply', ask: lastAsk(v).id, data: { text: story } })
+    expect(v.t.view('p5').play!.say).toBe(story)
+    v.t.wait(240)
+    expect(v.phase).toBe('vote')
+    expect(v.t.view('p5').play!.say).toBeNull()
+  })
+
+  test('a story about yesterday is thrown away, and a silent model changes nothing', () => {
+    const v = new Village(8)
+    v.night({ p1: 'p7' }).day({})
+    const verdict = lastAsk(v).id
+    v.t.wait(12)
+    expect(v.phase).toBe('night')
+    v.t.send({ type: 'reply', ask: verdict, data: { text: story } })
+    expect(v.t.view('p5').play!.say).toBeNull()
+  })
+
+  test('tells everything at the end, and a written line stands in for the model', () => {
+    const v = new Village(6)
+    v.night({}).day({ p3: 'p1', p4: 'p1', p5: 'p1' })
+    v.t.wait(12)
+    v.night({}).day({ p3: 'p2', p4: 'p2', p5: 'p2' })
+    v.t.wait(12)
+    expect(v.phase).toBe('story')
+    expect(JSON.stringify(lastAsk(v).input)).toContain('"role":"seer"')
+    v.t.wait(35)
+    expect(v.t.view('p5').play!.say!.length).toBeGreaterThan(20)
+    v.t.wait(10)
+    expect(v.t.view('p5').results!.say!.length).toBeGreaterThan(20)
   })
 })
