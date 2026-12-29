@@ -2,6 +2,19 @@
 
 What happened, what broke, what we changed. Newest first.
 
+## 2026-12-29, night: 0.2, a better evening
+
+- **Done:** the AI host in both games, latecomers, sound, the QR code on every phone, an AI at the table over MCP, Tailscale Funnel, and a [kit for new games](making-a-game.md). `v0.1.0` marks the version before all this.
+- **Rehearsed** through a public address: Who's the Bot and Mafia with 7 bots, one more who came late, and Claude Haiku in a seat of its own. The hub was killed twice. No move was refused, and the hub used 55 MB. Haiku won Who's the Bot.
+- **Broke, now tested:** in Who's the Bot the bot's answer turned over below the edge of the screen on most phones. Nobody would have seen the best moment of the round. Found by looking at pictures of every phase, which is why `shots` exists now.
+- **Broke, now tested:** an AI agent whose room was gone went on asking, and that counted as guessing codes. It could have kept everyone on the same Wi-Fi from joining.
+- **Broke, now tested:** in a group of more than 6 the bot could quote an answer, with its author's name, that was never shown to anyone.
+- **Found by following our own guide in a fresh clone:** two tests that failed as soon as there was a new game.
+- **Decided:** Mafia's narrator doesn't get the names of the living, so it can't point at anyone, not even by accident.
+- **Security review** of the MCP seat by the local model: 3 findings. One was real, a wrong answer when the room closes at that very moment. The other two weren't.
+- **The proof of the kit:** DeepSeek got the whole game as one order and wrote nothing in 26 turns, because it planned everything again in each one. With one file at a time, DeepSeek and the local model both got it right in 14 to 17 turns. We took the local one's. The guide now says so.
+- **Not tried:** a real phone, the model connected to the hub, and Funnel past the login. In the rehearsal the model's server refused every request, so the written lines carried the evening. That showed that they repeated themselves, which is fixed.
+
 ## 2026-12-29: a dress rehearsal with bots
 
 - **Played:** a whole evening through a public tunnel, 12 players who kept losing their connection, both games to the end, the hub killed in the middle. One tap came too late, nothing else went wrong. The hub used 26 MB.
