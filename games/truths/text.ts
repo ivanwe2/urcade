@@ -3,49 +3,82 @@ import type { Lang } from '@urcade/sdk'
 
 /** What the lobby, the scoreboard and the results say about this game. */
 export const text: GameText = {
-  name: { en: "Two Truths and a Lie", bg: "Две истини и една лъжа" },
-  about: { en: 'Write the best answer', bg: 'Напиши най-добрия отговор' },
+  name: { en: 'Two Truths and a Lie', bg: 'Две истини и една лъжа' },
+  about: { en: 'Write two truths and a lie about yourself. Then the others look for the lie', bg: 'Напиши две истини и една лъжа за себе си. После другите търсят лъжата' },
   rules: {
-    en: ['Everyone answers the same question.', 'Then you vote for the best answer. Not your own.', 'A point for every vote.'],
-    bg: ['Всички отговарят на един и същ въпрос.', 'После гласувате за най-добрия отговор. Не за своя.', 'По точка за всеки глас.'],
+    en: [
+      'Everyone writes two truths and a lie about themselves.',
+      'One person at a time: the others pick which of the three is the lie.',
+      '2 points for finding the lie. 1 point for the author for everyone fooled.',
+    ],
+    bg: [
+      'Всеки пише две истини и една лъжа за себе си.',
+      'По един човек наведнъж: другите избират коя от трите е лъжата.',
+      '2 точки за позната лъжа. 1 точка за автора за всеки, който е заблуден.',
+    ],
   },
-  reasons: { vote: { en: 'votes', bg: 'гласове' } },
-  awards: {},
+  reasons: {
+    found: { en: 'found the lie', bg: 'позна лъжата' },
+    fooled: { en: 'fooled someone', bg: 'заблуди някого' },
+  },
+  awards: {
+    liar: { en: 'Best liar', bg: 'Най-добър лъжец' },
+    detective: { en: 'Best detective', bg: 'Най-добър детектив' },
+  },
   refused: {
-    empty: { en: 'Write something first.', bg: 'Първо напиши нещо.' },
-    'your-own': { en: "That's your own.", bg: 'Това е твоят отговор.' },
+    empty: { en: 'Write all three first.', bg: 'Първо напиши и трите.' },
+    'same-twice': { en: 'All three have to be different.', bg: 'И трите трябва да са различни.' },
+    'your-own': { en: "That's your own round. Defend yourself out loud.", bg: 'Това е твоят рунд. Защити се на глас.' },
     'no-such-answer': { en: 'Try again.', bg: 'Опитай пак.' },
   },
-}
-
-/** Questions are content, so they follow the room's language. */
-export const questions: Record<Lang, readonly string[]> = {
-  en: ['What should never be in a fridge?', 'What do pets say about us?', 'What is the worst gift?', 'What does the lift in your building think?'],
-  bg: ['Какво никога не бива да има в хладилника?', 'Какво си говорят домашните любимци за нас?', 'Кой е най-лошият подарък?', 'Какво си мисли асансьорът във вашия вход?'],
 }
 
 /** Labels and buttons follow the language of each phone. */
 export const words = {
   en: {
     round: (a: number, b: number) => `Round ${a} of ${b}`,
-    yourAnswer: 'Your answer',
+    writeTitle: 'Write two truths and a lie about yourself',
+    truthOne: 'Truth one',
+    truthTwo: 'Truth two',
+    lie: 'The lie',
+    truthOneExample: 'e.g. I once slept in a treehouse',
+    truthTwoExample: 'e.g. I can whistle with three fingers',
+    lieExample: 'e.g. I have never eaten pizza',
     send: 'Send',
     sent: 'Got it',
-    vote: 'Which one is the best?',
-    yours: 'yours',
     waiting: 'Still waiting for',
-    votes: (n: number) => (n === 1 ? '1 vote' : `${n} votes`),
-    nothing: 'Too few answers this time.',
+    defend: 'Defend yourself out loud!',
+    defendHint: 'Your three statements are on screen. Talk your way out of it.',
+    theLie: 'the lie',
+    whoseTurn: (n: string) => `${n}'s turn`,
+    whichLie: 'Which one is the lie?',
+    picked: 'Picked',
+    revealTitle: 'The lie was',
+    pickedBy: (names: string) => `Picked by ${names}`,
+    nobodyPicked: 'Nobody picked it',
+    noPicks: 'Nobody picked anything',
   },
   bg: {
     round: (a: number, b: number) => `Рунд ${a} от ${b}`,
-    yourAnswer: 'Твоят отговор',
+    writeTitle: 'Напиши две истини и една лъжа за себе си',
+    truthOne: 'Първа истина',
+    truthTwo: 'Втора истина',
+    lie: 'Лъжата',
+    truthOneExample: 'напр. веднъж спах в дървено къщиче',
+    truthTwoExample: 'напр. мога да свиря на три пръста',
+    lieExample: 'напр. никога не съм ял пица',
     send: 'Изпрати',
     sent: 'Готово',
-    vote: 'Кой е най-добрият?',
-    yours: 'твоят',
     waiting: 'Чакаме още',
-    votes: (n: number) => (n === 1 ? '1 глас' : `${n} гласа`),
-    nothing: 'Този път имаше твърде малко отговори.',
+    defend: 'Защити се на глас!',
+    defendHint: 'Трите ти твърдения са на екрана. Излизай от ситуацията с приказки.',
+    theLie: 'лъжата',
+    whoseTurn: (n: string) => `Рундът е на ${n}`,
+    whichLie: 'Коя е лъжата?',
+    picked: 'Избрано',
+    revealTitle: 'Лъжата беше',
+    pickedBy: (names: string) => `Избрана от ${names}`,
+    nobodyPicked: 'Никой не я избра',
+    noPicks: 'Никой не избра нищо',
   },
 } satisfies Record<Lang, unknown>
