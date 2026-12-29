@@ -11,6 +11,19 @@
 3. A pull request. It's merged when CI is green. The ones about security wait for a person.
 4. A line in the [journal](journal.md). A [decision](decisions) gets its own file.
 
+## Setting up ork
+
+Jobs run in a container that has Bun, and `git`, which ork's search needs:
+
+```bash
+docker build -t urcade-ork:1.5 -f Dockerfile.ork .
+ork doctor --try
+```
+
+Setup commands have to be in `allow_commands` as well. `ork doctor` says "exited -1" when they aren't.
+
+Give a job one file or one function with its test, not a feature. The bots for the network were too much for a small model: it thought until its output limit, eight times, and wrote nothing.
+
 ## Rules
 
 - **Security code isn't delegated.** Neither are the contract and the engine.

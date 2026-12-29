@@ -10,7 +10,7 @@ export const hostCommand = z.discriminatedUnion('do', [
   z.object({ do: z.literal('start') }),
   z.object({ do: z.literal('pause') }),
   z.object({ do: z.literal('resume') }),
-  z.object({ do: z.literal('skip') }),
+  z.object({ do: z.literal('skip'), no: z.int().optional() }),
   z.object({ do: z.literal('end') }),
   z.object({ do: z.literal('lobby') }),
   z.object({ do: z.literal('lang'), lang }),

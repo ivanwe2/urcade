@@ -1,7 +1,7 @@
 {
   "sandbox": {
     "mode": "docker",
-    "image": "oven/bun:1.5"
+    "image": "urcade-ork:1.5"
   },
   "worktree": {
     "setup": ["bun install --frozen-lockfile"]

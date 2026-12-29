@@ -61,7 +61,7 @@ test('posts to /chat/completions with or without a trailing slash', async () => 
         { role: 'system', content: 'be brief' },
         { role: 'user', content: '{"q":1}' },
       ],
-      max_tokens: 600,
+      max_tokens: 4000,
       temperature: 0.9,
       stream: false,
       response_format: {

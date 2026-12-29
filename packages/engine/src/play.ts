@@ -91,7 +91,7 @@ export class Play {
         if (!ask) throw new GameError(`${this.game.id} has no ask "${name}"`)
         if (!ask.shape.safeParse(request.fallback).success) throw new GameError(`the fallback of ask "${name}" doesn't fit its shape`)
         const pending = {
-          id: running.nextAsk++,
+          id: room.nextAsk++,
           name,
           tag: request.tag ?? null,
           system: request.system,
@@ -138,7 +138,6 @@ export class Play {
       earliest: 0,
       moved: [],
       asks: [],
-      nextAsk: 1,
       scores: Object.fromEntries(players.map((id) => [id, 0])),
       gains: [],
       places: {},
@@ -190,6 +189,8 @@ export class Play {
 
   /** Lets replies run out and phases end, as far as time has come. */
   settle(): void {
+    // During a pause everything stands still, whoever leaves and whatever the model says.
+    if (this.room.status !== 'playing') return
     try {
       this.advance()
     } catch (e) {
@@ -289,6 +290,7 @@ export class Play {
     room.results = results
     room.running = null
     room.status = 'results'
+    for (const s of room.seats) s.watching = false
     room.games++
   }
 }
