@@ -23,6 +23,8 @@ const place = windows
   ? { programs: join(local, 'Programs'), start: join(local, 'Programs', 'Urcade', 'urcade.exe'), data: join(local, 'Urcade') }
   : { programs: join(home, '.local', 'lib'), start: join(home, '.local', 'bin', 'urcade'), data: join(home, mac ? 'Library/Application Support/Urcade' : '.local/share/urcade') }
 const tunnel = join(place.programs, windows ? 'Urcade' : 'urcade', windows ? 'cloudflared.exe' : 'cloudflared')
+/** Windows writes the way to one folder with short names or long ones. From our own folder on it's the same. */
+const ours = (path: string) => path.slice(path.indexOf('urcade-download-'))
 const { DATA_DIR: _, XDG_DATA_HOME: __, PORT: ___, ...given } = process.env
 const env: Record<string, string | undefined> = {
   ...given,
@@ -81,7 +83,7 @@ class Program {
 /** Whether a tunnel of ours is still running, on any port. */
 async function tunnelRuns(): Promise<boolean> {
   const { said } = await run(windows ? powershell('(Get-Process cloudflared -ErrorAction SilentlyContinue).Path') : ['ps', '-Aww', '-o', 'args'])
-  return said.includes(tunnel) || (!windows && said.includes(realpathSync(tunnel)))
+  return said.includes(ours(tunnel))
 }
 
 let urcade: Program
@@ -106,7 +108,7 @@ const checks = {
     if (windows) {
       const read = `(New-Object -ComObject Shell.Application).NameSpace('${join(roaming, 'Microsoft\\Windows\\Start Menu\\Programs')}').ParseName('Urcade.lnk').GetLink.Path`
       const link = (await run(powershell(read))).said.trim()
-      if (link !== place.start) throw new Error(`the Start menu leads to: ${link}`)
+      if (ours(link) !== ours(place.start)) throw new Error(`the Start menu leads to: ${link}`)
     }
     const mine = (await run([place.start, '--version'])).said.trim()
     if (mine !== version) throw new Error(`it says it's ${mine}`)

@@ -26,7 +26,8 @@ main() {
   bin=$HOME/.local/bin
   mkdir -p "$lib" "$bin"
   new=$(mktemp -d "$lib/urcade-new.XXXXXX")
-  trap 'rm -rf "$new"' EXIT
+  # Whatever goes wrong, the version from before comes back.
+  trap '[ -e "$lib/urcade" ] || [ ! -e "$new/before" ] || mv "$new/before" "$lib/urcade"; rm -rf "$new"' EXIT
   trap 'exit 1' INT TERM HUP
 
   echo "Downloading Urcade $version for $name, about 100 MB"

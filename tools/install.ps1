@@ -24,9 +24,15 @@
       throw "The download isn't the file we released, so nothing was installed. Try again, and tell us if it stays that way."
     }
     Expand-Archive $zip $new
-    if (Test-Path $to) { Rename-Item $to "Urcade-before-$([guid]::NewGuid())" }
     New-Item -ItemType Directory -Force (Split-Path $to) | Out-Null
-    Move-Item (Join-Path $new 'urcade') $to
+    $before = "$to-before-$([guid]::NewGuid())"
+    if (Test-Path $to) { Move-Item $to $before }
+    try { Move-Item (Join-Path $new 'urcade') $to } catch {
+      # Whatever went wrong, the version from before comes back.
+      Remove-Item -Recurse -Force $to -ErrorAction SilentlyContinue
+      if (Test-Path $before) { Move-Item $before $to }
+      throw
+    }
     # A virus scanner can hold on to a file for a moment. Then it goes with the next update.
     Get-ChildItem (Split-Path $to) -Filter 'Urcade-before-*' | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
   } finally {
