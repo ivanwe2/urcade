@@ -67,6 +67,15 @@
         "@urcade/ui": "workspace:*",
       },
     },
+    "games/truths": {
+      "name": "@urcade/game-truths",
+      "version": "0.0.0",
+      "dependencies": {
+        "@urcade/engine": "workspace:*",
+        "@urcade/sdk": "workspace:*",
+        "@urcade/ui": "workspace:*",
+      },
+    },
     "games/whobot": {
       "name": "@urcade/game-whobot",
       "version": "0.0.0",
@@ -253,6 +262,8 @@
     "@urcade/game-highest": ["@urcade/game-highest@workspace:games/highest"],
 
     "@urcade/game-mafia": ["@urcade/game-mafia@workspace:games/mafia"],
+
+    "@urcade/game-truths": ["@urcade/game-truths@workspace:games/truths"],
 
     "@urcade/game-whobot": ["@urcade/game-whobot@workspace:games/whobot"],
 

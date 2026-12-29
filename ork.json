@@ -4,7 +4,15 @@
     "image": "urcade-ork:1.5"
   },
   "worktree": {
-    "setup": ["bun install --frozen-lockfile"]
+    "setup": [
+      "bun install --frozen-lockfile"
+    ]
   },
-  "allow_commands": ["bun install", "bun test", "bun run test", "bun run typecheck"]
+  "allow_commands": [
+    "bun install",
+    "bun test",
+    "bun run test",
+    "bun run typecheck",
+    "bun run check:games"
+  ]
 }
