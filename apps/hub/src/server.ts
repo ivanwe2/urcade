@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
-import { clientMessage, type AskOut, type Games, type ServerMessage } from '@urcade/engine'
+import { clientMessage, type Games, type ServerMessage } from '@urcade/engine'
 import { z, type Lang } from '@urcade/sdk'
 import type { ServerWebSocket } from 'bun'
 import type { Proxy } from './address.ts'
@@ -9,11 +9,10 @@ import { Admins } from './admin.ts'
 import { Agents } from './agents.ts'
 import { Bucket, Limit } from './limits.ts'
 import { answerMcp } from './mcp.ts'
+import { ModelSetup, readSample, sampleAsk, type Asker } from './model-setup.ts'
 import { Rooms, type Phone } from './rooms.ts'
 import { hashKey, isKey, newKey, readCookie, writeCookie } from './secrets.ts'
 import type { Store } from './store.ts'
-
-export type ModelStatus = { ok: boolean; why?: string; ms: number; at: number }
 
 export type HubOptions = {
   port: number
@@ -24,8 +23,10 @@ export type HubOptions = {
   games: Games
   /** Not in the lobby, unless this hub is for development. */
   hidden?: readonly string[]
-  /** Asks the model. Left out when none is set up. */
-  model?: { name: string; ask: (ask: Pick<AskOut, 'system' | 'input' | 'schema' | 'ms'>) => Promise<{ ok: true; data: unknown; ms: number } | { ok: false; why: string; ms: number }> }
+  /** A model from the server's configuration. Without one, an admin can choose one on the page. */
+  model?: Asker
+  /** What "localhost" means to people when the hub runs in a container. */
+  thisComputer?: string
   /** The public address, when it's known. */
   address?: () => string | null
   /** Which of our own tunnels this connection comes from, so the right header can be believed. */
@@ -40,6 +41,7 @@ export type Hub = {
   url: URL
   rooms: Rooms
   admins: Admins
+  model: ModelSetup
   /** Tells every phone, after the public address has changed. */
   addressChanged(): void
   stop(): Promise<void>
@@ -99,6 +101,9 @@ function fileFor(webDir: string, pathname: string): string | null {
   return file.startsWith(webDir + sep) ? file : null
 }
 
+/** The browser runs on the same computer as the hub, so nothing goes over a network. */
+const isThisComputer = (origin: URL) => ['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname)
+
 /** The page that sent this request, if it's one of ours. Browsers set `Origin` themselves, a page can't fake it. */
 function ownOrigin(req: Request): URL | null {
   const origin = req.headers.get('origin')
@@ -107,13 +112,24 @@ function ownOrigin(req: Request): URL | null {
   return /^https?:$/.test(url.protocol) && url.host === req.headers.get('host') ? url : null
 }
 
+const lang = z.enum(['bg', 'en'])
+const modelUrl = z.string().max(300)
+/** It ends up in a header, so nothing but plain characters. */
+const modelKey = z.string().trim().max(500).regex(/^[\x21-\x7e]*$/).optional()
+const draft = { url: modelUrl, name: z.string().trim().min(1).max(200), key: modelKey, think: z.boolean() }
+
 const adminCommand = z.discriminatedUnion('do', [
   z.object({ do: z.literal('look') }),
-  z.object({ do: z.literal('open'), lang: z.enum(['bg', 'en']) }),
+  z.object({ do: z.literal('open'), lang }),
   z.object({ do: z.literal('close'), room: z.string().max(12) }),
   z.object({ do: z.literal('game'), game: z.string().max(40), on: z.boolean() }),
   z.object({ do: z.literal('model'), on: z.boolean() }),
-  z.object({ do: z.literal('test-model') }),
+  z.object({ do: z.literal('test-model'), lang: lang.optional() }),
+  z.object({ do: z.literal('model-find') }),
+  z.object({ do: z.literal('model-list'), url: modelUrl, key: modelKey }),
+  z.object({ do: z.literal('model-try'), ...draft, lang: lang.optional() }),
+  z.object({ do: z.literal('model-save'), ...draft }),
+  z.object({ do: z.literal('model-forget') }),
   z.object({ do: z.literal('pair') }),
 ])
 
@@ -121,7 +137,7 @@ export function startHub(options: HubOptions): Hub {
   const webDir = resolve(options.webDir)
   const now = options.now ?? Date.now
   const log = options.log ?? console.log
-  const { store, games, model } = options
+  const { store, games } = options
   const hidden = options.hidden ?? []
   const admins = new Admins(store)
   const wrongHere = new Limit(WRONG_CODES.perAddress, WRONG_CODES.window)
@@ -134,29 +150,16 @@ export function startHub(options: HubOptions): Hub {
   const newDevices = new Limit(200, 10 * MINUTE)
   const connections = new Map<string, number>()
   let open = 0
-  let lastModel: ModelStatus | null = null
 
   const off = () => store.setting<string[]>('games-off') ?? []
-  const modelOn = () => model !== undefined && store.setting<boolean>('model-on') !== false
+  const model = new ModelSetup({ store, given: options.model, thisComputer: options.thisComputer, now })
   const address = () => options.address?.() ?? null
-
-  async function ask(request: Pick<AskOut, 'system' | 'input' | 'schema' | 'ms'>): Promise<unknown> {
-    if (!model || !modelOn()) return null
-    try {
-      const result = await model.ask(request)
-      lastModel = result.ok ? { ok: true, ms: result.ms, at: now() } : { ok: false, why: result.why, ms: result.ms, at: now() }
-      return result.ok ? result.data : null
-    } catch {
-      lastModel = { ok: false, why: 'unreachable', ms: 0, at: now() }
-      return null
-    }
-  }
 
   const rooms = new Rooms({
     store,
     games,
     now,
-    ask,
+    ask: (request) => model.ask(request),
     address,
     mayHost: (device) => admins.is(device),
     isOn: (game) => Object.hasOwn(games, game) && !hidden.includes(game) && !off().includes(game),
@@ -230,7 +233,7 @@ export function startHub(options: HubOptions): Hub {
     return {
       rooms: rooms.overview(),
       games: gameList().map(({ id, name, on }) => ({ id, name, on })),
-      model: { name: model?.name ?? null, on: modelOn(), last: lastModel },
+      model: model.show(),
       address: address(),
       build,
     }
@@ -278,6 +281,9 @@ export function startHub(options: HubOptions): Hub {
     const parsed = adminCommand.safeParse(await body(req))
     if (!parsed.success) return json({ code: 'bad-input' }, 400)
     const cmd = parsed.data
+    if (cmd.do.startsWith('model-') && model.fixed) return json({ code: 'fixed' }, 409)
+    // Anyone on the same Wi-Fi could read along.
+    if ('key' in cmd && cmd.key && !https && !isThisComputer(origin)) return json({ code: 'not-safe' }, 403)
     switch (cmd.do) {
       case 'look':
         return json(overview())
@@ -293,15 +299,23 @@ export function startHub(options: HubOptions): Hub {
         return json(overview())
       }
       case 'model':
-        store.setSetting('model-on', cmd.on)
+        model.turn(cmd.on)
         return json(overview())
       case 'test-model': {
-        const schema = z.toJSONSchema(z.object({ question: z.string() }))
-        const system = 'Write one short, cheeky question for a group of friends at a party, in Bulgarian. Reply as JSON.'
-        const data = await ask({ system, input: {}, schema, ms: 30_000 })
-        const sample = z.object({ question: z.string() }).safeParse(data)
-        return json({ ...overview(), sample: sample.success ? sample.data.question.slice(0, 200) : null })
+        const sample = readSample(await model.ask(sampleAsk(cmd.lang ?? 'bg')))
+        return json({ ...overview(), sample })
       }
+      case 'model-find':
+        return json({ found: await model.find() })
+      case 'model-list':
+        return json(await model.list(cmd.url, cmd.key))
+      case 'model-try':
+        return json(await model.try(cmd, cmd.lang ?? 'bg'))
+      case 'model-save':
+        return model.save(cmd) ? json(overview()) : json({ code: 'bad-url' }, 400)
+      case 'model-forget':
+        model.forget()
+        return json(overview())
       case 'pair':
         return json({ link: `/admin#${admins.newLink(now())}` })
     }
@@ -445,6 +459,7 @@ export function startHub(options: HubOptions): Hub {
     url: server.url,
     rooms,
     admins,
+    model,
     addressChanged: () => rooms.showAll(),
     async stop() {
       clearInterval(heartbeat)

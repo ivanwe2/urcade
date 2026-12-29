@@ -5,6 +5,10 @@ export type ModelConfig = {
   key?: string
   /** Merged into the request body, for things like chat_template_kwargs. */
   extra?: Record<string, unknown>
+  /** 'words' puts the schema into the instructions, for servers that don't know schemas. */
+  format?: 'schema' | 'words'
+  /** Without any setting that a strict server might turn down. */
+  bare?: boolean
 }
 
 export type ModelAsk = { system: string; input: unknown; schema: unknown; ms: number }
@@ -32,17 +36,17 @@ export async function askModel(config: ModelConfig, ask: ModelAsk): Promise<Mode
   try {
     const inputJson = JSON.stringify(ask.input)
     if (typeof inputJson !== 'string') return fail('not-json')
+    const inWords = config.format === 'words'
     const body = {
       model: config.model,
       messages: [
-        { role: 'system', content: ask.system },
+        { role: 'system', content: inWords ? `${ask.system}\n\nReply only with JSON that fits this schema: ${JSON.stringify(ask.schema)}` : ask.system },
         { role: 'user', content: inputJson },
       ],
       // Answers are short, but some models think out loud first. `ms` is the real limit.
-    max_tokens: 4000,
-      temperature: 0.9,
+      ...(config.bare ? {} : { max_tokens: 4000, temperature: 0.9 }),
       stream: false,
-      response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: ask.schema } },
+      response_format: inWords ? { type: 'json_object' } : { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: ask.schema } },
       ...config.extra,
     }
     payload = JSON.stringify(body)
@@ -55,7 +59,8 @@ export async function askModel(config: ModelConfig, ask: ModelAsk): Promise<Mode
 
   let res: Response
   try {
-    res = await fetch(url, { method: 'POST', headers, body: payload, signal })
+    // Not following a redirect: it would take the key somewhere nobody has chosen.
+    res = await fetch(url, { method: 'POST', headers, body: payload, signal, redirect: 'manual' })
   } catch (err) {
     return fail(isTimeout(err) ? 'timeout' : 'unreachable')
   }
