@@ -1,0 +1,4 @@
+# Bun and the browsers, for working on Urcade without installing anything. See ./dev
+FROM mcr.microsoft.com/playwright:v1.66.1-noble
+COPY --from=oven/bun:1.5 /usr/local/bin/bun /usr/local/bin/bun
+RUN ln -s /usr/local/bin/bun /usr/local/bin/bunx

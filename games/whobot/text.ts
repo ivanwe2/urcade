@@ -21,6 +21,7 @@ export const text: GameText = {
     'your-own': { en: "That one is yours. You can't vote for it.", bg: 'Този е твой. Не можеш да гласуваш за него.' },
     'question-too-short': { en: 'A bit longer, please.', bg: 'Малко по-дълъг въпрос, моля.' },
     empty: { en: 'Write something first.', bg: 'Първо напиши нещо.' },
+    'no-such-answer': { en: 'Try again.', bg: 'Опитай пак.' },
   },
 }
 

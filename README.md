@@ -20,9 +20,24 @@ You need Docker.
 ```bash
 docker compose up --build                    # on this computer: http://localhost:8080
 docker compose --profile share up --build    # with a public address for phones anywhere
+docker compose --profile funnel up --build   # with an address that stays the same, through Tailscale
 ```
 
 The log shows a link that makes your browser the server's admin. From there you open a room, and everyone scans the QR code. More in [docs/hosting.md](docs/hosting.md).
+
+## Make a game
+
+```bash
+./dev bun install
+./dev bun run new-game liars    # a small game that works at once
+./dev bun run try liars         # play it with bots
+```
+
+Then follow [docs/making-a-game.md](docs/making-a-game.md). It's written for people and for AI agents, so you can also hand it to yours: "Read docs/making-a-game.md and make a game about…"
+
+## Bring your own AI
+
+Any agent that speaks [MCP](https://modelcontextprotocol.io) can take a seat and play. The host taps **Seat an AI** in the menu and gets an address for it. It sees only what a player in its seat sees.
 
 ## How it works
 
@@ -32,6 +47,7 @@ One program holds the rooms and serves the pages. A game is one folder with its 
 
 | File | What's in it |
 | --- | --- |
+| [docs/making-a-game.md](docs/making-a-game.md) | **Start here to add a game** |
 | [docs/hosting.md](docs/hosting.md) | Running an evening, and what to do when something goes wrong |
 | [docs/roadmap.md](docs/roadmap.md) | Versions, the rehearsal, risks |
 | [docs/architecture.md](docs/architecture.md) | Parts, roles, the game contract, messages |

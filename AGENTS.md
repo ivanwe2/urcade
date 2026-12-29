@@ -4,19 +4,20 @@ Self-hosted party games. One TypeScript program on Bun, phones as controllers. B
 
 ## Commands
 
-From the repo root. Bun runs in a container, so nothing needs to be installed on your machine.
+From the repo root. `./dev` runs a command in a container that has Bun and the browsers, so nothing but Docker is needed. With Bun on your machine, leave it out.
 
 ```bash
-bun install
-bun run test
-bun run typecheck
-bun run build
-bun run check:games whobot       # plays random games and says what's wrong
-bun run e2e                      # real browsers. Needs: bunx playwright install webkit chromium
-docker compose up --build        # the real thing, on http://localhost:8080
+./dev bun install
+./dev bun run test
+./dev bun run typecheck
+./dev bun run build
+./dev bun run new-game liars       # a new game that works at once
+./dev bun run check:games whobot   # plays random games and says what's wrong
+./dev bun run try whobot           # you and some bots, on http://localhost:8090
+./dev bun run shots whobot         # pictures of every phase, in shots/whobot/
+./dev bun run build && ./dev bunx playwright test   # real browsers
+docker compose up --build          # the real thing, on http://localhost:8080
 ```
-
-Without Bun: `docker run --rm --user $(id -u):$(id -g) -e HOME=/tmp -v $PWD:/repo -w /repo oven/bun:1.5 bun run test`
 
 ## Rules
 
@@ -35,13 +36,7 @@ Write the failing test first. One task, one branch, one pull request. Decisions 
 
 ## Adding a game
 
-1. `games/<id>/RULES.md`: the rules, before the code.
-2. `games/<id>/game.ts`: the rules as phases, with `defineGame`. `game.test.ts` calls `checkGame`.
-3. `games/<id>/Phone.tsx`, built from `@urcade/ui`.
-4. `games/<id>/text.ts`: every text in `bg` and `en`.
-5. One line in `games/index.ts`, and one in `games/screens.ts`.
-
-`games/highest` is the smallest complete example.
+Read [docs/making-a-game.md](docs/making-a-game.md), all of it. Start with `./dev bun run new-game <id>`, write `RULES.md` before the code, and finish with the list at the end of the guide. A game changes nothing outside its folder, apart from its lines in `games/index.ts` and `games/screens.ts`.
 
 ## Who writes what
 
