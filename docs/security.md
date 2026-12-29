@@ -8,7 +8,7 @@ There are no accounts. A phone gets a secret key, and a room code lets it into a
 - **Seat:** tied to the device. A locked phone, a reload or a change of network brings the person back to the same place.
 - **Two open tabs:** the last one is active, the other shows "Continue here".
 - **Missing player:** 60 seconds of grace, then the game goes on without them. They can come back at any time.
-- **Admin:** the first start prints a one-time link in the terminal, good for an hour. The device that opens it becomes the admin and can pair another one with a QR code. `docker compose exec hub bun run admin-link` makes a new one.
+- **Admin:** the first start prints a one-time link in the terminal, good for an hour. The program for Windows, macOS and Linux makes one at every start and opens it in the browser: whoever sits at the computer runs the server. The device that opens it becomes the admin and can pair another one with a QR code. `docker compose exec hub bun run admin-link` makes a new one.
 - **Handing over a seat:** the host shows a one-time code, valid for 5 minutes. The old phone loses the seat.
 
 ## Threats
@@ -22,6 +22,10 @@ There are no accounts. A phone gets a secret key, and a room code lets it into a
 | Made-up addresses in headers | Believed only from our own tunnels, and from each only what it writes itself: Cloudflare's header means nothing when it comes through another proxy |
 | An AI agent's seat | A 256-bit key for one seat in one room. The host makes it and can take it back. The agent sees what a phone in its seat would see |
 | Players' text that gives orders to an agent | Marked as part of the game. The agent's owner decides what else it may do, so give it only Urcade's tools |
+| The tunnel stays open after a crash | It ends when the program ends, however that happened. Tried on every system before each release |
+| The home network | The program listens only to its own computer. "Only this Wi-Fi" opens it to the network at home, never on an address the whole internet can reach, and can be switched only at the computer itself |
+| Settings lying around | The program reads no `.env` from the folder it's started in, and Cloudflare's program gets an empty settings file, not somebody's own |
+| Another person on the same computer | Can see the one-time link for a moment while the browser starts. It works once, so whoever comes second finds it used |
 | A break-in through the tunnel | Tailscale runs in a container of its own. The hub gets one line from it, the address, and never its key or its control socket |
 | Another site opens a WebSocket as the player | `Origin` check and a `SameSite` cookie |
 | A player reads the network traffic for roles | A view holds only what's allowed. `checkGame` looks for leaks in every game |
@@ -35,8 +39,8 @@ There are no accounts. A phone gets a secret key, and a room code lets it into a
 | A hole in the program itself | A container without root, read-only, no capabilities |
 | Someone else's game (from 0.4) | Rules in a sandbox without network, screens in an isolated frame |
 | A vulnerable library | `bun audit` and Dependabot in CI |
-| A program swapped on its way to you | A release names every image by its fingerprint: ours, Cloudflare's and Tailscale's. GitHub signs where ours was built, and [anyone can check it](hosting.md#is-it-really-ours) |
-| A step in the release that isn't ours | The workflows use two of GitHub's own actions and Bun's, each fixed to one commit. The image is tried before it gets its name, and a person publishes the release |
+| A program swapped on its way to you | A release names every image by its fingerprint: ours, Cloudflare's and Tailscale's. The install lines know the checksum of every download, and Cloudflare's program is checked before it gets into one. GitHub signs where ours was built, and [anyone can check it](hosting.md#is-it-really-ours) |
+| A step in the release that isn't ours | The workflows use four of GitHub's own actions and Bun's, each fixed to one commit. The image is tried before it gets its name, and a person publishes the release |
 
 Keys live on the server, in its configuration or its database, never in the repo. In the database they're as readable as in a file: whoever can read the server's disk can read them. A replaced key is wiped from it. Logs hold no names, answers, roles or cookies.
 

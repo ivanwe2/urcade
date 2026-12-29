@@ -100,7 +100,7 @@ JSON over one WebSocket, one object each.
 
 | Client sends | Server sends |
 | --- | --- |
-| `enter` (room code) | `room`: everything this phone may see, and the public address |
+| `enter` (room code) | `room`: everything this phone may see, and the public address, or that one is on its way |
 | `join` (name, avatar) | `ok` for a move, `no` with a code the phone translates |
 | `move` (own id, phase number, name, input) | `handover`: a one-time code for the host |
 | `wish` (a game, or none), `host` (command), `handover`, `claim`, `ping` | `bye` with a reason: replaced by another tab, moved, removed, closed |
@@ -114,6 +114,7 @@ JSON over one WebSocket, one object each.
 ```text
 apps/hub/         the server
 apps/web/         the page: join, lobby, host menu, scoreboard, admin
+apps/desktop/     the program people download: starts the hub, the tunnel and the browser
 packages/sdk/     defineGame, checkGame, the types a game uses
 packages/engine/  rooms, seats, phases, clock, scores
 packages/ui/      buttons, player grid, vote list, card, scoreboard
