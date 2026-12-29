@@ -1,4 +1,5 @@
 import { chromium, expect, test, webkit, type Browser, type Page } from '@playwright/test'
+import { spawn } from 'node:child_process'
 import { HubProcess } from './hub.ts'
 import { Party } from './party.ts'
 
@@ -131,6 +132,33 @@ test('the host seats an AI, and everyone sees what it is', async () => {
   expect(res.status()).toBe(200)
   await expect(guest.getByText('Клод')).toBeVisible()
   await expect(guest.getByRole('img', { name: 'AI' })).toBeVisible()
+})
+
+test("the bot's answer turns over in plain sight, also on a small phone", async () => {
+  await guest.setViewportSize({ width: 320, height: 568 })
+  const bots = spawn('bun', ['packages/cli/src/index.ts', 'bots', '--url', hub.url, '--room', party.code, '-n', '5'], { stdio: 'ignore' })
+  try {
+    await expect(host.getByText('7 души')).toBeVisible({ timeout: 10_000 })
+    await host.getByRole('button', { name: /Кой е ботът/ }).click()
+    await host.getByRole('button', { name: 'Започвай' }).click()
+    for (const p of [host, guest]) await p.getByRole('button', { name: 'Пропусни' }).click()
+    for (const p of [host, guest]) {
+      await p.locator('textarea').fill('нещо съвсем човешко', { timeout: 30_000 })
+      await p.getByRole('button', { name: 'Изпрати' }).click()
+    }
+    for (const p of [host, guest]) {
+      const free = p.locator('ul[lang] button:not([disabled])')
+      await free.first().click({ timeout: 15_000 })
+      await free.last().click()
+    }
+    // All of the card, not only its edge.
+    await expect(guest.getByText(/^(Никой не|Един от вас|\d+ от вас) позна(ха)? бота$/)).toBeInViewport({ ratio: 1, timeout: 30_000 })
+    // The next phase starts at the top again.
+    await expect(guest.getByRole('heading', { name: 'Точки' })).toBeInViewport({ timeout: 15_000 })
+    expect(await guest.evaluate(() => scrollY)).toBe(0)
+  } finally {
+    bots.kill()
+  }
 })
 
 test('nothing scrolls sideways on a small phone', async () => {

@@ -339,6 +339,8 @@ describe('the host', () => {
     return p.asks.at(-1)!
   }
   const say = (p: Party) => p.t.view('ana').play!.say
+  const said: string[] = []
+  let lines: string[] = []
 
   test('hears what everyone sees, and speaks only with the scores', () => {
     const p = new Party(5)
@@ -361,6 +363,33 @@ describe('the host', () => {
     p.wait(3)
     expect(p.phase).toBe('scores')
     expect(say(p)).toContain('boris') // four people took boris for the bot
+  })
+
+  test('never goes after the same person twice in a row', () => {
+    const p = new Party(5, { length: 'normal' })
+    p.prepare()
+    for (let i = 0; i < 6000 && p.t.room.status === 'playing'; i++) {
+      if (p.phase === 'write') for (const who of p.who) p.move(who, 'answer', { text: `${who} says` })
+      // Everyone takes boris for the bot, round after round.
+      if (p.phase === 'vote') for (const who of p.who) p.move(who, 'vote', { bot: p.answerOf(who === 'boris' ? 'bot' : 'boris'), favourite: null })
+      if (p.t.room.running) lines = p.state.remarks
+      p.wait(1)
+    }
+    expect(lines.filter((l) => l.includes('boris')).length).toBeGreaterThanOrEqual(2)
+    for (let i = 1; i < lines.length; i++) expect(lines[i]!.includes('boris') && lines[i - 1]!.includes('boris')).toBe(false)
+  })
+
+  test('never tells the same written joke twice in a game', () => {
+    const p = new Party(4, { length: 'normal' })
+    p.prepare()
+    for (let i = 0; i < 6000 && p.t.room.status === 'playing'; i++) {
+      if (p.phase === 'write') for (const who of p.who) p.move(who, 'answer', { text: `${who} says` })
+      if (p.phase === 'vote') for (const who of p.who) p.move(who, 'vote', { bot: p.answerOf('bot'), favourite: null })
+      if (p.t.room.running) said.push(...p.state.remarks.slice(said.length))
+      p.wait(1)
+    }
+    expect(said.length).toBeGreaterThanOrEqual(4)
+    expect(new Set(said).size).toBe(said.length)
   })
 
   test('a slow line comes a little into the scores', () => {

@@ -139,7 +139,7 @@ function countVotes(round: Round) {
 }
 
 /** A written line that fits what happened. */
-function writtenRemark(round: Round, ctx: Ctx): string {
+function writtenRemark(state: State, round: Round, ctx: Ctx): string {
   const counted = countVotes(round)
   const bot = counted.find((a) => a.by === null)!
   const people = counted.filter((a) => a.by !== null)
@@ -155,7 +155,12 @@ function writtenRemark(round: Round, ctx: Ctx): string {
     : bot.liked > 0 ? ['botloved', null]
     : loved && loved.liked >= 2 ? ['loved', loved.by]
     : ['plain', null]
-  return ctx.random.pick(remarks[ctx.lang][moment])(who ? nameOf(ctx, who) : '')
+  const name = who ? nameOf(ctx, who) : ''
+  const lines = (m: Moment) => remarks[ctx.lang][m].map((line) => line(name))
+  // The same joke twice is worse than one that fits less, and so is the same person twice in a row.
+  const again = name !== '' && state.remarks.at(-1)?.includes(name)
+  const fresh = [again ? [] : lines(moment), lines('plain')].map((all) => all.filter((line) => !state.remarks.includes(line)))
+  return ctx.random.pick(fresh.find((all) => all.length > 0) ?? lines('plain'))
 }
 
 /** The host writes its line while the answers turn over, so nobody waits for it. */
@@ -179,7 +184,7 @@ function askForRemark(state: State, ctx: Ctx, revealSeconds: number): void {
     // A little into the scores at the latest. By then a written line is better than none.
     seconds: revealSeconds + 3,
     tag: String(state.round),
-    fallback: { line: writtenRemark(round, ctx) },
+    fallback: { line: writtenRemark(state, round, ctx) },
   })
   if (state.round < state.rounds) return
   ctx.ask('toast', {

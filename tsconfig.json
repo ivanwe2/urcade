@@ -32,6 +32,7 @@
     "games",
     "test",
     "e2e",
+    "tools",
     "playwright.config.ts"
   ]
 }

@@ -18,7 +18,10 @@
     "check:games": "bun packages/cli/src/index.ts check",
     "admin-link": "bun apps/hub/src/admin-link.ts",
     "e2e": "playwright test",
-    "bots": "bun packages/cli/src/index.ts bots"
+    "bots": "bun packages/cli/src/index.ts bots",
+    "new-game": "bun tools/new-game.ts",
+    "try": "bun tools/try.ts",
+    "shots": "bun tools/shots.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",

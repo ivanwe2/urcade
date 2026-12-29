@@ -1,6 +1,6 @@
 import type { PhoneView } from '@urcade/engine'
 import { Hint, HostSays, Scoreboard, Title } from '@urcade/ui'
-import { Suspense } from 'react'
+import { Suspense, useEffect } from 'react'
 import { screens } from '../../../../games/screens.ts'
 import { useLang } from '../browser.ts'
 import type { Connection } from '../net/connection.ts'
@@ -11,6 +11,10 @@ export function Play(p: { room: Connection; view: PhoneView }) {
   const lang = useLang()
   const play = p.view.play!
   const screen = screens[play.game]
+  // Every phase is a new screen, so it starts at the top.
+  useEffect(() => {
+    scrollTo(0, 0) // returns a promise in new browsers, and an effect mustn't
+  }, [play.phaseNo])
   const person = personOf(p.view)
   if (!screen) return <Hint>{play.game}</Hint>
   const { Phone, text } = screen

@@ -96,7 +96,7 @@ describe('games', () => {
     const { people } = await w.party(1)
     const [admin] = people
     const hello = (await (await admin!.hello()).json()) as { games: { id: string }[]; admin: boolean }
-    expect(hello.games.map((g) => g.id)).toEqual(['whobot', 'mafia'])
+    expect(hello.games.map((g) => g.id)).toEqual(Object.keys(games).filter((id) => id !== 'highest'))
     expect(hello.admin).toBe(true)
     admin!.send({ t: 'host', command: { do: 'choose', game: 'highest' } })
     expect((await admin!.next('no')).code).toBe('no-game')

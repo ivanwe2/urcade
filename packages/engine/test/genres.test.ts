@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { defineGame, refuse, z, type Game, type PlayerId } from '@urcade/sdk'
+import { defineGame, drawing, refuse, z, type Drawing, type Game, type PlayerId } from '@urcade/sdk'
 import { checkGame, describeProblem } from '../src/check.ts'
 import { Table } from './helpers.ts'
 
@@ -122,14 +122,12 @@ export const quiz = defineGame({
   guide: { play: 'Multiply, fast.', moves: { answer: 'n: the product' } }, bot: (view, { phase, random }) => (phase === 'ask' ? { move: 'answer', input: { n: random.next() < 0.6 ? view.sum[0] * view.sum[1] : random.int(4, 81) } } : null),
 })
 
-type Stroke = number[]
-
 /** Someone draws a secret word, the others guess. Moves can be as big as a drawing. */
 export const draw = defineGame({
   id: 'draw',
   name: { en: 'Draw', bg: 'Рисувай' },
   players: [3, 10],
-  setup: (ctx): { order: PlayerId[]; turn: number; word: string; picture: Stroke[]; right: PlayerId[]; tried: PlayerId[] } => ({
+  setup: (ctx): { order: PlayerId[]; turn: number; word: string; picture: Drawing; right: PlayerId[]; tried: PlayerId[] } => ({
     order: ctx.random.shuffle(ctx.players.map((p) => p.id)),
     turn: 0,
     word: ctx.random.pick(['cat', 'house', 'sun', 'fish']),
@@ -144,7 +142,7 @@ export const draw = defineGame({
       who: (state) => [state.order[state.turn]!],
       moves: {
         picture: {
-          input: z.object({ strokes: z.array(z.array(z.int().min(0).max(255)).max(400)).max(60) }),
+          input: z.object({ strokes: drawing }),
           run: (state, { input }) => void (state.picture = input.strokes),
         },
       },
