@@ -7,7 +7,7 @@ export type ModelConfig = {
   extra?: Record<string, unknown>
   /** 'words' puts the schema into the instructions, for servers that don't know schemas. */
   format?: 'schema' | 'words'
-  /** Without any setting that a strict server might turn down. */
+  /** Nothing but the question, for servers that turn down any setting. The schema goes into the instructions. */
   bare?: boolean
 }
 
@@ -36,17 +36,22 @@ export async function askModel(config: ModelConfig, ask: ModelAsk): Promise<Mode
   try {
     const inputJson = JSON.stringify(ask.input)
     if (typeof inputJson !== 'string') return fail('not-json')
-    const inWords = config.format === 'words'
+    const inWords = config.format === 'words' || config.bare
     const body = {
       model: config.model,
       messages: [
         { role: 'system', content: inWords ? `${ask.system}\n\nReply only with JSON that fits this schema: ${JSON.stringify(ask.schema)}` : ask.system },
         { role: 'user', content: inputJson },
       ],
-      // Answers are short, but some models think out loud first. `ms` is the real limit.
-      ...(config.bare ? {} : { max_tokens: 4000, temperature: 0.9 }),
       stream: false,
-      response_format: inWords ? { type: 'json_object' } : { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: ask.schema } },
+      ...(config.bare
+        ? {}
+        : {
+            // Answers are short, but some models think out loud first. `ms` is the real limit.
+            max_tokens: 4000,
+            temperature: 0.9,
+            response_format: inWords ? { type: 'json_object' } : { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: ask.schema } },
+          }),
       ...config.extra,
     }
     payload = JSON.stringify(body)

@@ -71,6 +71,8 @@ export function connect(config: ModelConfig & { think?: boolean }, thisComputer?
   const ways = waysToAsk(rest, think)
   const target = { ...rest, baseUrl: reachable(rest.baseUrl, thisComputer) }
   let best = 0
+  /** Once a way has worked, a refusal is about that one question. Trying others could only make things slower. */
+  let proven = false
   return {
     name: rest.model,
     url: rest.baseUrl,
@@ -80,8 +82,9 @@ export function connect(config: ModelConfig & { think?: boolean }, thisComputer?
       for (let i = best; ; i++) {
         const reply: ModelReply = await askModel({ ...target, ...ways[i] }, { ...request, ms: Math.max(1, request.ms - spent()) })
         const refused = !reply.ok && reply.why === 'http' && (reply.status === 400 || reply.status === 422)
-        if (refused && i + 1 < ways.length) continue
+        if (refused && !proven && i + 1 < ways.length) continue
         if (reply.ok || (reply.why !== 'http' && reply.why !== 'unreachable')) best = i
+        if (reply.ok) proven = true
         return { ...reply, ms: spent() }
       }
     },
