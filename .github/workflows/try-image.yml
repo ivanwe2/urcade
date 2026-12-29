@@ -1,0 +1,33 @@
+name: Try the image
+# Starts it the way a stranger does, on both kinds of processor. Without an image it builds one from this commit.
+on:
+  workflow_call:
+    inputs:
+      image: { type: string, default: "" }
+
+jobs:
+  try:
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-latest, ubuntu-24.04-arm] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions: { contents: read, packages: read }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      IMAGE: ${{ inputs.image || 'urcade:now' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: "1.5.0" }
+      - run: bun install --frozen-lockfile
+      - name: The version people have now
+        run: |
+          tag=$(gh release view --json tagName --jq .tagName)
+          echo "Updating from $tag"
+          docker build --tag urcade:before "https://github.com/$GITHUB_REPOSITORY.git#$tag"
+      - if: ${{ !inputs.image }}
+        run: docker build --tag "$IMAGE" .
+      - if: ${{ inputs.image }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - run: bun test/container.ts urcade:before "$IMAGE"

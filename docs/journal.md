@@ -2,6 +2,14 @@
 
 What happened, what broke, what we changed. Newest first.
 
+## 2026-12-29, evening: 0.3, the published image
+
+- **Done:** a tag builds, tries and publishes the image for both kinds of processor. A release is one `compose.yaml` that needs nothing next to it. See [decision 11](decisions/0011-a-release-is-one-file.md).
+- **Tried:** the server was updated from 0.2.0 in the middle of a game. It was away for 6 seconds, and all 5 players finished. Going back to 0.2.0 works the same way. Two real browsers with the old page open loaded the new one by themselves and kept their seats.
+- **Found:** Cloudflare's quick tunnels got addresses that public name servers didn't know, also without Urcade. Our page put them into the QR code all the same. That goes into part 4.
+- **Decided:** Tailscale stays on 1.104.7, which their own `stable` label points to and which we've tried, not on the newer 1.106.
+- **Not tried:** publishing itself. Only a real tag can show it.
+
 ## 2026-12-29, afternoon: 0.3, the first two parts
 
 - **Done:** the AI model is connected on the admin page, without a file or a restart. Everyone can wish for the next game.

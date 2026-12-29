@@ -5,10 +5,13 @@ You need a computer with Docker that stays on. Everyone else needs only a phone.
 ## Start
 
 ```bash
-git clone https://github.com/ivanwe2/urcade.git && cd urcade
-docker compose --profile share up --build --detach
+mkdir urcade && cd urcade
+curl -fLO https://github.com/ivanwe2/urcade/releases/latest/download/compose.yaml
+docker compose --profile share up --detach
 docker compose logs hub
 ```
+
+That one file is all there is. In Windows' PowerShell write `curl.exe` instead of `curl`. Docker Compose has to be 2.24 or newer.
 
 The log shows two things:
 
@@ -16,6 +19,39 @@ The log shows two things:
 - **The public address,** ending in `trycloudflare.com`.
 
 On the server's page tap **Add another admin device** and scan the code with your phone. From then on your phone is all you need: open a room, and let everyone scan the QR code.
+
+## Update
+
+In the same folder:
+
+```bash
+curl -fLO https://github.com/ivanwe2/urcade/releases/latest/download/compose.yaml
+docker compose --profile share up --detach
+```
+
+A game that's running stops for a few seconds and goes on. Everyone keeps their seat and their points. Only a quick tunnel can get a new address, when the release brings a new version of it, so don't update it in the middle of an evening.
+
+From 0.3 on, the page of every [release](https://github.com/ivanwe2/urcade/releases) has the file of that version. To go back, start that one the same way.
+
+## From the source
+
+To run what's on `main`, or your own changes:
+
+```bash
+git clone https://github.com/ivanwe2/urcade.git && cd urcade
+docker compose --profile share up --build --detach
+```
+
+Everything else on this page works the same.
+
+## Is it really ours?
+
+The file names the image by its fingerprint, so you get exactly what the release was tested with. GitHub signs where both were built. With its [command line tool](https://cli.github.com) you can check that:
+
+```bash
+gh attestation verify compose.yaml --repo ivanwe2/urcade
+gh attestation verify oci://ghcr.io/ivanwe2/urcade:latest --repo ivanwe2/urcade
+```
 
 ## The AI model
 
@@ -55,7 +91,7 @@ Prefer a file? `MODEL_URL`, `MODEL_NAME` and `MODEL_KEY` in `.env` still work, s
 Once, in [Tailscale's admin console](https://login.tailscale.com/admin/dns): turn on **MagicDNS** and **HTTPS Certificates**. Funnel has to be allowed in the access rules; the console offers to add it the first time.
 
 ```bash
-docker compose --profile funnel up --build --detach
+docker compose --profile funnel up --detach
 docker compose logs funnel     # shows a link the first time. Open it and approve the machine
 docker compose logs hub        # "Phones anywhere can use https://urcade.<your tailnet>.ts.net"
 ```

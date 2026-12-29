@@ -26,7 +26,7 @@ services:
     security_opt: ["no-new-privileges:true"]
 
   tunnel:
-    image: cloudflare/cloudflared:latest
+    image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
     profiles: [share]
     restart: unless-stopped
     command: tunnel --no-autoupdate --metrics 0.0.0.0:2000 --url http://hub:8080
@@ -34,24 +34,30 @@ services:
     security_opt: ["no-new-privileges:true"]
 
   funnel:
-    image: tailscale/tailscale:stable
+    image: tailscale/tailscale:v1.104.7@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
     profiles: [funnel]
     restart: unless-stopped
     init: true
-    entrypoint: [/funnel.sh]
+    entrypoint: [/bin/sh, /funnel.sh]
     environment:
       TS_AUTHKEY: ${TS_AUTHKEY:-}
       TS_HOSTNAME: ${TS_HOSTNAME:-urcade}
       TS_STATE_DIR: /var/lib/tailscale
       TS_SERVE_CONFIG: /config/funnel.json
       TS_USERSPACE: "true"
+    configs:
+      - { source: funnel-start, target: /funnel.sh }
+      - { source: funnel-serve, target: /config/funnel.json }
     volumes:
       - tailscale:/var/lib/tailscale
       - address:/address
-      - ./docker/funnel.sh:/funnel.sh:ro
-      - ./docker:/config:ro
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+
+# A release has these written into this file, so it's the only one anybody needs.
+configs:
+  funnel-start: { file: ./docker/funnel.sh }
+  funnel-serve: { file: ./docker/funnel.json }
 
 volumes:
   data:

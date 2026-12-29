@@ -16,12 +16,15 @@ Every game is playable in Bulgarian and English.
 
 ## Run it
 
-You need Docker.
+You need Docker and one file.
 
 ```bash
-docker compose up --build                    # on this computer: http://localhost:8080
-docker compose --profile share up --build    # with a public address for phones anywhere
-docker compose --profile funnel up --build   # with an address that stays the same, through Tailscale
+mkdir urcade && cd urcade
+curl -fLO https://github.com/ivanwe2/urcade/releases/latest/download/compose.yaml
+
+docker compose up                    # on this computer: http://localhost:8080
+docker compose --profile share up    # with a public address for phones anywhere
+docker compose --profile funnel up   # with an address that stays the same, through Tailscale
 ```
 
 The log shows a link that makes your browser the server's admin. From there you open a room, and everyone scans the QR code. More in [docs/hosting.md](docs/hosting.md).
