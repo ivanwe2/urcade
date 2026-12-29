@@ -64,7 +64,7 @@ export function Room(p: { code: string }) {
       <Page top={<TopBar state={state} view={view} onInvite={() => setInviting(true)} sound={sound} onSound={setSound} {...(isHost ? { onMenu: () => setMenu(true) } : {})} />}>
         {view.status === 'lobby' && <Lobby room={room} view={view} address={state.address} games={hello?.games ?? []} onPerson={setPerson} />}
         {view.play && <Play room={room} view={view} />}
-        {view.status === 'results' && <Results room={room} view={view} />}
+        {view.status === 'results' && <Results room={room} view={view} games={hello?.games ?? []} />}
       </Page>
       {isHost && <HostMenu room={room} view={view} open={menu} person={person} onPerson={setPerson} onClose={() => setMenu(false)} />}
       {isHost && <Handover room={room} view={view} state={state} />}
@@ -116,7 +116,7 @@ function TopBar(p: { state: RoomState; view: PhoneView; sound: boolean; onSound:
         <button type="button" aria-label={t.sound} aria-pressed={p.sound} onClick={() => p.onSound(!p.sound)} className="grid size-11 shrink-0 place-items-center rounded-xl text-lg">
           <span aria-hidden className={p.sound ? '' : 'opacity-40'}>{p.sound ? '🔔' : '🔕'}</span>
         </button>
-        {p.view.status !== 'lobby' && (
+        {(p.view.status !== 'lobby' || !p.onMenu) && (
           <button type="button" aria-label={t.share} onClick={p.onInvite} className="grid size-11 shrink-0 place-items-center rounded-xl text-cream/75">
             <svg viewBox="0 0 24 24" aria-hidden className="size-5 fill-current"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h3v3h-3zm5 0h3v3h-3zm-3 3h3v3h-3zm-2 2h2v3h-2zm5 0h3v3h-3z" /></svg>
           </button>

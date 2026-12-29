@@ -30,7 +30,7 @@ describe('people', () => {
   test('joining again from the same phone keeps the seat', () => {
     const t = table().join('ivan')
     t.send({ type: 'join', device: 'ivan', name: 'Vanko', avatar: 'owl' })
-    expect(t.view('ivan').people).toEqual([{ id: 'p1', name: 'Vanko', avatar: 'owl', here: 'yes', watching: false, agent: false }])
+    expect(t.view('ivan').people).toEqual([{ id: 'p1', name: 'Vanko', avatar: 'owl', here: 'yes', watching: false, agent: false, wish: null }])
   })
 
   test('devices are never shown', () => {

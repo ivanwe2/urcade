@@ -240,6 +240,10 @@ export class Connection {
     this.raw({ t: 'host', command })
   }
 
+  wish(game: string | null): void {
+    this.raw({ t: 'wish', game })
+  }
+
   askHandover(seat: string): void {
     this.raw({ t: 'handover', seat })
   }

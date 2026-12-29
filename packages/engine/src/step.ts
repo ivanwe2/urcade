@@ -85,6 +85,7 @@ function copy(room: Room): Room {
 }
 
 const isHere = (s: Seat) => !s.gone && s.device !== null
+const isBetween = (room: Room) => room.status === 'lobby' || room.status === 'results'
 
 function seatOf(room: Room, device: string): Seat | undefined {
   return room.seats.find((s) => s.device === device)
@@ -166,7 +167,7 @@ function handle(out: StepResult, event: RoomEvent, now: number, games: Games): v
     case 'join': {
       if (room.banned.includes(event.device)) throw new Refused('removed')
       const mine = seatOf(room, event.device)
-      const between = room.status === 'lobby' || room.status === 'results'
+      const between = isBetween(room)
       if (mine && !between) return arrive(out, mine, now, games)
       const agent = room.agents.includes(event.device)
       if (!mine && room.locked && !agent) throw new Refused('locked')
@@ -225,6 +226,15 @@ function handle(out: StepResult, event: RoomEvent, now: number, games: Games): v
     case 'move':
       return move(out, event, now, games)
 
+    case 'wish': {
+      const seat = seatOf(room, event.device)
+      if (!seat) throw new Refused('no-seat')
+      if (seat.agent || !isBetween(room)) throw new Refused('not-now')
+      if (event.game !== null && !Object.hasOwn(games, event.game)) throw new Refused('no-game')
+      seat.wish = event.game
+      return
+    }
+
     case 'reply': {
       if (!room.running?.asks.some((a) => a.id === event.ask)) return
       return inGame(out, games, now, (play) => play?.reply(event.ask, event.data))
@@ -266,7 +276,7 @@ function move(out: StepResult, event: Extract<RoomEvent, { type: 'move' }>, now:
 
 function command(out: StepResult, cmd: HostCommand, me: PlayerId, now: number, games: Games): void {
   const { room } = out
-  const between = room.status === 'lobby' || room.status === 'results'
+  const between = isBetween(room)
   switch (cmd.do) {
     case 'choose': {
       if (!between) throw new Refused('not-now')
@@ -288,7 +298,7 @@ function command(out: StepResult, cmd: HostCommand, me: PlayerId, now: number, g
       const players = room.seats.filter(isHere).map((s) => s.id)
       if (players.length < game.players[0]) throw new Refused('too-few')
       if (players.length > game.players[1]) throw new Refused('too-many')
-      for (const s of room.seats) s.watching = false
+      for (const s of room.seats) Object.assign(s, { watching: false, wish: null })
       room.results = null
       room.broke = null
       room.status = 'playing'

@@ -4,6 +4,7 @@ import { screens } from '../../../../games/screens.ts'
 import type { GameInfo } from '../api.ts'
 import { useLang } from '../browser.ts'
 import type { Connection } from '../net/connection.ts'
+import { GameCards } from './GameCards.tsx'
 import { Invite, joinUrl, Qr, useTexts } from './parts.tsx'
 
 export function Lobby(p: { room: Connection; view: PhoneView; address: string | null; games: readonly GameInfo[]; onPerson: (id: string) => void }) {
@@ -16,16 +17,21 @@ export function Lobby(p: { room: Connection; view: PhoneView; address: string | 
   const people = view.people.filter((x) => x.here !== 'gone')
   const chosen = p.games.find((g) => g.id === view.chosen?.game)
 
+  // The host's phone gets passed around for others to scan. A guest is in already.
+  const invitation = (
+    <div className="flex flex-col gap-3">
+      <Title small={t.scanToJoin}>
+        <span className="tracking-[0.25em]">{view.code}</span>
+      </Title>
+      <Qr text={url} label={`${t.scanToJoin}: ${url}`} />
+      <Invite url={url} />
+      {onlyHere && isHost && <Hint>{t.onlyHere}</Hint>}
+    </div>
+  )
+
   return (
     <>
-      <div className="flex flex-col gap-3">
-        <Title small={t.scanToJoin}>
-          <span className="tracking-[0.25em]">{view.code}</span>
-        </Title>
-        <Qr text={url} label={`${t.scanToJoin}: ${url}`} />
-        <Invite url={url} />
-        {onlyHere && isHost && <Hint>{t.onlyHere}</Hint>}
-      </div>
+      {isHost && invitation}
 
       {view.broke && <p role="alert" className="rounded-2xl bg-rose-500/15 p-4 text-center">{t.gameBroke}</p>}
 
@@ -37,22 +43,7 @@ export function Lobby(p: { room: Connection; view: PhoneView; address: string | 
       {isHost ? (
         <section className="flex flex-col gap-3">
           <h2 className="text-center font-display text-lg font-semibold">{t.pickGame}</h2>
-          {p.games.map((g) => {
-            const on = view.chosen?.game === g.id
-            return (
-              <button
-                key={g.id}
-                type="button"
-                aria-pressed={on}
-                onClick={() => !on && p.room.host({ do: 'choose', game: g.id })}
-                className={`rounded-3xl p-4 text-left transition active:scale-[0.98] ${on ? 'bg-ember/20 ring-2 ring-ember' : 'bg-white/6 ring-1 ring-white/8'}`}
-              >
-                <span className="block font-display text-lg font-semibold">{g.name[lang]}</span>
-                <span className="block text-sm text-cream/75">{screens[g.id]?.text.about[lang]}</span>
-                <span className="mt-1 block text-xs text-cream/50">{t.needPeople(...g.players)}</span>
-              </button>
-            )
-          })}
+          <GameCards games={p.games} view={view} room={p.room} onPick={(game) => p.room.host({ do: 'choose', game })} />
           {chosen && view.chosen && Object.keys(chosen.options).length > 0 && (
             <Panel className="flex flex-col gap-4">
               {Object.entries(chosen.options).map(([id, option]) => (
@@ -87,17 +78,24 @@ export function Lobby(p: { room: Connection; view: PhoneView; address: string | 
           )}
         </section>
       ) : (
-        <div className="flex flex-col gap-3">
-          <Hint>{chosen ? chosen.name[lang] : t.waitingForHost(host?.name ?? '…')}</Hint>
+        <section className="flex flex-col gap-5">
           {chosen && (
-            <Panel>
+            <Panel className="flex flex-col gap-3">
+              <Title small={t.next}>{chosen.name[lang]}</Title>
               <ul className="flex flex-col gap-2 text-cream/85">
                 {screens[chosen.id]?.text.rules[lang].map((line) => <li key={line}>{line}</li>)}
               </ul>
             </Panel>
           )}
-        </div>
+          <div>
+            <h2 className="text-center font-display text-lg font-semibold">{t.wishTitle}</h2>
+            <Hint>{t.wishHint(host?.name ?? '…')}</Hint>
+          </div>
+          <GameCards games={p.games} view={view} room={p.room} onPick={() => {}} />
+        </section>
       )}
+
+      {!isHost && invitation}
     </>
   )
 }

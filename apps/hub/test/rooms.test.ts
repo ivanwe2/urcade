@@ -103,6 +103,18 @@ describe('games', () => {
     await admin!.post('/api/admin', { do: 'game', game: 'mafia', on: false })
     admin!.send({ t: 'host', command: { do: 'choose', game: 'mafia' } })
     expect((await admin!.next('no')).code).toBe('no-game')
+    for (const game of ['highest', 'mafia']) {
+      admin!.send({ t: 'wish', game })
+      expect((await admin!.next('no')).code).toBe('no-game')
+    }
+  })
+
+  test('the host sees what somebody would like to play', async () => {
+    w = new World()
+    const { people } = await w.party(3)
+    people[2]!.send({ t: 'wish', game: 'mafia' })
+    const v = await people[0]!.until((x) => x.people.some((y) => y.wish !== null))
+    expect(v.people.map((x) => x.wish)).toEqual([null, null, 'mafia'])
   })
 
   test('the hub stops mid-round and everyone goes on with the same time left', async () => {

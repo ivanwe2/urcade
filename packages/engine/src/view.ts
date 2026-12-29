@@ -13,6 +13,8 @@ export type Person = {
   watching: boolean
   /** An AI agent, not a person. */
   agent: boolean
+  /** The game they'd like next. */
+  wish: string | null
 }
 
 /** Everything one phone gets. If it isn't in here, that phone can't know it. */
@@ -99,6 +101,7 @@ export function phoneView(room: Room, device: string | null, now: number, games:
         here: s.gone ? 'gone' : s.connected ? 'yes' : 'away',
         watching: s.watching,
         agent: s.agent,
+        wish: s.wish ?? null,
       })),
     chosen: room.chosen,
     broke: room.broke,

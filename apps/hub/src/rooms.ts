@@ -195,6 +195,12 @@ export class Rooms {
     phone.send(refused ? { t: 'no', code: refused, id: m.id } : { t: 'ok', id: m.id })
   }
 
+  wish(phone: Phone, game: string | null): void {
+    if (!phone.room) return phone.send({ t: 'no', code: 'no-room' })
+    if (game !== null && !this.o.isOn(game)) return phone.send({ t: 'no', code: 'no-game' })
+    this.tell(phone, this.dispatch(phone.room, { type: 'wish', device: phone.device, game }))
+  }
+
   host(phone: Phone, command: HostCommand): void {
     if (!phone.room) return phone.send({ t: 'no', code: 'no-room' })
     if (command.do === 'choose' && !this.o.isOn(command.game)) return phone.send({ t: 'no', code: 'no-game' })

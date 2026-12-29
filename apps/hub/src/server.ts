@@ -361,6 +361,8 @@ export function startHub(options: HubOptions): Hub {
         return rooms.move(phone, m)
       case 'host':
         return rooms.host(phone, m.command)
+      case 'wish':
+        return rooms.wish(phone, m.game)
       case 'handover':
         return rooms.handover(phone, m.seat)
       case 'invite':

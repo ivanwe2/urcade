@@ -2,6 +2,17 @@
 
 What happened, what broke, what we changed. Newest first.
 
+## 2026-12-29, afternoon: 0.3, the first two parts
+
+- **Done:** the AI model is connected on the admin page, without a file or a restart. Everyone can wish for the next game.
+- **Broke, now tested:** a model's server that never stops talking took the whole hub down. Its answers have a size limit now.
+- **Found in the real container:** Ubuntu's firewall blocks a container from reaching a model on its own computer. The page and the hosting guide say what to do, and CI checks the way with a real container.
+- **Found in pictures:** guests had to scroll past a big QR code before they could wish for anything. They see people and games first now. The host's phone still starts with the code.
+- **Changed:** on the results, a tap on a game takes the host to its options. "Another game" became "Back to the lobby".
+- **A test that failed once in twelve:** it asked for the admin's link before the hub had printed it. The hub was fine.
+- **ork** can't review from a linked working copy (`git worktree`) in Docker mode. From a clone it can.
+- **Not tried:** a real model, because its key is Ivan's to type.
+
 ## 2026-12-29, night: 0.2, a better evening
 
 - **Done:** the AI host in both games, latecomers, sound, the QR code on every phone, an AI at the table over MCP, Tailscale Funnel, and a [kit for new games](making-a-game.md). `v0.1.0` marks the version before all this.

@@ -24,6 +24,8 @@ export const clientMessage = z.discriminatedUnion('t', [
   z.object({ t: z.literal('join'), name: z.string().max(60), avatar: z.string().max(24) }),
   z.object({ t: z.literal('move'), id: z.string().min(1).max(40), no: z.int(), move: z.string().max(40), input: z.unknown() }),
   z.object({ t: z.literal('host'), command: hostCommand }),
+  /** What I'd like to play next. */
+  z.object({ t: z.literal('wish'), game: z.string().max(40).nullable() }),
   /** The host wants a code that moves a seat to another phone. */
   z.object({ t: z.literal('handover'), seat }),
   /** Another phone uses such a code. */
