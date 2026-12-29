@@ -21,6 +21,8 @@ export type Seat = {
   watching: boolean
   /** The hub says this person runs the server or opened the room. */
   mayHost: boolean
+  /** An AI agent sits here, not a person. Everyone can see that. */
+  agent: boolean
   /** The last few move ids, so a move that's sent twice counts once. */
   recent: string[]
 }
@@ -59,6 +61,7 @@ export type Running = {
   /** Counts phases, so a move made for an earlier one is refused. */
   phaseNo: number
   /** In game time. */
+  startedAt: number
   endsAt: number
   earliest: number
   moved: PlayerId[]
@@ -69,6 +72,8 @@ export type Running = {
   places: Record<PlayerId, number>
   board: BoardRow[] | null
   awards: { player: PlayerId; award: string }[]
+  /** What the AI host says right now. */
+  say: string | null
 }
 
 export type Results = {
@@ -76,6 +81,7 @@ export type Results = {
   board: BoardRow[]
   winners: PlayerId[] | null
   awards: { player: PlayerId; award: string }[]
+  say: string | null
   /** Points for the evening. */
   evening: Record<PlayerId, number>
   /** The last view of every player and of a watcher, for the final screen. */
@@ -154,7 +160,7 @@ export type HostCommand =
   | { do: 'remove'; seat: PlayerId }
 
 export type RoomEvent =
-  | { type: 'join'; device: string; name: string; avatar: string; mayHost?: boolean }
+  | { type: 'join'; device: string; name: string; avatar: string; mayHost?: boolean; agent?: boolean }
   | { type: 'connect'; device: string }
   | { type: 'disconnect'; device: string }
   | { type: 'move'; device: string; id: string; phaseNo: number; move: string; input: unknown }

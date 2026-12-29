@@ -323,7 +323,14 @@ class Sim {
 
   /** Someone's phone locks, for a moment or for good, or the hub starts again. */
   private trouble(): void {
-    const { random, room } = this
+    const { random, room, game } = this
+    // Someone comes late. A game that lets people in has to cope with that at any time.
+    const letsIn = Object.values(game.phases as Record<string, { letIn?: boolean }>).some((p) => p.letIn)
+    if (letsIn && room.seats.length < game.players[1] && random.next() < 0.5) {
+      const n = room.seats.length + 1
+      this.send({ type: 'join', device: `d${n}`, name: `Late ${n}`, avatar: 'fox' })
+      return
+    }
     if (random.next() < 0.2) {
       const aliveAt = this.now
       this.now += 5000

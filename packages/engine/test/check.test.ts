@@ -87,6 +87,7 @@ describe('catches', () => {
     g.setup = (ctx) => { if (ctx.players.length === 7) throw new Error('seven'); return setup(ctx) }
   }, /seven/)
   caught('crash', (g) => { g.left = () => { throw new Error('left') } }, /left/)
+  caught('crash', (g) => { g.phases.pick.letIn = true; g.joined = () => { throw new Error('no chair') } }, /no chair/)
   caught('never-ends', (g) => { g.phases.show.end = () => 'pick' })
   caught('plain-json', (g) => { g.phases.show.start = (state) => { state.extra = new Map() } }, /state\.extra/)
   caught('plain-json', (g) => { const { view } = g; g.view = (s, v) => ({ ...view(s, v), oops: undefined }) }, /view\.oops/)

@@ -30,7 +30,7 @@ describe('people', () => {
   test('joining again from the same phone keeps the seat', () => {
     const t = table().join('ivan')
     t.send({ type: 'join', device: 'ivan', name: 'Vanko', avatar: 'owl' })
-    expect(t.view('ivan').people).toEqual([{ id: 'p1', name: 'Vanko', avatar: 'owl', here: 'yes', watching: false }])
+    expect(t.view('ivan').people).toEqual([{ id: 'p1', name: 'Vanko', avatar: 'owl', here: 'yes', watching: false, agent: false }])
   })
 
   test('devices are never shown', () => {
@@ -324,6 +324,97 @@ describe('the model', () => {
     const { t, ask } = start()
     t.wait(4)
     expect(t.send({ type: 'restart', aliveAt: t.now }).asks).toEqual([{ ...ask, ms: 6000 }])
+  })
+})
+
+describe('people who come late', () => {
+  type Late = { round: number; joined: string[]; at: number[] }
+  const rounds = defineGame({
+    id: 'rounds', name: { en: 'Rounds', bg: 'Рундове' }, players: [2, 3],
+    setup: (): Late => ({ round: 0, joined: [], at: [] }),
+    start: 'play',
+    phases: {
+      play: {
+        seconds: 20,
+        letIn: true,
+        cue: 'write',
+        moves: { go: { input: z.object({}), run: (state, _m, ctx) => void state.at.push(ctx.elapsed) } },
+        start: (state) => void state.round++,
+        end: (_state, ctx) => { ctx.say(`Round over`); return 'rest' },
+      },
+      rest: { seconds: 5, end: (state, ctx) => { if (state.round === 3) return ctx.finish(); ctx.say(null); return 'play' } },
+    },
+    joined: (state, player) => void state.joined.push(player),
+    view: (state) => state, twin: null, bot: () => ({ move: 'go', input: {} }),
+  })
+  const late = () => new Table({ rounds }).join('a', 'b').start('rounds')
+
+  test('get in when the next round starts, not before', () => {
+    const t = late().join('c')
+    expect(t.view('c').play).toMatchObject({ playing: false, soon: true, may: false })
+    expect(t.move('c', 'go', {}).refused).toBe('watching')
+    t.wait(20)
+    expect(t.view('c').play!.playing).toBe(false)
+    t.wait(5)
+    expect(t.view('c').play).toMatchObject({ phase: 'play', playing: true, may: true, soon: false })
+    expect((t.room.running!.state as Late).joined).toEqual(['p3'])
+    expect(t.view('a').people[2]!.watching).toBe(false)
+    expect(t.move('c', 'go', {}).refused).toBeUndefined()
+  })
+
+  test('not more than the game can take, and not someone who has left again', () => {
+    const t = late().join('c', 'd', 'e')
+    t.send({ type: 'disconnect', device: 'c' })
+    t.host({ do: 'pause' })
+    t.wait(61)
+    t.host({ do: 'resume' })
+    t.wait(25)
+    expect(t.room.running!.players).toEqual(['p1', 'p2', 'p4'])
+    expect(t.view('e').play).toMatchObject({ playing: false, soon: false })
+  })
+
+  test('the board has them, with nothing yet, and the evening too', () => {
+    const t = late().join('c').wait(75)
+    expect(t.view('c').results!.board.map((r) => [r.id, r.points])).toEqual([['p1', 0], ['p2', 0], ['p3', 0]])
+    expect(t.view('c').evening).toHaveLength(3)
+  })
+
+  test('the host line, the cue and how fast somebody was', () => {
+    const t = late()
+    expect(t.view('a').play).toMatchObject({ say: null, cue: 'write' })
+    t.now += 1500
+    t.move('a', 'go', {})
+    t.host({ do: 'pause' })
+    t.wait(100)
+    t.host({ do: 'resume' })
+    t.now += 1000
+    t.move('b', 'go', {})
+    expect((t.room.running!.state as Late).at).toEqual([1500, 2500]) // a pause isn't slowness
+    expect(t.view(null).play).toMatchObject({ phase: 'rest', say: 'Round over', cue: null })
+    t.wait(5)
+    expect(t.view(null).play!.say).toBeNull()
+  })
+})
+
+describe('AI players', () => {
+  const withAgent = () => {
+    const t = table().join('a')
+    t.send({ type: 'join', device: 'bot', name: 'Claude', avatar: 'owl', agent: true, mayHost: true })
+    return t
+  }
+
+  test('everyone can see what they are', () => {
+    expect(withAgent().view('a').people.map((p) => p.agent)).toEqual([false, true])
+  })
+
+  test('they never become the host, and never play on alone', () => {
+    const t = withAgent().start('highest')
+    expect(t.room.host).toBe('p1')
+    t.send({ type: 'disconnect', device: 'a' })
+    t.wait(300)
+    expect(t.room.host).toBe('p1')
+    expect(t.phase).toBe('pick')
+    expect(t.view('bot').play).toMatchObject({ ticking: false })
   })
 })
 

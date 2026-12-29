@@ -1,5 +1,5 @@
-import type { Lang, PlayerId } from '@urcade/sdk'
-import { gameTime, viewerOf, whoMayMove } from './play.ts'
+import type { Cue, Game, Lang, PlayerId } from '@urcade/sdk'
+import { gameTime, phaseOf, viewerOf, whoMayMove } from './play.ts'
 import type { BoardRow, Room } from './room.ts'
 import { placesOf } from './scores.ts'
 import type { Games } from './step.ts'
@@ -10,6 +10,8 @@ export type Person = {
   avatar: string
   here: 'yes' | 'away' | 'gone'
   watching: boolean
+  /** An AI agent, not a person. */
+  agent: boolean
 }
 
 /** Everything one phone gets. If it isn't in here, that phone can't know it. */
@@ -38,6 +40,11 @@ export type PhoneView = {
     may: boolean
     moved: PlayerId[]
     board: BoardRow[] | null
+    /** The AI host's line. */
+    say: string | null
+    cue: Cue | null
+    /** Someone who came late gets into this game soon, not only into the next one. */
+    soon: boolean
     view: unknown
   }
   results: null | {
@@ -45,11 +52,14 @@ export type PhoneView = {
     board: BoardRow[]
     winners: PlayerId[] | null
     awards: { player: PlayerId; award: string }[]
+    say: string | null
     evening: Record<PlayerId, number>
     view: unknown
   }
   evening: { id: PlayerId; points: number; place: number }[]
 }
+
+const letsIn = (game: Game) => Object.values(game.phases as Record<string, { letIn?: boolean }>).some((p) => p.letIn)
 
 /** What the seat of this device may see. Without a seat, or with null: what everyone may see. */
 export function phoneView(room: Room, device: string | null, now: number, games: Games): PhoneView {
@@ -75,6 +85,7 @@ export function phoneView(room: Room, device: string | null, now: number, games:
         avatar: s.avatar,
         here: s.gone ? 'gone' : s.connected ? 'yes' : 'away',
         watching: s.watching,
+        agent: s.agent,
       })),
     chosen: room.chosen,
     broke: room.broke,
@@ -91,6 +102,9 @@ export function phoneView(room: Room, device: string | null, now: number, games:
             may: you !== null && whoMayMove(game, room, running).includes(you),
             moved: [...running.moved].sort(),
             board: running.board,
+            say: running.say,
+            cue: phaseOf(game, running.phase).cue ?? null,
+            soon: Boolean(seat?.watching) && letsIn(game) && running.players.length < game.players[1],
             view: game.view(running.state, viewerOf(room, running, you)),
           }
         : null,
@@ -99,6 +113,7 @@ export function phoneView(room: Room, device: string | null, now: number, games:
       board: results.board,
       winners: results.winners,
       awards: results.awards,
+      say: results.say,
       evening: results.evening,
       view: (you !== null && results.views[you]) || results.views.watcher,
     },

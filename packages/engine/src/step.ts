@@ -100,15 +100,15 @@ function sweep(room: Room, now: number, play: Play | null): void {
 }
 
 function chooseHost(room: Room): void {
-  const here = room.seats.filter(isHere)
+  const here = room.seats.filter((s) => isHere(s) && !s.agent)
   const best = here.find((s) => s.mayHost) ?? here.find((s) => s.id === room.host) ?? here[0]
   if (best) room.host = best.id
   else if (!room.seats.some((s) => s.id === room.host && s.device !== null)) room.host = null
 }
 
-/** Game time runs only while someone is there to play. */
+/** Game time runs only while a person is there to play. Agents alone would play on all night. */
 function setClock(room: Room, now: number): void {
-  const someone = room.seats.some((s) => s.connected)
+  const someone = room.seats.some((s) => s.connected && !s.agent)
   const run = room.status === 'playing' && someone
   if (run && room.clock.since === null) room.clock.since = now
   if (!run && room.clock.since !== null) room.clock = { passed: gameTime(room, now), since: null }
@@ -182,6 +182,7 @@ function handle(out: StepResult, event: RoomEvent, now: number, games: Games): v
         gone: false,
         watching: !between,
         mayHost: event.mayHost ?? false,
+        agent: event.agent ?? false,
         recent: [],
       })
       return
