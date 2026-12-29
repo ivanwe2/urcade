@@ -5,6 +5,10 @@ export type ModelConfig = {
   key?: string
   /** Merged into the request body, for things like chat_template_kwargs. */
   extra?: Record<string, unknown>
+  /** 'words' puts the schema into the instructions, for servers that don't know schemas. */
+  format?: 'schema' | 'words'
+  /** Nothing but the question, for servers that turn down any setting. The schema goes into the instructions. */
+  bare?: boolean
 }
 
 export type ModelAsk = { system: string; input: unknown; schema: unknown; ms: number }
@@ -32,17 +36,22 @@ export async function askModel(config: ModelConfig, ask: ModelAsk): Promise<Mode
   try {
     const inputJson = JSON.stringify(ask.input)
     if (typeof inputJson !== 'string') return fail('not-json')
+    const inWords = config.format === 'words' || config.bare
     const body = {
       model: config.model,
       messages: [
-        { role: 'system', content: ask.system },
+        { role: 'system', content: inWords ? `${ask.system}\n\nReply only with JSON that fits this schema: ${JSON.stringify(ask.schema)}` : ask.system },
         { role: 'user', content: inputJson },
       ],
-      // Answers are short, but some models think out loud first. `ms` is the real limit.
-    max_tokens: 4000,
-      temperature: 0.9,
       stream: false,
-      response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: ask.schema } },
+      ...(config.bare
+        ? {}
+        : {
+            // Answers are short, but some models think out loud first. `ms` is the real limit.
+            max_tokens: 4000,
+            temperature: 0.9,
+            response_format: inWords ? { type: 'json_object' } : { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: ask.schema } },
+          }),
       ...config.extra,
     }
     payload = JSON.stringify(body)
@@ -55,7 +64,8 @@ export async function askModel(config: ModelConfig, ask: ModelAsk): Promise<Mode
 
   let res: Response
   try {
-    res = await fetch(url, { method: 'POST', headers, body: payload, signal })
+    // Not following a redirect: it would take the key somewhere nobody has chosen.
+    res = await fetch(url, { method: 'POST', headers, body: payload, signal, redirect: 'manual' })
   } catch (err) {
     return fail(isTimeout(err) ? 'timeout' : 'unreachable')
   }
@@ -66,12 +76,13 @@ export async function askModel(config: ModelConfig, ask: ModelAsk): Promise<Mode
     return fail('http', res.status)
   }
 
-  let text: string
+  let text: string | null
   try {
-    text = await res.text()
+    text = await readText(res, MAX_REPLY)
   } catch (err) {
     return fail(isTimeout(err) ? 'timeout' : 'unreachable')
   }
+  if (text === null) return fail('not-json')
 
   let envelope: unknown
   try {
@@ -96,6 +107,24 @@ export async function askModel(config: ModelConfig, ask: ModelAsk): Promise<Mode
   } catch {
     return fail('not-json')
   }
+}
+
+/** Our longest answer is a few lines, but a model may think out loud before it. */
+const MAX_REPLY = 1024 * 1024
+
+/** The body as text, or null when it's longer than that. A broken server mustn't fill our memory. */
+export async function readText(res: Response, max: number): Promise<string | null> {
+  if (!res.body) return ''
+  const decoder = new TextDecoder()
+  let text = ''
+  let size = 0
+  // Leaving the loop early also ends the download.
+  for await (const part of res.body as unknown as AsyncIterable<Uint8Array>) {
+    size += part.byteLength
+    if (size > max) return null
+    text += decoder.decode(part, { stream: true })
+  }
+  return text + decoder.decode()
 }
 
 function isTimeout(err: unknown): boolean {

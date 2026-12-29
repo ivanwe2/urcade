@@ -14,8 +14,11 @@ services:
       ADDRESS_FILE: /address/url
       PUBLIC_PORT: ${PORT:-8080}
       PORT: 8080
+      # So an AI model on this computer can be reached as "localhost".
+      THIS_COMPUTER: host.docker.internal
       # Tailscale's key is not for the hub.
       TS_AUTHKEY: ""
+    extra_hosts: ["host.docker.internal:host-gateway"]
     volumes: ["data:/data", "address:/address:ro"]
     read_only: true
     tmpfs: [/tmp]

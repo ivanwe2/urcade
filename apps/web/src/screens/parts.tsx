@@ -87,3 +87,21 @@ export function joinUrl(address: string | null, code: string): { url: string; on
   const base = address ?? location.origin
   return { url: `${base}/r/${code}`, onlyHere: /^https?:\/\/(localhost|127\.|\[::1\])/.test(base) }
 }
+
+export function Row(p: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-h-11 items-center justify-between gap-3">
+      <span className="min-w-0 truncate font-medium">{p.label}</span>
+      {p.children}
+    </div>
+  )
+}
+
+/** The switch is small, the area around it that takes a tap isn't. */
+export function Toggle(p: { on: boolean; label: string; onChange: (on: boolean) => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={p.on} aria-label={p.label} onClick={() => p.onChange(!p.on)} className={`relative h-8 w-14 shrink-0 after:absolute after:-inset-2 after:content-[''] rounded-full transition ${p.on ? 'bg-ember' : 'bg-white/15'}`}>
+      <span className={`absolute top-1 left-1 size-6 rounded-full bg-cream transition ${p.on ? 'translate-x-6' : ''}`} />
+    </button>
+  )
+}

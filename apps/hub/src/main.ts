@@ -2,7 +2,8 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { games } from '../../../games/index.ts'
 import { Address } from './address.ts'
-import { askModel, type ModelConfig } from './model.ts'
+import { connect } from './model-setup.ts'
+import type { ModelConfig } from './model.ts'
 import { startHub } from './server.ts'
 import { Store } from './store.ts'
 
@@ -37,7 +38,8 @@ const hub = startHub({
   store,
   games,
   hidden: env.URCADE_DEV ? [] : ['highest'],
-  ...(model ? { model: { name: model.model, ask: (ask) => askModel(model, ask) } } : {}),
+  ...(model ? { model: connect(model, env.THIS_COMPUTER) } : {}),
+  ...(env.THIS_COMPUTER ? { thisComputer: env.THIS_COMPUTER } : {}),
   address: () => address.get(),
   proxy: (ip) => address.proxy(ip),
 })
@@ -45,7 +47,7 @@ const hub = startHub({
 // What people type into a browser on this computer, also when the hub runs in a container.
 const local = `http://localhost:${env.PUBLIC_PORT ?? port}`
 console.log(`Urcade is on ${local}`)
-console.log(model ? 'The AI model is set up.' : 'No AI model is set up. The games use their written questions and answers.')
+console.log(hub.model.ready ? 'The AI model is set up.' : 'No AI model yet. The games use their written questions and answers. You can choose one on the admin page.')
 if (!hub.admins.any()) {
   // It ends up in the log, so it doesn't stay good for long.
   console.log(`\nOpen this link to run this server. It works once, within an hour:\n\n  ${local}/admin#${hub.admins.newLink(Date.now(), 60)}\n\nToo late? Start again, or run: docker compose exec hub bun run admin-link\n`)

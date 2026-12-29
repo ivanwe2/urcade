@@ -136,6 +136,8 @@ export class Store {
 
   setSetting(key: string, value: unknown): void {
     this.insertSetting.run(key, JSON.stringify(value))
+    // The old value can be a secret. It mustn't stay behind in the side file.
+    this.db.exec('PRAGMA wal_checkpoint(TRUNCATE)')
   }
 
   touch(now: number): void {

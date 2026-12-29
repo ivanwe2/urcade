@@ -87,11 +87,44 @@ const en = {
   closeRoom: 'Close',
   games: 'Games',
   model: 'AI model',
-  modelNone: 'No model is set up. Games use their written questions. See .env.example.',
+  modelNone: 'Without one, the games use their written questions and jokes. With one, the AI host makes them up on the spot.',
+  modelAdd: 'Connect a model',
+  modelChange: 'Change',
+  modelFixed: "It's set in the server's .env file, so it can only be changed there.",
+  modelFound: 'Found on this computer',
+  modelUrl: 'Address',
+  modelKey: 'Key',
+  modelKeySaved: 'Saved. Leave it empty to keep it',
+  modelKeyNone: 'Only if it needs one',
+  modelKeyUnsafe: 'You can only type a key over https, or on the computer Urcade runs on. Here others on the Wi-Fi could read it.',
+  modelHome: 'Names and answers stay in your home network.',
+  modelAway: (host: string) => `Names and answers from the games will go to ${host}.`,
+  modelList: 'Show its models',
+  modelName: 'Model',
+  modelMore: (n: number) => `${n} more. Type a part of the name.`,
+  modelThink: 'Let it think first',
+  modelThinkHint: 'Usually too slow for a game.',
+  modelSlow: 'That is slow for a game: a joke has about 15 seconds. The written ones will often take over.',
+  modelSave: 'Save',
+  modelSaveAnyway: 'Save it anyway',
+  modelForget: 'Remove the model',
+  modelForgetSure: 'Really remove it, with its key?',
   modelTest: 'Try it',
   modelTesting: 'Asking…',
   modelOk: (s: string) => `Answered in ${s} s`,
-  modelBad: (why: string) => `No answer (${why})`,
+  modelTrouble: (why: string, status?: number) => {
+    if (why === 'bad-url') return "That doesn't look like an address."
+    if (why === 'unreachable') return "Nobody answers there. Is it switched on? A model on the computer Urcade runs on has to listen to the network too. For Ollama: OLLAMA_HOST=0.0.0.0"
+    if (why === 'timeout') return 'It took too long. Either the model is slow, or a firewall is in the way.'
+    if (why === 'cut-off') return 'It thought for so long that it never got to an answer. Turn thinking off, or try another model.'
+    if (why === 'empty' || why === 'not-json') return "It answered, but not in the form the games need. Try another model."
+    if (status === 401 || status === 403) return 'The key is wrong or missing.'
+    if (status === 402) return 'The account behind this key has run out of money.'
+    if (status === 404) return "There's no such address or model."
+    if (status === 429) return 'Too many questions at once. Wait a little and try again.'
+    if (status && status >= 300 && status < 400) return 'This address points somewhere else. Try it with https.'
+    return `The server answered with an error${status ? ` (${status})` : ''}.`
+  },
   on: 'On',
   off: 'Off',
   address: 'Public address',
@@ -203,11 +236,44 @@ const bg: typeof en = {
   closeRoom: 'Затвори',
   games: 'Игри',
   model: 'AI модел',
-  modelNone: 'Няма настроен модел. Игрите ползват готовите си въпроси. Виж .env.example.',
+  modelNone: 'Без модел игрите ползват готови въпроси и шеги. С модел AI водещият си ги измисля на момента.',
+  modelAdd: 'Свържи модел',
+  modelChange: 'Промени',
+  modelFixed: 'Настроен е във файла .env на сървъра и се променя само там.',
+  modelFound: 'Намерени на този компютър',
+  modelUrl: 'Адрес',
+  modelKey: 'Ключ',
+  modelKeySaved: 'Запазен е. Остави празно, за да го ползваш',
+  modelKeyNone: 'Само ако трябва',
+  modelKeyUnsafe: 'Ключ се въвежда само през https или на компютъра, на който върви Urcade. Тук други хора в Wi-Fi мрежата биха могли да го видят.',
+  modelHome: 'Имената и отговорите остават в домашната ти мрежа.',
+  modelAway: (host) => `Имената и отговорите от игрите ще отиват при ${host}.`,
+  modelList: 'Покажи моделите',
+  modelName: 'Модел',
+  modelMore: (n) => `Има още ${n}. Напиши част от името.`,
+  modelThink: 'Нека първо мисли',
+  modelThinkHint: 'Обикновено е твърде бавно за игра.',
+  modelSlow: 'Това е бавно за игра: за една шега има около 15 секунди. Често ще излизат готовите.',
+  modelSave: 'Запази',
+  modelSaveAnyway: 'Запази въпреки това',
+  modelForget: 'Махни модела',
+  modelForgetSure: 'Да го махна ли, заедно с ключа?',
   modelTest: 'Пробвай',
   modelTesting: 'Питам…',
   modelOk: (s) => `Отговори за ${s} сек`,
-  modelBad: (why) => `Няма отговор (${why})`,
+  modelTrouble: (why, status) => {
+    if (why === 'bad-url') return 'Това не прилича на адрес.'
+    if (why === 'unreachable') return 'Никой не отговаря на този адрес. Включен ли е? Ако моделът е на компютъра, на който върви Urcade, трябва да слуша и мрежата. За Ollama: OLLAMA_HOST=0.0.0.0'
+    if (why === 'timeout') return 'Отне твърде дълго. Или моделът е бавен, или защитна стена спира връзката.'
+    if (why === 'cut-off') return 'Мисли толкова дълго, че не стигна до отговор. Изключи мисленето или опитай с друг модел.'
+    if (why === 'empty' || why === 'not-json') return 'Отговори, но не във формата, който трябва на игрите. Опитай с друг модел.'
+    if (status === 401 || status === 403) return 'Ключът е грешен или липсва.'
+    if (status === 402) return 'По сметката към този ключ няма пари.'
+    if (status === 404) return 'Няма такъв адрес или такъв модел.'
+    if (status === 429) return 'Твърде много въпроси наведнъж. Изчакай малко и опитай пак.'
+    if (status && status >= 300 && status < 400) return 'Този адрес препраща другаде. Опитай с https.'
+    return `Сървърът отговори с грешка${status ? ` (${status})` : ''}.`
+  },
   on: 'Вкл.',
   off: 'Изкл.',
   address: 'Публичен адрес',
