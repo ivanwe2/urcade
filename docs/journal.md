@@ -2,6 +2,22 @@
 
 What happened, what broke, what we changed. Newest first.
 
+## 2026-12-29: a dress rehearsal with bots
+
+- **Played:** a whole evening through a public tunnel, 12 players who kept losing their connection, both games to the end, the hub killed in the middle. One tap came too late, nothing else went wrong. The hub used 26 MB.
+- **Tried:** the game's real prompts on both models. Both write answers that pass for a friend's. The cloud one is funnier and answers in 2 to 8 seconds. The local one took 20 to 50, most likely because it thinks first.
+- **Broke, now fixed:** a model that thinks out loud would have hit our limit of 600 tokens every time.
+- **Found by reading the engine again, now tested:** a late reply from the model could land in the next game, a phase could end during a pause, and a late tap on "skip" skipped the next phase too.
+- **Changed:** the image went from 570 to 379 MB. The hub is one file in it.
+- **Still open:** real phones, the model in the hub itself, and people.
+
+### Notes for ork
+
+- `ork doctor --try` says "exited -1" when a setup command isn't in `allow_commands`. The real reason would save an hour.
+- In Docker mode the model's `grep` needs `git` in the image. Nothing says so until a job fails.
+- A plan's checks run in a folder without `worktree.setup`, so `node_modules` is missing there. Installing as the first plan check works.
+- A model whose replies are cut off again and again goes on until its turns run out.
+
 ## 2026-12-29: the screens
 
 - **Done:** joining, lobby, host menu, scoreboard, podium, admin page, and phone screens for all games, in Bulgarian and English.
