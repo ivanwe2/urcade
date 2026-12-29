@@ -35,3 +35,7 @@ jobs:
   image:
     permissions: { contents: read, packages: read }
     uses: ./.github/workflows/try-image.yml
+
+  download:
+    permissions: { contents: read }
+    uses: ./.github/workflows/try-download.yml

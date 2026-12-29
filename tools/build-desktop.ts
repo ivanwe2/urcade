@@ -92,6 +92,21 @@ async function pack(name: string, version: string): Promise<string> {
   return archive
 }
 
+/**
+ * An install script for one version. The checksums are written into it, so there's one thing to trust: what
+ * it downloads is what was there when the release was made, or nothing gets installed.
+ */
+export function installScript(template: string, version: string, sums: Record<string, string>): string {
+  const values: Record<string, string> = { VERSION: version, ...sums }
+  return template.replace(/@([\w-]+)@/g, (_, name: string) => {
+    const value = values[name]
+    if (name === 'VERSION' ? !/^\d+\.\d+\.\d+(-[a-z0-9.]+)?$/.test(value ?? '') : !/^[0-9a-f]{64}$/.test(value ?? '') || !SYSTEMS[name]) {
+      throw new Error(`Nothing good to write for @${name}@`)
+    }
+    return value!
+  })
+}
+
 if (import.meta.main) {
   const [version, ...names] = process.argv.slice(2)
   if (!version || !/^\d+\.\d+\.\d+(-[a-z0-9.]+)?$/.test(version)) {
@@ -99,8 +114,16 @@ if (import.meta.main) {
     process.exit(2)
   }
   if (!existsSync(join(root, 'apps/web/dist/index.html'))) throw new Error('First: bun run build')
+  const sums: Record<string, string> = {}
   for (const name of names.length ? names : Object.keys(SYSTEMS)) {
     const archive = await pack(name, version)
+    sums[name] = createHash('sha256').update(readFileSync(archive)).digest('hex')
     console.log(`${archive}  ${(Bun.file(archive).size / 1e6).toFixed(0)} MB`)
+  }
+  // Each script names every system of its kind, so there are none after building only some.
+  if (Object.keys(SYSTEMS).every((name) => sums[name])) {
+    for (const script of ['install.sh', 'install.ps1']) {
+      writeFileSync(join(out, script), installScript(readFileSync(join(import.meta.dir, script), 'utf8'), version, sums))
+    }
   }
 }

@@ -86,7 +86,8 @@ async function start(): Promise<void> {
   const hubOn = (port: number) =>
     startHub({
       port,
-      webDir: join(import.meta.dir, built ? 'apps/web/dist' : '../../web/dist'),
+      // Inside the program, the folder has only its own name.
+      webDir: join(import.meta.dir, built ? 'dist' : '../../web/dist'),
       store,
       games,
       hidden: ['highest'],
