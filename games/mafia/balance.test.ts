@@ -4,7 +4,7 @@ import game, { NOBODY, targetsOf, type State } from './game.ts'
 
 const GAMES = 3000
 
-/** The range for this size and column, from RULES.md 'How many wolves'. */
+/** The range for this size and column, from RULES.md 'How many killers'. */
 function rangeFor(size: number, better: boolean): [number, number] {
   if (size >= 19) return better ? [54, 58] : [27, 30]
   if (size >= 15) return better ? [58, 67] : [33, 39]
@@ -32,7 +32,7 @@ function makeCtx(players: readonly PlayerId[], random: Random, phase: string): C
   }
 }
 
-/** One game with the made-up players of RULES.md. True when the village wins. */
+/** One game with the made-up players of RULES.md. True when the town wins. */
 function playGame(size: number, better: boolean, random: Random): boolean {
   const ids: PlayerId[] = Array.from({ length: size }, (_, i) => `p${i + 1}`)
   const nightCtx = makeCtx(ids, random, 'night')
@@ -43,38 +43,38 @@ function playGame(size: number, better: boolean, random: Random): boolean {
 
   for (let guard = 0; guard < 1000; guard++) {
     game.phases.night.start!(state, nightCtx)
-    const seer = ids.find((id) => state.roles[id] === 'seer')
+    const detective = ids.find((id) => state.roles[id] === 'detective')
     for (const id of [...state.alive]) {
       const role = state.roles[id]
-      if (role === 'wolf') {
-        const target = spoken && seer && state.alive.includes(seer) ? seer : random.pick(targetsOf(state, id))
+      if (role === 'killer') {
+        const target = spoken && detective && state.alive.includes(detective) ? detective : random.pick(targetsOf(state, id))
         game.phases.night.moves!.choose.run(state, { player: id, input: { target } }, nightCtx)
-      } else if (role === 'seer') {
+      } else if (role === 'detective') {
         const fresh = targetsOf(state, id).filter((target) => !checked.has(target))
         const target = random.pick(fresh.length ? fresh : targetsOf(state, id))
         checked.add(target)
         game.phases.night.moves!.choose.run(state, { player: id, input: { target } }, nightCtx)
       } else if (role === 'doctor') {
         const targets = targetsOf(state, id)
-        const target = spoken && seer && targets.includes(seer) ? seer : random.pick(targets)
+        const target = spoken && detective && targets.includes(detective) ? detective : random.pick(targets)
         game.phases.night.moves!.choose.run(state, { player: id, input: { target } }, nightCtx)
       }
     }
     game.phases.night.end(state, nightCtx)
-    if (state.won) return state.won === 'village'
+    if (state.won) return state.won === 'town'
 
-    const known = seer && state.alive.includes(seer)
-      ? [...checked].filter((id) => state.alive.includes(id) && state.roles[id] === 'wolf')
+    const known = detective && state.alive.includes(detective)
+      ? [...checked].filter((id) => state.alive.includes(id) && state.roles[id] === 'killer')
       : []
     let target: PlayerId | typeof NOBODY
     if (known.length) {
       spoken = true
       target = random.pick(known)
     } else if (better && random.next() < 0.2) {
-      target = random.pick(state.alive.filter((id) => state.roles[id] === 'wolf'))
+      target = random.pick(state.alive.filter((id) => state.roles[id] === 'killer'))
     } else {
       const pool = spoken
-        ? state.alive.filter((id) => id !== seer && !(checked.has(id) && state.roles[id] !== 'wolf'))
+        ? state.alive.filter((id) => id !== detective && !(checked.has(id) && state.roles[id] !== 'killer'))
         : state.alive
       target = pool.length ? random.pick(pool) : NOBODY
     }
@@ -83,14 +83,14 @@ function playGame(size: number, better: boolean, random: Random): boolean {
       game.phases.vote.moves!.vote.run(state, { player: id, input: { target: target === id ? NOBODY : target } }, voteCtx)
     }
     game.phases.vote.end(state, voteCtx)
-    if (state.won) return state.won === 'village'
+    if (state.won) return state.won === 'town'
   }
   throw new Error('game did not end')
 }
 
 for (let size = 6; size <= 20; size++) {
   for (const better of [false, true] as const) {
-    test(`village win rate, ${size} players, ${better ? 'slightly better votes' : 'random votes'}`, () => {
+    test(`town win rate, ${size} players, ${better ? 'slightly better votes' : 'random votes'}`, () => {
       let wins = 0
       for (let i = 0; i < GAMES; i++) {
         const random = createRandom(seedFrom(7_000_000 + size * 10_000 + (better ? 5_000 : 0) + i))

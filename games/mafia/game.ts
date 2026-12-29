@@ -2,8 +2,8 @@ import { endings, talePrompt, tellPrompt } from './narrator.ts'
 import { NOBODY } from './nobody.ts'
 import { defineGame, inLanguage, refuse, z, type Ctx, type Info, type PlayerId, type Random } from '@urcade/sdk'
 
-export type Role = 'wolf' | 'seer' | 'doctor' | 'villager'
-export type Side = 'village' | 'wolves'
+export type Role = 'killer' | 'detective' | 'doctor' | 'citizen'
+export type Side = 'town' | 'mafia'
 export { NOBODY }
 
 export type State = {
@@ -28,7 +28,7 @@ export type State = {
   told: string[]
 }
 
-export function wolvesFor(players: number): number {
+export function killersFor(players: number): number {
   return players >= 19 ? 5 : players >= 15 ? 4 : players >= 10 ? 3 : 2
 }
 
@@ -43,19 +43,19 @@ export function mostChosen(choices: readonly string[], draw?: Random): string | 
 }
 
 export function winnerOf(state: Pick<State, 'roles' | 'alive'>): Side | null {
-  const wolves = state.alive.filter((id) => state.roles[id] === 'wolf').length
-  if (wolves === 0) return 'village'
-  return wolves * 2 >= state.alive.length ? 'wolves' : null
+  const killers = state.alive.filter((id) => state.roles[id] === 'killer').length
+  if (killers === 0) return 'town'
+  return killers * 2 >= state.alive.length ? 'mafia' : null
 }
 
-const isWolf = (state: State, id: PlayerId) => state.roles[id] === 'wolf'
+const isKiller = (state: State, id: PlayerId) => state.roles[id] === 'killer'
 
 /** Whom this player may choose tonight. */
 export function targetsOf(state: State, player: PlayerId): PlayerId[] {
   const role = state.roles[player]
   return state.alive.filter((id) => {
     if (role === 'doctor') return id !== state.guarded
-    if (role === 'wolf') return !isWolf(state, id)
+    if (role === 'killer') return !isKiller(state, id)
     return id !== player
   })
 }
@@ -68,7 +68,7 @@ function remove(state: State, ids: readonly PlayerId[], vote: boolean): void {
 
 function endNight(state: State, ctx: Ctx): void {
   const by = (role: Role) => state.alive.filter((id) => state.roles[id] === role && state.picks[id]).map((id) => state.picks[id]!)
-  const victim = mostChosen(by('wolf'), ctx.random)
+  const victim = mostChosen(by('killer'), ctx.random)
   const guarded = by('doctor')[0] ?? null
   const first = state.night === 1
   const saved = !first && victim !== null && victim === guarded
@@ -99,31 +99,33 @@ function endVote(state: State, ctx: Ctx): void {
   }
   state.won = winnerOf(state)
   // Nobody dies and nobody votes: someone has to end it.
-  if (!state.won && state.night >= ctx.players.length * 2) state.won = 'wolves'
+  if (!state.won && state.night >= ctx.players.length * 2) state.won = 'mafia'
 }
 
-/** How often a villager's suspicions were right. */
+/** How often a citizen's suspicions were right. */
 function suspicions(state: State, id: PlayerId): number {
   const mine = state.nights.map((n) => n.picks[id]).filter((t) => t !== undefined)
-  return mine.length ? mine.filter((t) => isWolf(state, t)).length / mine.length : 0
+  return mine.length ? mine.filter((t) => isKiller(state, t)).length / mine.length : 0
 }
 
-export function wolvesFoundBy(state: State, seer: PlayerId): number {
-  return new Set(state.nights.map((n) => n.picks[seer]).filter((t) => t && isWolf(state, t))).size
+export function killersFoundBy(state: State, detective: PlayerId): number {
+  return new Set(state.nights.map((n) => n.picks[detective]).filter((t) => t && isKiller(state, t))).size
 }
 
 function rewards(state: State, ctx: Ctx): void {
   const ids = Object.keys(state.roles)
   for (const id of ids) {
-    if (isWolf(state, id) === (state.won === 'wolves')) ctx.score(id, 3, 'won')
+    // Losing is worth nothing, however long it took.
+    if (isKiller(state, id) !== (state.won === 'mafia')) continue
+    ctx.score(id, 3, 'won')
     if (state.alive.includes(id)) ctx.score(id, 1, 'alive')
-    const found = state.roles[id] === 'seer' ? wolvesFoundBy(state, id) : 0
-    if (found) ctx.score(id, found, 'found-wolf')
+    const found = state.roles[id] === 'detective' ? killersFoundBy(state, id) : 0
+    if (found) ctx.score(id, found, 'found-killer')
   }
   const against = (id: PlayerId) => state.days.reduce((n, d) => n + Object.values(d.votes).filter((v) => v === id).length, 0)
-  const liar = ids.filter((id) => isWolf(state, id) && state.alive.includes(id)).sort((a, b) => against(a) - against(b))[0]
+  const liar = ids.filter((id) => isKiller(state, id) && state.alive.includes(id)).sort((a, b) => against(a) - against(b))[0]
   if (liar) ctx.award(liar, 'liar')
-  const eye = ids.filter((id) => state.roles[id] === 'villager').sort((a, b) => suspicions(state, b) - suspicions(state, a))[0]
+  const eye = ids.filter((id) => state.roles[id] === 'citizen').sort((a, b) => suspicions(state, b) - suspicions(state, a))[0]
   if (eye && suspicions(state, eye) > 0) ctx.award(eye, 'eye')
   const first = state.nights.find((n) => n.died)?.died ?? state.days.find((d) => d.out)?.out
   if (first) ctx.award(first, 'first')
@@ -132,14 +134,14 @@ function rewards(state: State, ctx: Ctx): void {
 const nameOf = (info: Info, id: PlayerId) => info.players.find((p) => p.id === id)?.name ?? ''
 
 const events: Record<NonNullable<State['news']>['kind'], string> = {
-  first: 'The first night has passed. Nobody dies on it, but the wolves have met.',
+  first: 'The first night has passed. Nobody dies on it, but the killers have met.',
   quiet: 'A night in which nobody died.',
-  saved: 'A night in which the wolves came for somebody and the doctor was there. Nobody knows for whom.',
+  saved: 'A night in which the killers came for somebody and the doctor was there. Nobody knows for whom.',
   died: 'In the morning these people were dead.',
-  lost: 'These people had to leave the game and are gone from the village.',
-  out: 'The village voted, and this person has to leave.',
-  tie: 'The village voted, it was a tie, and nobody has to leave.',
-  spared: 'The village voted to send nobody away.',
+  lost: 'These people had to leave the game and are gone from the town.',
+  out: 'The town voted, and this person has to leave.',
+  tie: 'The town voted, it was a tie, and nobody has to leave.',
+  spared: 'The town voted to send nobody away.',
 }
 
 /**
@@ -168,11 +170,11 @@ function tellAll(state: State, ctx: Ctx, seconds: number): void {
   ctx.ask('tale', {
     system: talePrompt(ctx.lang),
     input: {
-      winners: state.won === 'wolves' ? 'the wolves' : 'the village',
+      winners: state.won === 'mafia' ? 'the mafia' : 'the town',
       roles: Object.entries(state.roles).map(([id, role]) => ({ name: n(id), role, survived: state.alive.includes(id) })),
       nights: state.nights.map((night, i) => ({
-        night: i + 1, wolvesWanted: n(night.victim), died: n(night.died), savedByTheDoctor: night.saved,
-        seer: picked(night, 'seer')[0]?.chose ?? null, doctor: picked(night, 'doctor')[0]?.chose ?? null,
+        night: i + 1, killersWanted: n(night.victim), died: n(night.died), savedByTheDoctor: night.saved,
+        detective: picked(night, 'detective')[0]?.chose ?? null, doctor: picked(night, 'doctor')[0]?.chose ?? null,
       })),
       days: state.days.map((day, i) => ({
         day: i + 1, sentAway: n(day.out),
@@ -180,7 +182,7 @@ function tellAll(state: State, ctx: Ctx, seconds: number): void {
       })),
     },
     seconds,
-    fallback: { text: ctx.random.pick(endings[ctx.lang][state.won ?? 'village']) },
+    fallback: { text: ctx.random.pick(endings[ctx.lang][state.won ?? 'town']) },
   })
 }
 
@@ -211,8 +213,8 @@ export default defineGame({
 
   setup: (ctx): State => {
     const ids = ctx.players.map((p) => p.id)
-    const wolves = wolvesFor(ids.length)
-    const cards = ids.map((_, i): Role => (i < wolves ? 'wolf' : i === wolves ? 'seer' : i === wolves + 1 ? 'doctor' : 'villager'))
+    const killers = killersFor(ids.length)
+    const cards = ids.map((_, i): Role => (i < killers ? 'killer' : i === killers ? 'detective' : i === killers + 1 ? 'doctor' : 'citizen'))
     const dealt = ctx.random.shuffle(cards)
     return {
       roles: Object.fromEntries(ids.map((id, i) => [id, dealt[i]!])),
@@ -257,7 +259,7 @@ export default defineGame({
         choose: {
           input: z.object({ target: z.string() }),
           change: true,
-          seenBy: (state, player) => (isWolf(state, player) ? state.alive.filter((id) => isWolf(state, id)) : []),
+          seenBy: (state, player) => (isKiller(state, player) ? state.alive.filter((id) => isKiller(state, id)) : []),
           run(state, { player, input }) {
             if (!targetsOf(state, player).includes(input.target)) refuse('not-that-one')
             state.picks[player] = input.target
@@ -328,7 +330,7 @@ export default defineGame({
       },
       scoreboard: true,
       end(state, ctx) {
-        const winners = Object.keys(state.roles).filter((id) => isWolf(state, id) === (state.won === 'wolves'))
+        const winners = Object.keys(state.roles).filter((id) => isKiller(state, id) === (state.won === 'mafia'))
         ctx.finish({ winners })
       },
     },
@@ -367,15 +369,15 @@ export default defineGame({
       living,
       /** Roles that are public now. */
       roles: Object.fromEntries(Object.entries(state.roles).filter(([id]) => shown(id))),
-      /** The other wolves, for a wolf. */
-      pack: player && role === 'wolf' ? Object.keys(state.roles).filter((id) => id !== player && isWolf(state, id)) : [],
+      /** The other killers, for a killer. */
+      partners: player && role === 'killer' ? Object.keys(state.roles).filter((id) => id !== player && isKiller(state, id)) : [],
       targets: night && living ? targetsOf(state, player) : [],
       pick: (night && player && state.picks[player]) || null,
-      packPicks: night && living && role === 'wolf' ? Object.fromEntries(Object.entries(state.picks).filter(([id]) => isWolf(state, id))) : {},
-      /** What the seer learned last night. Everyone else gets a line of the same length from the screen. */
-      checked: role === 'seer' && phase === 'morning' && checked ? { who: checked, wolf: isWolf(state, checked) } : null,
-      /** Everything the seer knows, in the order it was learned. */
-      known: role === 'seer' ? state.nights.map((n) => n.picks[player!]).filter((t) => t !== undefined).map((who) => ({ who, wolf: isWolf(state, who) })) : [],
+      partnerPicks: night && living && role === 'killer' ? Object.fromEntries(Object.entries(state.picks).filter(([id]) => isKiller(state, id))) : {},
+      /** What the detective learned last night. Everyone else gets a line of the same length from the screen. */
+      checked: role === 'detective' && phase === 'morning' && checked ? { who: checked, killer: isKiller(state, checked) } : null,
+      /** Everything the detective knows, each person once, in the order it was learned. */
+      known: role === 'detective' ? [...new Set(state.nights.map((n) => n.picks[player!]).filter((t) => t !== undefined))].map((who) => ({ who, killer: isKiller(state, who) })) : [],
       news: phase === 'morning' || phase === 'verdict' ? state.news : null,
       mayVote: player !== null && phase === 'vote' && (living || state.lastVote.includes(player)),
       hasLastVote: player !== null && state.lastVote.includes(player),
@@ -386,7 +388,7 @@ export default defineGame({
     }
   },
 
-  /** The same village as far as this viewer knows, with everybody else's cards dealt again. */
+  /** The same town as far as this viewer knows, with everybody else's cards dealt again. */
   twin(state, { player, phase, options }, random) {
     if (phase === 'story') return state
     const twin = structuredClone(state)
@@ -395,17 +397,17 @@ export default defineGame({
     // What this viewer knows for sure has to stay.
     const fixed = (id: PlayerId) =>
       id === player ||
-      (me === 'wolf' && isWolf(state, id)) ||
-      (me === 'seer' && mine.includes(id)) ||
+      (me === 'killer' && isKiller(state, id)) ||
+      (me === 'detective' && mine.includes(id)) ||
       (options.reveal !== 'end' && !state.alive.includes(id))
     const free = Object.keys(state.roles).filter((id) => !fixed(id))
     const cards = random.shuffle(free.map((id) => state.roles[id]!))
     free.forEach((id, i) => {
       twin.roles[id] = cards[i]!
     })
-    const other = (picks: Record<PlayerId, PlayerId>, pack: boolean) => {
+    const other = (picks: Record<PlayerId, PlayerId>, partners: boolean) => {
       for (const id of Object.keys(picks)) {
-        if (id !== player && !(pack && me === 'wolf' && isWolf(state, id))) picks[id] = random.pick(Object.keys(state.roles))
+        if (id !== player && !(partners && me === 'killer' && isKiller(state, id))) picks[id] = random.pick(Object.keys(state.roles))
       }
     }
     other(twin.picks, true)
@@ -416,15 +418,15 @@ export default defineGame({
     }
     for (const id of Object.keys(twin.votes)) if (phase === 'vote' && id !== player) twin.votes[id] = NOBODY
     if (me !== 'doctor') twin.guarded = random.pick([null, ...state.alive])
-    twin.won = state.won && 'village'
+    twin.won = state.won && 'town'
     return twin
   },
 
   guide: {
-    play: `Mafia. view.role is your secret role: wolf, seer, doctor or villager. Wolves kill someone every night, the village votes someone out every day. The village wins when no wolves are left, the wolves win when they are half of the living.
+    play: `Mafia. view.role is your secret role: killer, detective, doctor or citizen. Killers kill someone every night, the town votes someone out every day. The town wins when no killers are left, the mafia wins when its killers are half of the living.
 Phase "deal": read your role, then "ready".
-Phase "night": everyone chooses one person from view.targets. Wolves a victim (view.pack are the other wolves, view.packPicks what they chose), the seer someone to check, the doctor someone to protect, a villager who they suspect.
-Phase "morning": view.news says what happened. For the seer, view.checked is the answer.
+Phase "night": everyone chooses one person from view.targets. Killers a victim (view.partners are the other killers, view.partnerPicks what they chose), the detective someone to check (view.known is what they know so far), the doctor someone to protect, a citizen who they suspect.
+Phase "morning": view.news says what happened. For the detective, view.checked is the answer.
 Phase "talk": people talk in the room, and you can't hear them. Use "ready" when you have made up your mind.
 Phase "vote": vote for someone to leave, or "nobody". The dead have one last vote.
 Never tell anyone your role in another way.`,

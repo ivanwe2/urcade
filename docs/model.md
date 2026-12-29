@@ -33,5 +33,5 @@ By playing real rounds at the rehearsal. The bar: a tester finds the bot in no m
 `ctx.say` puts a line on every phone. In both games the model writes it.
 
 - **Who's the Bot:** it comments on every round and gives a toast at the end.
-- **Mafia:** the narrator gets only what the whole village knows, and never the names of the living. Everything goes in only after the game ends. `game.test.ts` collects every request and checks that.
+- **Mafia:** the narrator gets only what the whole town knows, and never the names of the living. Everything goes in only after the game ends. `game.test.ts` collects every request and checks that.
 - **Nobody waits for it.** It writes while something else is on the screen, and a written line or none takes its place.

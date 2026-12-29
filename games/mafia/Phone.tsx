@@ -7,7 +7,7 @@ import { words } from './text.ts'
 
 type Props = PhoneProps<ReturnType<typeof game.view>>
 
-const icons: Record<Role, string> = { wolf: '🐺', seer: '🔮', doctor: '🩺', villager: '🧑‍🌾' }
+const icons: Record<Role, string> = { killer: '🔪', detective: '🕵️', doctor: '🩺', citizen: '🙂' }
 
 export default function Phone(p: Props) {
   switch (p.phase) {
@@ -26,23 +26,23 @@ const hasMoved = (p: Props) => p.me !== null && p.moved.includes(p.me)
 const namesOf = (p: Props, ids: readonly string[]) => ids.map((id) => p.person(id).name)
 
 /** The same picture for everybody. What's yours shows only under your finger. */
-function Card(p: Props & { extra?: string[] }) {
+function Card(p: Props & { extra?: string[]; cover?: string }) {
   const t = words[p.lang]
-  const { role, pack } = p.view
+  const { role, partners } = p.view
   if (!role) return null
   return (
-    <HoldToSee label={t.yourCard} cover={<span className="flex flex-col items-center gap-2 text-cream/70"><span aria-hidden className="text-4xl">🂠</span>{t.hold}</span>}>
+    <HoldToSee label={t.yourCard} cover={<span className="flex flex-col items-center gap-2 text-cream/70"><span aria-hidden className="text-4xl">🂠</span>{p.cover && <b>{p.cover}</b>}{t.hold}</span>}>
       <span className="flex flex-col items-center gap-1.5">
         <span className="font-display text-xl font-semibold">{icons[role]} {t.role[role]}</span>
         <span className="text-sm text-cream/75">{t.does[role]}</span>
-        {role === 'wolf' && <span className="text-sm">{t.pack(namesOf(p, pack))}</span>}
+        {role === 'killer' && <span className="text-sm">{t.partners(namesOf(p, partners))}</span>}
         {p.extra?.map((line) => <span key={line} className="text-sm font-semibold">{line}</span>)}
       </span>
     </HoldToSee>
   )
 }
 
-const known = (p: Props) => p.view.known.map((k) => (k.wolf ? words[p.lang].isWolf : words[p.lang].notWolf)(p.person(k.who).name))
+const known = (p: Props) => p.view.known.map((k) => (k.killer ? words[p.lang].isKiller : words[p.lang].notKiller)(p.person(k.who).name))
 
 function Deal(p: Props) {
   const t = words[p.lang]
@@ -66,13 +66,16 @@ function Night(p: Props) {
   return (
     <>
       <Title small={t.night(view.night)}>{t.choose}</Title>
+      {/* For everyone, though only the detective's note says something. */}
+      <Hint>{t.noteComes}</Hint>
       <HoldToSee label={t.yourCard} cover={<span className="text-cream/70">{t.hold}</span>}>
         <span className="flex flex-col items-center gap-1">
           <span className="font-semibold">{icons[view.role!]} {t.task[view.role!]}</span>
-          {view.role === 'wolf' && <span className="text-sm">{t.pack(namesOf(p, view.pack.filter((id) => view.alive.includes(id))))}</span>}
-          {Object.entries(view.packPicks).filter(([id]) => id !== p.me).map(([id, target]) => (
-            <span key={id} className="text-sm">{t.packPick(p.person(id).name, p.person(target).name)}</span>
+          {view.role === 'killer' && <span className="text-sm">{t.partners(namesOf(p, view.partners.filter((id) => view.alive.includes(id))))}</span>}
+          {Object.entries(view.partnerPicks).filter(([id]) => id !== p.me).map(([id, target]) => (
+            <span key={id} className="text-sm">{t.partnerPick(p.person(id).name, p.person(target).name)}</span>
           ))}
+          {known(p).map((line) => <span key={line} className="text-sm">{line}</span>)}
           {view.night === 1 && <span className="text-xs text-cream/60">{t.firstNight}</span>}
         </span>
       </HoldToSee>
@@ -106,14 +109,14 @@ function Morning(p: Props) {
   const t = words[p.lang]
   const { view } = p
   const line = view.checked
-    ? (view.checked.wolf ? t.isWolf : t.notWolf)(p.person(view.checked.who).name)
+    ? (view.checked.killer ? t.isKiller : t.notKiller)(p.person(view.checked.who).name)
     : t.nothing[((view.news?.wording ?? 0) + Number(p.me?.slice(1) ?? 0)) % t.nothing.length]!
   return (
     <>
       <News {...p} small={t.morning} />
       <Roles {...p} ids={view.news?.who ?? []} />
       {view.living && (
-        <HoldToSee label={t.note} cover={<span className="text-cream/70">{t.note}. {t.hold}</span>}>
+        <HoldToSee label={t.note} cover={<span className="flex flex-col items-center gap-2 text-cream/70"><span aria-hidden className="text-4xl">✉️</span><b>{t.note}</b>{t.hold}</span>}>
           <span className="text-lg font-semibold">{line}</span>
         </HoldToSee>
       )}
@@ -143,7 +146,7 @@ function Talk(p: Props) {
       <Hint>{t.talkHint}</Hint>
       {p.may && <Button kind={hasMoved(p) ? 'quiet' : 'main'} disabled={hasMoved(p)} onClick={() => p.act('ready', {})}>{t.ready}</Button>}
       <Hint>{t.readyCount(p.moved.length, here)}</Hint>
-      {p.me && <Card {...p} extra={known(p)} />}
+      {p.me && <Card {...p} cover={t.known} extra={known(p)} />}
       <PlayerGrid people={p.people.filter((x) => view.alive.includes(x.id))} />
       <Dead {...p} />
     </>
@@ -209,7 +212,7 @@ function Story(p: Props) {
   const name = (id: string) => p.person(id).name
   return (
     <>
-      <Title small={t.story}>{p.view.won === 'wolves' ? '🐺' : '🏡'}</Title>
+      <Title small={t.story}>{p.view.won === 'mafia' ? '🔪' : '🏙️'}</Title>
       <PlayerGrid people={p.people.filter((x) => roles[x.id]).map((x) => ({ ...x, here: 'yes', note: `${icons[roles[x.id]!]} ${t.role[roles[x.id]!]}` }))} />
       {story && (
         <Panel>

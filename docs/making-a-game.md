@@ -116,7 +116,7 @@ This is where most games go wrong, so there are three tools for it.
 
 Points and `ctx.say` are public at once. If points would give something away, keep them in the state and hand them out at the end.
 
-Everyone can see **who** has moved. If that says something in your game, let everyone move, with a harmless choice for the others. That's why the villagers in Mafia pick a suspect at night.
+Everyone can see **who** has moved. If that says something in your game, let everyone move, with a harmless choice for the others. That's why the citizens in Mafia pick a suspect at night.
 
 ## Recipes
 
