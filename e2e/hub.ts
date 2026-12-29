@@ -18,7 +18,7 @@ export class HubProcess {
 
   async start(): Promise<void> {
     const child = spawn('bun', ['apps/hub/src/main.ts'], {
-      env: { ...process.env, PORT: String(this.port), DATA_DIR: this.dir, URCADE_DEV: '1', MODEL_URL: '', TUNNEL_METRICS: '' },
+      env: { ...process.env, PORT: String(this.port), DATA_DIR: this.dir, URCADE_DEV: '1', MODEL_URL: '', TUNNEL_METRICS: '', URCADE_URL: 'https://party.example.com' },
       stdio: ['ignore', 'pipe', 'inherit'],
     })
     this.child = child

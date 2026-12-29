@@ -10,7 +10,7 @@ import { useRoom, useSecondsLeft } from '../useRoom.ts'
 import { Handover, HostMenu, SeatAi } from './HostMenu.tsx'
 import { Join } from './Join.tsx'
 import { Lobby } from './Lobby.tsx'
-import { CopyLink, Invite, joinUrl, Page, Qr, useTexts } from './parts.tsx'
+import { CopyLink, Invite, joinUrl, Page, Scan, useTexts } from './parts.tsx'
 import { Play } from './Play.tsx'
 import { Results } from './Results.tsx'
 
@@ -62,7 +62,7 @@ export function Room(p: { code: string }) {
   return (
     <>
       <Page top={<TopBar state={state} view={view} onInvite={() => setInviting(true)} sound={sound} onSound={setSound} {...(isHost ? { onMenu: () => setMenu(true) } : {})} />}>
-        {view.status === 'lobby' && <Lobby room={room} view={view} address={state.address} games={hello?.games ?? []} onPerson={setPerson} />}
+        {view.status === 'lobby' && <Lobby room={room} view={view} address={state.address} waiting={state.waiting} games={hello?.games ?? []} onPerson={setPerson} />}
         {view.play && <Play room={room} view={view} />}
         {view.status === 'results' && <Results room={room} view={view} games={hello?.games ?? []} />}
       </Page>
@@ -72,7 +72,7 @@ export function Room(p: { code: string }) {
       <Sheet open={inviting} onClose={() => setInviting(false)} title={t.shareTitle} close={t.close}>
         <div className="flex flex-col gap-4">
           <Hint>{t.shareHint}</Hint>
-          <Qr text={url} label={`${t.scanToJoin}: ${url}`} />
+          <Scan url={url} label={`${t.scanToJoin}: ${url}`} waiting={state.waiting} />
           <p className="text-center font-display text-3xl font-semibold tracking-[0.25em]">{view.code}</p>
           <Invite url={url} />
         </div>

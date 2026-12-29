@@ -5,9 +5,9 @@ import type { GameInfo } from '../api.ts'
 import { useLang } from '../browser.ts'
 import type { Connection } from '../net/connection.ts'
 import { GameCards } from './GameCards.tsx'
-import { Invite, joinUrl, Qr, useTexts } from './parts.tsx'
+import { Invite, joinUrl, Scan, useTexts } from './parts.tsx'
 
-export function Lobby(p: { room: Connection; view: PhoneView; address: string | null; games: readonly GameInfo[]; onPerson: (id: string) => void }) {
+export function Lobby(p: { room: Connection; view: PhoneView; address: string | null; waiting: boolean; games: readonly GameInfo[]; onPerson: (id: string) => void }) {
   const t = useTexts()
   const lang = useLang()
   const { view } = p
@@ -23,9 +23,8 @@ export function Lobby(p: { room: Connection; view: PhoneView; address: string | 
       <Title small={t.scanToJoin}>
         <span className="tracking-[0.25em]">{view.code}</span>
       </Title>
-      <Qr text={url} label={`${t.scanToJoin}: ${url}`} />
-      <Invite url={url} />
-      {onlyHere && isHost && <Hint>{t.onlyHere}</Hint>}
+      <Scan url={url} label={`${t.scanToJoin}: ${url}`} waiting={p.waiting} />
+      {!(onlyHere && p.waiting) && <Invite url={url} />}
     </div>
   )
 

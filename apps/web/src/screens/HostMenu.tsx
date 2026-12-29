@@ -2,7 +2,7 @@ import type { PhoneView } from '@urcade/engine'
 import { Button, Hint, PlayerGrid, Sheet } from '@urcade/ui'
 import { useState } from 'react'
 import type { Connection, RoomState } from '../net/connection.ts'
-import { CopyLink, joinUrl, Qr, useTexts } from './parts.tsx'
+import { CopyLink, joinUrl, Scan, useTexts } from './parts.tsx'
 
 /** What the host can do besides playing. */
 export function HostMenu(p: { room: Connection; view: PhoneView; open: boolean; person: string | null; onPerson: (id: string | null) => void; onClose: () => void }) {
@@ -97,7 +97,7 @@ export function Handover(p: { room: Connection; view: PhoneView; state: RoomStat
         <div className="flex flex-col gap-4">
           <Hint>{t.handoverHint(name)}</Hint>
           {/* After the #, so the code never reaches a server log. */}
-          <Qr text={`${joinUrl(p.state.address, p.view.code).url}#seat=${h.code}`} label={t.handover} />
+          <Scan url={`${joinUrl(p.state.address, p.view.code).url}#seat=${h.code}`} label={t.handover} waiting={p.state.waiting} />
           <p className="text-center font-display text-2xl tracking-[0.2em]">{h.code}</p>
         </div>
       )}
