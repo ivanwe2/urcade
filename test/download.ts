@@ -30,6 +30,9 @@ const env: Record<string, string | undefined> = {
   ...(windows ? { USERPROFILE: home, LOCALAPPDATA: local, APPDATA: roaming, TEMP: join(home, 'Temp') } : { HOME: home }),
 }
 
+/** Windows' own language, told to write letters the way we read them. */
+const powershell = (script: string) => ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', `[Console]::OutputEncoding = [Text.Encoding]::UTF8; ${script}`]
+
 async function run(command: string[]): Promise<{ code: number; said: string }> {
   const p = Bun.spawn(command, { env, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' })
   const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited])
@@ -42,9 +45,7 @@ async function install(from: string): Promise<{ code: number; said: string }> {
   env.URCADE_FROM = page.url.origin
   try {
     return await run(
-      windows
-        ? ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', `irm ${page.url}install.ps1 | iex`]
-        : ['sh', '-c', `curl -fsSL ${page.url}install.sh | sh`],
+      windows ? powershell(`irm ${page.url}install.ps1 | iex`) : ['sh', '-c', `curl -fsSL ${page.url}install.sh | sh`],
     )
   } finally {
     await page.stop(true)
@@ -79,7 +80,7 @@ class Program {
 
 /** Whether a tunnel of ours is still running, on any port. */
 async function tunnelRuns(): Promise<boolean> {
-  const { said } = await run(windows ? ['powershell', '-NoProfile', '-Command', '(Get-Process cloudflared -ErrorAction SilentlyContinue).Path'] : ['ps', '-Aww', '-o', 'args'])
+  const { said } = await run(windows ? powershell('(Get-Process cloudflared -ErrorAction SilentlyContinue).Path') : ['ps', '-Aww', '-o', 'args'])
   return said.includes(tunnel) || (!windows && said.includes(realpathSync(tunnel)))
 }
 
@@ -103,8 +104,8 @@ const checks = {
     if (code !== 0 || !said.includes('Installed')) throw new Error(`code ${code}: ${said}`)
     if (readdirSync(place.programs).length !== 1) throw new Error(`left behind: ${readdirSync(place.programs)}`)
     if (windows) {
-      const read = `[Console]::OutputEncoding = [Text.Encoding]::UTF8; (New-Object -ComObject Shell.Application).NameSpace('${join(roaming, 'Microsoft\\Windows\\Start Menu\\Programs')}').ParseName('Urcade.lnk').GetLink.Path`
-      const link = (await run(['powershell', '-NoProfile', '-Command', read])).said.trim()
+      const read = `(New-Object -ComObject Shell.Application).NameSpace('${join(roaming, 'Microsoft\\Windows\\Start Menu\\Programs')}').ParseName('Urcade.lnk').GetLink.Path`
+      const link = (await run(powershell(read))).said.trim()
       if (link !== place.start) throw new Error(`the Start menu leads to: ${link}`)
     }
     const mine = (await run([place.start, '--version'])).said.trim()
@@ -122,6 +123,8 @@ const checks = {
     const script = /src="(\/assets\/[^"]+\.js)"/.exec(page)?.[1]
     if (!script || (await fetch(link.origin + script)).status !== 200) throw new Error("the page isn't in the program")
     if (!existsSync(join(place.data, 'urcade.sqlite'))) throw new Error(`no data in ${place.data}`)
+    // Seen now, so that not seeing it later means something.
+    await until('the tunnel runs', 15, tunnelRuns)
   },
 
   async 'Started twice: the second one shows the first one’s page and ends'() {
@@ -138,6 +141,7 @@ const checks = {
       urcade = new Program()
       if ((await urcade.link()).origin !== admin.hub) throw new Error('it came back somewhere else')
     })
+    await until('the tunnel runs again', 15, tunnelRuns)
     if (left) throw new Error('the tunnel was still open after Urcade was gone')
   },
 
