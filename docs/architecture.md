@@ -113,7 +113,9 @@ apps/web/         the page: join, lobby, host menu, scoreboard, admin
 packages/sdk/     defineGame, checkGame, the types a game uses
 packages/engine/  rooms, seats, phases, clock, scores
 packages/ui/      buttons, player grid, vote list, card, scoreboard
-packages/cli/     urcade check
+packages/cli/     urcade check, urcade bots
 games/<id>/       one folder per game
-games/index.ts    the catalogue
+games/index.ts    the catalogue: rules
+games/screens.ts  the catalogue: what phones load
+e2e/              the riskiest moments, in WebKit and Chromium
 ```

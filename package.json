@@ -16,9 +16,12 @@
     "test": "bun test --path-ignore-patterns 'e2e/**'",
     "typecheck": "tsc --noEmit",
     "check:games": "bun packages/cli/src/index.ts check",
-    "admin-link": "bun apps/hub/src/admin-link.ts"
+    "admin-link": "bun apps/hub/src/admin-link.ts",
+    "e2e": "playwright test",
+    "bots": "bun packages/cli/src/index.ts bots"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/bun": "1.5",
     "@types/react": "^19.3.4",
@@ -30,6 +33,9 @@
   },
   "dependencies": {
     "@urcade/engine": "workspace:*",
-    "@urcade/sdk": "workspace:*"
+    "@urcade/sdk": "workspace:*",
+    "@urcade/ui": "workspace:*",
+    "motion": "^15.0.3",
+    "react": "^19.3.1"
   }
 }

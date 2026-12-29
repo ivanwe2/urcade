@@ -1,0 +1,113 @@
+import { chromium, expect, test, webkit, type Browser, type Page } from '@playwright/test'
+import { HubProcess } from './hub.ts'
+import { Party } from './party.ts'
+
+// iPhones run WebKit, Android phones Chromium. Every test has both in one room.
+
+let hub: HubProcess
+let party: Party
+let browsers: Browser[] = []
+let host: Page
+let guest: Page
+
+test.beforeAll(async () => {
+  browsers = await Promise.all([webkit.launch(), chromium.launch()])
+})
+test.afterAll(async () => {
+  for (const b of browsers) await b.close()
+})
+test.beforeEach(async ({}, info) => {
+  hub = new HubProcess(18200 + info.parallelIndex)
+  await hub.start()
+  party = new Party(hub.url)
+  host = await party.phone(browsers[0]!, 'iPhone 13 Mini')
+  guest = await party.phone(browsers[1]!, 'Pixel 7')
+  await party.open(host, hub.adminLink)
+  await party.join(host, 'Иван')
+  await party.join(guest, 'Мария')
+  await expect(host.getByText('Мария')).toBeVisible()
+})
+test.afterEach(async () => {
+  await party.close()
+  await hub.end()
+})
+
+const start = async () => {
+  await host.getByRole('button', { name: /Най-високото/ }).click()
+  await host.getByRole('button', { name: 'Започвай' }).click()
+  for (const p of [host, guest]) await expect(p.getByRole('heading', { name: 'Избери число' })).toBeVisible()
+}
+const pick = (p: Page, n: number) => p.getByRole('button', { name: String(n), exact: true }).click()
+
+test('a whole game, from the link to the podium', async () => {
+  await start()
+  for (let round = 1; round <= 3; round++) {
+    await expect(host.getByText(`Рунд ${round} от 3`)).toBeVisible({ timeout: 15_000 })
+    await pick(host, 9)
+    await pick(guest, 4)
+    await expect(guest.getByRole('heading', { name: 'Точка за Иван' })).toBeVisible()
+  }
+  await expect(guest.getByRole('heading', { name: 'Тази вечер' })).toBeVisible({ timeout: 15_000 })
+  await expect(guest.getByRole('button', { name: 'Още веднъж' })).toHaveCount(0) // only for the host
+  await host.getByRole('button', { name: 'Друга игра' }).click()
+  await expect(guest.getByRole('img', { name: /Сканирай/ })).toBeVisible()
+})
+
+test('the server is killed in the middle, and everyone goes on', async () => {
+  await start()
+  await pick(guest, 7)
+  await hub.kill()
+  await expect(guest.getByText('Свързване…')).toBeVisible()
+  await expect(guest.getByRole('heading', { name: 'Избери число' })).toBeVisible() // the screen stays
+  await hub.start()
+  await expect(guest.getByText('Свързване…')).toHaveCount(0, { timeout: 10_000 })
+  await expect(host.getByText('Свързване…')).toHaveCount(0, { timeout: 10_000 })
+  await expect(guest.getByRole('button', { name: '7', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await pick(host, 9)
+  await expect(guest.getByRole('heading', { name: 'Точка за Иван' })).toBeVisible()
+})
+
+test('a tap without a network arrives when it is back', async () => {
+  await start()
+  await guest.context().setOffline(true)
+  await guest.evaluate(() => dispatchEvent(new Event('online'))) // the old socket is dropped
+  await expect(guest.getByText('Свързване…')).toBeVisible()
+  await pick(guest, 8)
+  await guest.context().setOffline(false)
+  await pick(host, 3)
+  await expect(host.getByRole('heading', { name: 'Точка за Мария' })).toBeVisible({ timeout: 15_000 })
+})
+
+test('a reload and a second tab keep one seat', async () => {
+  await guest.reload()
+  await expect(guest.getByText('Мария')).toBeVisible()
+  const second = await guest.context().newPage()
+  await second.goto(guest.url())
+  await expect(second.getByText('Мария')).toBeVisible()
+  await expect(guest.getByRole('heading', { name: 'Отворено е в друг раздел' })).toBeVisible()
+  await guest.getByRole('button', { name: 'Продължи тук' }).click()
+  await expect(second.getByRole('heading', { name: 'Отворено е в друг раздел' })).toBeVisible()
+  await expect(host.getByText('2 души')).toBeVisible()
+})
+
+test('a seat moves to a new phone with a code', async () => {
+  await start()
+  await pick(guest, 7)
+  await host.getByRole('button', { name: 'Меню' }).click()
+  await host.getByRole('dialog').getByRole('button', { name: 'Мария' }).click()
+  await host.getByRole('button', { name: 'Премести на друг телефон' }).click()
+  const code = (await host.getByText(/^[A-Z]{8}$/).textContent())!
+  const fresh = await party.phone(browsers[1]!, 'Pixel 7')
+  await fresh.goto(`${hub.url}/r/${party.code}#seat=${code}`)
+  await fresh.getByRole('button', { name: 'Върни ми мястото' }).click()
+  await expect(fresh.getByRole('button', { name: '7', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(guest.getByRole('heading', { name: 'Мястото ти вече е на друг телефон' })).toBeVisible()
+  expect(fresh.url()).not.toContain(code)
+})
+
+test('nothing scrolls sideways on a small phone', async () => {
+  for (const p of [host, guest]) {
+    await p.setViewportSize({ width: 320, height: 568 })
+    expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  }
+})

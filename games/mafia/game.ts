@@ -1,8 +1,9 @@
+import { NOBODY } from './nobody.ts'
 import { defineGame, refuse, z, type Ctx, type Info, type PlayerId, type Random } from '@urcade/sdk'
 
 export type Role = 'wolf' | 'seer' | 'doctor' | 'villager'
 export type Side = 'village' | 'wolves'
-export const NOBODY = 'nobody'
+export { NOBODY }
 
 export type State = {
   roles: Record<PlayerId, Role>

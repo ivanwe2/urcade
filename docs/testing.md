@@ -16,6 +16,10 @@ Every game goes through the same checks, so a new one can't quietly break what m
 
 Each check has a deliberately broken game that it must catch. A failure says what to do and prints the seed. `bun run check:games whobot --games 5000` looks harder, and `--json` is for agents.
 
+## Playing alone
+
+`bun run bots --room ABCDE -n 12` puts made-up players in a real room. That's how one person tests a game for 13. `--drop 0.1` makes them lose their connection now and then.
+
 Besides that:
 
 | Check | Where |

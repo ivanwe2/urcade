@@ -1,12 +1,41 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/onest';
+@import '@fontsource-variable/unbounded';
+@source '../../../packages/ui/src';
+@source '../../../games';
 
 @theme {
   --color-night: #14110f;
   --color-cream: #f5ead9;
   --color-ember: #ffb14a;
+  --font-sans: 'Onest Variable', system-ui, sans-serif;
+  --font-display: 'Unbounded Variable', system-ui, sans-serif;
 }
 
-body {
+html {
   background: var(--color-night);
   color: var(--color-cream);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* The light of a fire, from below. */
+body {
+  min-height: 100dvh;
+  background:
+    radial-gradient(120% 60% at 50% 108%, rgb(255 132 43 / 0.22), transparent 70%),
+    radial-gradient(80% 40% at 50% 104%, rgb(255 190 92 / 0.16), transparent 70%);
+  background-attachment: fixed;
+  overscroll-behavior-y: none;
+}
+
+button {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ember);
+  outline-offset: 2px;
 }

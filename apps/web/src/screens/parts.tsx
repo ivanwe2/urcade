@@ -1,0 +1,73 @@
+import type { PhoneView } from '@urcade/engine'
+import type { Person } from '@urcade/ui'
+import { Button } from '@urcade/ui'
+import { create } from 'qrcode'
+import { useMemo, useState, type ReactNode } from 'react'
+import { copy, setLang, useLang } from '../browser.ts'
+import { texts } from '../text.ts'
+
+export const useTexts = () => texts[useLang()]
+
+export function Page(p: { children: ReactNode; top?: ReactNode; center?: boolean }) {
+  return (
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
+      {p.top}
+      <main className={`flex flex-1 flex-col gap-5 ${p.center ? 'justify-center' : 'pt-4'}`}>{p.children}</main>
+    </div>
+  )
+}
+
+export function LangSwitch() {
+  const lang = useLang()
+  return (
+    <button type="button" onClick={() => setLang(lang === 'bg' ? 'en' : 'bg')} className="min-h-11 rounded-xl px-3 text-sm font-semibold text-cream/70" lang={lang === 'bg' ? 'en' : 'bg'}>
+      {lang === 'bg' ? 'English' : 'Български'}
+    </button>
+  )
+}
+
+/** Drawn as one path, so it needs no inline styles and stays sharp. */
+export function Qr(p: { text: string; label: string }) {
+  const { size, path } = useMemo(() => {
+    const { modules } = create(p.text, { errorCorrectionLevel: 'M' })
+    let d = ''
+    for (let y = 0; y < modules.size; y++) for (let x = 0; x < modules.size; x++) if (modules.get(y, x)) d += `M${x} ${y}h1v1h-1z`
+    return { size: modules.size, path: d }
+  }, [p.text])
+  return (
+    <svg viewBox={`-3 -3 ${size + 6} ${size + 6}`} role="img" aria-label={p.label} shapeRendering="crispEdges" className="mx-auto w-full max-w-64 rounded-3xl bg-cream">
+      <path d={path} fill="#14110f" />
+    </svg>
+  )
+}
+
+export function CopyLink(p: { url: string }) {
+  const t = useTexts()
+  const [done, setDone] = useState(false)
+  return (
+    <Button
+      small
+      kind="quiet"
+      onClick={async () => {
+        setDone(await copy(p.url))
+        setTimeout(() => setDone(false), 2000)
+      }}
+    >
+      {done ? t.copied : t.copyLink}
+    </Button>
+  )
+}
+
+/** Everyone in the room by seat, also those who are gone. */
+export function personOf(view: PhoneView): (id: string) => Person {
+  return (id) => {
+    const p = view.people.find((x) => x.id === id)
+    return p ? { id: p.id, name: p.name, avatar: p.avatar, here: p.here } : { id, name: '?', avatar: '', here: 'gone' }
+  }
+}
+
+/** The address other phones can use. This page's own one is no good when it's only this computer. */
+export function joinUrl(address: string | null, code: string): { url: string; onlyHere: boolean } {
+  const base = address ?? location.origin
+  return { url: `${base}/r/${code}`, onlyHere: /^https?:\/\/(localhost|127\.|\[::1\])/.test(base) }
+}

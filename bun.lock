@@ -7,8 +7,12 @@
       "dependencies": {
         "@urcade/engine": "workspace:*",
         "@urcade/sdk": "workspace:*",
+        "@urcade/ui": "workspace:*",
+        "motion": "^15.0.3",
+        "react": "^19.3.1",
       },
       "devDependencies": {
+        "@playwright/test": "1.66.1",
         "@tailwindcss/vite": "^4.3.5",
         "@types/bun": "1.5",
         "@types/react": "^19.3.4",
@@ -31,6 +35,11 @@
       "name": "@urcade/web",
       "version": "0.0.0",
       "dependencies": {
+        "@fontsource-variable/onest": "^6.0.1",
+        "@fontsource-variable/unbounded": "^6.0.1",
+        "@urcade/engine": "workspace:*",
+        "@urcade/sdk": "workspace:*",
+        "@urcade/ui": "workspace:*",
         "motion": "^15.0.3",
         "qrcode": "^1.5.4",
         "react": "^19.3.1",
@@ -46,6 +55,7 @@
       "dependencies": {
         "@urcade/engine": "workspace:*",
         "@urcade/sdk": "workspace:*",
+        "@urcade/ui": "workspace:*",
       },
     },
     "games/mafia": {
@@ -54,6 +64,7 @@
       "dependencies": {
         "@urcade/engine": "workspace:*",
         "@urcade/sdk": "workspace:*",
+        "@urcade/ui": "workspace:*",
       },
     },
     "games/whobot": {
@@ -62,6 +73,7 @@
       "dependencies": {
         "@urcade/engine": "workspace:*",
         "@urcade/sdk": "workspace:*",
+        "@urcade/ui": "workspace:*",
       },
     },
     "packages/cli": {
@@ -93,9 +105,17 @@
     "packages/ui": {
       "name": "@urcade/ui",
       "version": "0.0.0",
+      "dependencies": {
+        "motion": "^15.0.3",
+        "react": "^19.3.1",
+      },
     },
   },
   "packages": {
+    "@fontsource-variable/onest": ["@fontsource-variable/onest@6.0.1", "", {}, "sha512-ymKWxa6+mKh7KUeYizYFyLdnNVj0NiM/QdaYMpHNOS/ePFyw5lw8uFesgjWZ7LZiCzRWQQFX0wR0khcVhlzCUw=="],
+
+    "@fontsource-variable/unbounded": ["@fontsource-variable/unbounded@6.0.1", "", {}, "sha512-aaDZu2l9bA++xvcAwsgMe38dqDE7Zz6QT9dD4FinDJQQHIxJz6ZzHWJKb3YgB9MMWxa+H68blW2BkupmAdjvKw=="],
+
     "@jridgewell/gen-mapping": ["@jridgewell/gen-mapping@0.3.13", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.5.0", "@jridgewell/trace-mapping": "^0.3.24" } }, "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA=="],
 
     "@jridgewell/remapping": ["@jridgewell/remapping@2.3.5", "", { "dependencies": { "@jridgewell/gen-mapping": "^0.3.5", "@jridgewell/trace-mapping": "^0.3.24" } }, "sha512-LI9u/+laYG4Ds1TDKSJW2YPrIlcVYOwi2fUC6xB43lueCjgxV4lffOCZCtYFiH6TNOX+tQKXx97T4IKHbhyHEQ=="],
@@ -107,6 +127,8 @@
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
     "@oxc-project/types": ["@oxc-project/types@0.164.0", "", {}, "sha512-1JjEcP70HexWwqyVcprAljkmeuPuX455ayiUrqnbXEt3NeN/N0+qxCkln3Gywccyd625TfmrqY3nwoLyKO6r6g=="],
+
+    "@playwright/test": ["@playwright/test@1.66.1", "", { "dependencies": { "playwright": "1.66.1" }, "bin": { "playwright": "cli.js" } }, "sha512-JDVkFvGJAOGyod8pCw6ts/Xz/IWaL0zo9VFLMRwZhrHocq2jEohmLJo1urZBTISHj2OGodaJX9y+O5Jpi85TgA=="],
 
     "@rolldown/binding-android-arm-eabi": ["@rolldown/binding-android-arm-eabi@1.6.0", "", { "os": "android", "cpu": "arm" }, "sha512-YMjMgmqf/nk+tzo2uKPmggduG4Ep9PU55Q9neFpo1b22ptLEl0+Ojww4pPh9uFaI7En7ylfX/RUh9WU6RBGq6w=="],
 
@@ -335,6 +357,10 @@
     "picocolors": ["picocolors@1.1.1", "", {}, "sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA=="],
 
     "picomatch": ["picomatch@4.0.7", "", {}, "sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA=="],
+
+    "playwright": ["playwright@1.66.1", "", { "dependencies": { "playwright-core": "1.66.1" }, "bin": { "playwright": "cli.js" } }, "sha512-dc9JMi1mUPTn0lNKkxLZQBFbFV3pU2xJjjCKx6mNi20ipII36WjWGsf+Yh/J7HrL5dxl4QtR3G892K/FLabMPw=="],
+
+    "playwright-core": ["playwright-core@1.66.1", "", { "bin": { "playwright-core": "cli.js" } }, "sha512-lP5efAl+gYWinAxY57w9Nmrx84KG5xTxwNkMp+wygEFVXHLLjSIoVqRqW0DgJlLcTdr4qOKjyiyMb3tLHxJBAg=="],
 
     "pngjs": ["pngjs@5.0.0", "", {}, "sha512-40QW5YalBNfQo5yRYmiw7Yz6TKKVr3h6970B2YE+3fQpsWcrbj1PzJgxeJ19DRQjhMbKPIuMY8rFaXc8moolVw=="],
 

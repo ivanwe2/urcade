@@ -1,1 +1,13 @@
-{ "name": "@urcade/ui", "private": true, "type": "module", "version": "0.0.0", "exports": { ".": "./src/index.ts" } }
+{
+  "name": "@urcade/ui",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "motion": "^15.0.3",
+    "react": "^19.3.1"
+  }
+}

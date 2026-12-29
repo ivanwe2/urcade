@@ -6,9 +6,11 @@ const allowed: Record<string, RegExp> = {
   'packages/sdk/src/**/*.ts': /^(\.|zod$)/,
   'packages/engine/src/**/*.ts': /^(\.|@urcade\/sdk$|zod$)/,
   'games/*/*.ts': /^(\.\/(?!.*\.\.)|@urcade\/sdk$|zod$)/,
+  'games/*/*.tsx': /^(\.\/(?!.*\.\.)|@urcade\/(sdk|ui)$|react(\/jsx-(dev-)?runtime)?$|motion\/react$)/,
+  'packages/ui/src/*.ts*': /^(\.\/|@urcade\/sdk$|react(\/jsx-(dev-)?runtime)?$|motion\/react$)/,
 }
 
-const transpiler = new Bun.Transpiler({ loader: 'ts' })
+const transpiler = new Bun.Transpiler({ loader: 'tsx' })
 
 for (const [pattern, ok] of Object.entries(allowed)) {
   test(`${pattern} imports only what it may`, async () => {

@@ -8,6 +8,11 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@fontsource-variable/onest": "^6.0.1",
+    "@fontsource-variable/unbounded": "^6.0.1",
+    "@urcade/engine": "workspace:*",
+    "@urcade/sdk": "workspace:*",
+    "@urcade/ui": "workspace:*",
     "motion": "^15.0.3",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
