@@ -1,11 +1,14 @@
-import { defineGame, refuse, z, type Ctx, type Info, type PlayerId } from '@urcade/sdk'
+import { defineGame, inLanguage, refuse, z, type Ctx, type Info, type PlayerId } from '@urcade/sdk'
 import { anyAnswer, questions } from './backup.ts'
-import { answerPrompt, questionPrompt, screenPrompt, type Flavour, type Tone } from './prompts.ts'
-import { givesItselfAway, inLanguage, key, plain } from './words.ts'
+import { answerPrompt, questionPrompt, remarkPrompt, screenPrompt, toastPrompt, type Flavour, type Tone } from './prompts.ts'
+import { remarks, toasts, type Moment } from './remarks.ts'
+import { givesItselfAway, key, plain } from './words.ts'
 
 /** The most human answers on screen. The bot's comes on top. */
 const SHOWN = 6
 const ANSWERS_NEEDED = 3
+/** Long enough to read the board and what the host says about it. */
+const SCORES_S = 11
 const LENGTHS = { normal: { people: 8, bot: 4 }, short: { people: 4, bot: 2 } } as const
 
 /** `by` is null for the bot's questions, and when the author isn't in this game. */
@@ -38,11 +41,17 @@ export type State = {
   /** Too few answers: this round isn't played. */
   void: boolean
   asked: string[]
-  said: Record<PlayerId, { question: string; answer: string }[]>
+  /** `shown` when everyone has seen it. Only those may ever be quoted with a name. */
+  said: Record<PlayerId, { question: string; answer: string; shown: boolean }[]>
   shownTimes: Record<PlayerId, number>
   /** Backup questions already used in this room, by number. */
   used: number[]
   target: PlayerId | null
+  /** What the host says about this round, once it's written. Kept back until everything is revealed. */
+  remark: string | null
+  /** Its earlier lines, so it doesn't repeat itself. */
+  remarks: string[]
+  toast: string | null
   tally: { found: Record<PlayerId, number>; favourite: Record<PlayerId, number>; suspected: Record<PlayerId, number> }
 }
 
@@ -52,6 +61,8 @@ const lengthOf = (info: Info) => LENGTHS[info.options.length as keyof typeof LEN
 const bump = (counts: Record<PlayerId, number>, id: PlayerId) => {
   counts[id] = (counts[id] ?? 0) + 1
 }
+/** What this player wrote and everyone has seen. */
+const publicAnswers = (state: State, id: PlayerId) => (state.said[id] ?? []).filter((s) => s.shown).map(({ question, answer }) => ({ question, answer }))
 const nameOf = (info: Info, id: PlayerId) => info.players.find((p) => p.id === id)?.name ?? ''
 
 /** A question from the list that this room hasn't had. */
@@ -74,7 +85,7 @@ function askForQuestion(state: State, ctx: Ctx, seconds: number): void {
     system: questionPrompt(ctx.lang, ctx.options.tone as Tone, ctx.options.flavour as Flavour),
     input: {
       players: ctx.players.map((p) => p.name),
-      target: target && { name: nameOf(ctx, target), said: (state.said[target] ?? []).slice(-6) },
+      target: target && { name: nameOf(ctx, target), said: publicAnswers(state, target).slice(-6) },
       asked: state.asked.slice(-20),
       avoid: Object.values(state.topics),
     },
@@ -113,8 +124,93 @@ function finish(state: State, ctx: Ctx): void {
   for (const id of leaders(state.tally.favourite)) ctx.award(id, 'favourite')
   for (const id of leaders(state.tally.suspected)) ctx.award(id, 'robot')
   ctx.remember({ later: [...state.queue, ...state.later], used: state.used } satisfies Memory)
+  ctx.say(state.toast ?? ctx.random.pick(toasts[ctx.lang]))
   ctx.finish()
 }
+
+/** How often each answer on screen was taken for the bot's, and how often it was the favourite. */
+function countVotes(round: Round) {
+  const votes = Object.values(round.votes)
+  return round.shown.map((a) => ({
+    ...a,
+    suspected: votes.filter((v) => v.bot === a.id).length,
+    liked: votes.filter((v) => v.favourite === a.id).length,
+  }))
+}
+
+/** A written line that fits what happened. */
+function writtenRemark(round: Round, ctx: Ctx): string {
+  const counted = countVotes(round)
+  const bot = counted.find((a) => a.by === null)!
+  const people = counted.filter((a) => a.by !== null)
+  const top = (what: 'suspected' | 'liked') => [...people].sort((a, b) => b[what] - a[what])[0]
+  const robot = top('suspected')
+  const loved = top('liked')
+  const voters = Object.keys(round.votes).length
+  const [moment, who]: [Moment, PlayerId | null] =
+    voters === 0 ? ['plain', null]
+    : robot && robot.suspected >= 2 && robot.suspected > bot.suspected ? ['robot', robot.by]
+    : bot.suspected === 0 ? ['nobody', null]
+    : bot.suspected === voters ? ['everyone', null]
+    : bot.liked > 0 ? ['botloved', null]
+    : loved && loved.liked >= 2 ? ['loved', loved.by]
+    : ['plain', null]
+  return ctx.random.pick(remarks[ctx.lang][moment])(who ? nameOf(ctx, who) : '')
+}
+
+/** The host writes its line while the answers turn over, so nobody waits for it. */
+function askForRemark(state: State, ctx: Ctx, revealSeconds: number): void {
+  const round = state.now!
+  const tone = ctx.options.tone as Tone
+  const avoid = Object.values(state.topics)
+  const counted = countVotes(round)
+  state.remark = null
+  ctx.ask('remark', {
+    system: remarkPrompt(ctx.lang, tone),
+    input: {
+      question: round.question.text,
+      askedBy: round.question.fromBot ? 'you' : round.question.by && nameOf(ctx, round.question.by),
+      yours: counted.filter((a) => a.by === null).map(({ text, suspected, liked }) => ({ text, suspected, liked }))[0],
+      answers: counted.filter((a) => a.by !== null).map(({ by, text, suspected, liked }) => ({ name: nameOf(ctx, by!), text, suspected, liked })),
+      foundYou: Object.keys(round.votes).filter((id) => counted[round.votes[id]!.bot]!.by === null).map((id) => nameOf(ctx, id)),
+      before: state.remarks.slice(-5),
+      avoid,
+    },
+    // A little into the scores at the latest. By then a written line is better than none.
+    seconds: revealSeconds + 3,
+    tag: String(state.round),
+    fallback: { line: writtenRemark(round, ctx) },
+  })
+  if (state.round < state.rounds) return
+  ctx.ask('toast', {
+    system: toastPrompt(ctx.lang, tone),
+    input: {
+      players: ctx.players.map(({ id, name }) => {
+        const mine = counted.find((a) => a.by === id)
+        const right = round.votes[id] && counted[round.votes[id].bot]!.by === null
+        return {
+          name,
+          foundTheBot: (state.tally.found[id] ?? 0) + (right ? 1 : 0),
+          answersLiked: (state.tally.favourite[id] ?? 0) + (mine?.liked ?? 0),
+          mistakenForTheBot: (state.tally.suspected[id] ?? 0) + (mine?.suspected ?? 0),
+        }
+      }),
+      best: ctx.random.shuffle(ctx.players.flatMap(({ id, name }) => publicAnswers(state, id).map((s) => ({ name, ...s })))).slice(0, 10),
+      before: state.remarks.slice(-5),
+      avoid,
+    },
+    seconds: revealSeconds + SCORES_S - 1,
+    fallback: { line: ctx.random.pick(toasts[ctx.lang]) },
+  })
+}
+
+const tidy = (line: string) => line.replace(/\s+/g, ' ').trim()
+const goodLine = (line: string, most: number, lang: Info['lang']) => {
+  const { length } = tidy(line)
+  return length >= 8 && length <= most && inLanguage(line, lang)
+}
+
+const revealSeconds = (state: State) => 6 + 1.5 * state.now!.shown.length
 
 /** Picks who is shown: those who were shown least come first. */
 function chooseShown(state: State, round: Round, ctx: Ctx): void {
@@ -185,6 +281,9 @@ export default defineGame({
       shownTimes: {},
       used: memory?.used ?? [],
       target: null,
+      remark: null,
+      remarks: [],
+      toast: null,
       tally: { found: {}, favourite: {}, suspected: {} },
     }
   },
@@ -247,8 +346,9 @@ export default defineGame({
       cue: 'write',
       letIn: true,
       start(state, ctx) {
+        ctx.say(null)
         const round = state.now!
-        const examples = ctx.random.shuffle(Object.keys(state.said).sort().flatMap((id) => state.said[id]!)).slice(0, 8)
+        const examples = ctx.random.shuffle(Object.keys(state.said).sort().flatMap((id) => state.said[id]!)).slice(0, 8).map(({ question, answer }) => ({ question, answer }))
         ctx.ask('answer', {
           system: answerPrompt(ctx.lang),
           input: { question: round.question.text, players: ctx.players.map((p) => p.name), examples },
@@ -269,12 +369,12 @@ export default defineGame({
       done: (state, info) => state.now!.bot !== null && info.present.every((id) => info.moved.includes(id)),
       end(state, ctx) {
         const round = state.now!
+        const enough = Object.keys(round.answers).length >= ANSWERS_NEEDED
+        if (enough) chooseShown(state, round, ctx)
         for (const [id, answer] of Object.entries(round.answers)) {
-          ;(state.said[id] ??= []).push({ question: round.question.text, answer })
+          ;(state.said[id] ??= []).push({ question: round.question.text, answer, shown: round.shown.some((a) => a.by === id) })
         }
-        if (Object.keys(round.answers).length < ANSWERS_NEEDED) return 'toofew'
-        chooseShown(state, round, ctx)
-        return 'vote'
+        return enough ? 'vote' : 'toofew'
       },
       /** The host doesn't like the question: on to the next one. */
       skip: nextRound,
@@ -315,7 +415,8 @@ export default defineGame({
 
     reveal: {
       cue: 'reveal',
-      seconds: (state) => 6 + 1.5 * state.now!.shown.length,
+      seconds: (state) => revealSeconds(state),
+      start: (state, ctx) => askForRemark(state, ctx, revealSeconds(state)),
       end(state, ctx) {
         const { shown, votes } = state.now!
         for (const [voter, vote] of Object.entries(votes)) {
@@ -337,7 +438,13 @@ export default defineGame({
       },
     },
 
-    scores: { seconds: 8, scoreboard: true, end: nextRound },
+    scores: {
+      seconds: SCORES_S,
+      scoreboard: true,
+      // Not sooner: it would give away what is still turning over on the screens.
+      start: (state, ctx) => ctx.say(state.remark),
+      end: nextRound,
+    },
   },
 
   asks: {
@@ -349,6 +456,25 @@ export default defineGame({
         state.queue = kept
         state.screened = true
         if (kept.length === 0) askForQuestion(state, ctx, 18)
+      },
+    },
+
+    remark: {
+      shape: z.object({ line: z.string() }),
+      check: (_state, { line }, { lang }) => goodLine(line, 260, lang),
+      run(state, { data, tag }, ctx) {
+        if (tag !== String(state.round)) return // about a round that's gone
+        state.remark = tidy(data.line)
+        state.remarks.push(state.remark)
+        if (ctx.phase === 'scores') ctx.say(state.remark)
+      },
+    },
+
+    toast: {
+      shape: z.object({ line: z.string() }),
+      check: (_state, { line }, { lang }) => goodLine(line, 380, lang),
+      run(state, { data }) {
+        state.toast = tidy(data.line)
       },
     },
 
@@ -409,6 +535,8 @@ export default defineGame({
     twin.later = []
     twin.next = twin.next ? null : { text: 'A twin has another question', prepared: [] }
     twin.target = null
+    if (phase !== 'scores') twin.remark = twin.remark ? null : 'A twin says something else'
+    twin.toast = null
     for (const id of others(Object.keys(twin.drafts))) twin.drafts[id]!.text += '?'
     for (const id of others(Object.keys(twin.topics))) twin.topics[id] += '!'
     const { now } = twin

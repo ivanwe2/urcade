@@ -20,6 +20,12 @@ It's reached through any OpenAI-compatible server: local (llama.cpp, Ollama, LM 
 
 By playing real rounds at the rehearsal. The bar: a tester finds the bot in no more than 10 of 20 rounds.
 
-## Mafia's narrator, from 0.2
+**Speed matters as much as wit.** A comment has about 15 seconds. Tried in Bulgarian on 29 December 2026, with 7 requests at once: DeepSeek V4.1 Flash took 2 to 12 seconds, a local model that thinks first 25 to 90. Turn thinking off for a local model (`MODEL_EXTRA`), or it will mostly be too late and the written lines take over.
 
-It gets only what's public, such as "player 4 died, night 2". Role names go in only after the game ends. Written lines replace it when it's off.
+## The host's voice
+
+`ctx.say` puts a line on every phone. In both games the model writes it.
+
+- **Who's the Bot:** it comments on every round and gives a toast at the end.
+- **Mafia:** the narrator gets only what the whole village knows, and never the names of the living. Everything goes in only after the game ends. `game.test.ts` collects every request and checks that.
+- **Nobody waits for it.** It writes while something else is on the screen, and a written line or none takes its place.

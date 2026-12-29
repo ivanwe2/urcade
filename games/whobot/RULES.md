@@ -20,7 +20,7 @@
 | `write` | 60 s | Everyone answers in up to 80 characters |
 | `vote` | 45 s | Up to 6 human answers and exactly 1 from the bot, shuffled. Pick the bot and your favourite. Meanwhile the model prepares the next round |
 | `reveal` | 15 s | Answers turn over one by one, the bot last, with who fell for what and who wrote the question |
-| `scores` | 8 s | The scoreboard |
+| `scores` | 11 s | The scoreboard, and the bot's comment on the round |
 | `toofew` | 5 s | Instead of a vote, when fewer than 3 people answered |
 
 A phase ends early when everyone's done. If the bot is still writing, the round waits for it, and nobody can tell.
@@ -39,8 +39,14 @@ A phase ends early when everyone's done. If the bot is still writing, the round 
 
 - **Tone: full roast.** It teases people by name and uses their earlier answers against them, never the same person twice in a row. It goes after what people say and do in the game, not looks, health or family. Cheeky and adult, never vulgar. A gentler tone is a room option.
 - **No-go topics** are anonymous and only the model sees them. It avoids them and quietly swaps out a person's question that hits one.
+- **It's the host too.** After each round it comments on what just happened, and after the last one it gives a toast. It writes while the answers turn over, so nobody waits, and it speaks only with the scores, so it spoils nothing. When it's late or off, a written line that fits the round is used.
+- **It quotes only what everyone has seen.** In a big group not every answer is shown, and those stay between their authors and the server.
 - **Flavours:** mixed, about us, would you rather, confess, imagine. No factual questions: the model gives itself away at once.
 - **People's questions** are up to 120 characters. The author stays hidden until the reveal and answers like everyone else.
+
+## Latecomers
+
+They get in when the next question starts.
 
 ## Rules that keep it fair
 
