@@ -49,6 +49,8 @@ export class Address {
   private proxies = new Set<string>()
   private timer: ReturnType<typeof setTimeout> | undefined
   private stopped = false
+  /** Counts the looks. Asking the internet takes seconds, and by then the answer can be about the past. */
+  private latest = 0
   private readonly o: AddressOptions
   private readonly fixed: string | null
 
@@ -92,6 +94,7 @@ export class Address {
   }
 
   async look(): Promise<void> {
+    const mine = ++this.latest
     const [quick, file, hosts, gateway] = await Promise.all([
       this.quickTunnel(),
       this.fromFile(),
@@ -99,13 +102,14 @@ export class Address {
       list(this.o.proxies).includes('gateway') ? gatewayAddress() : null,
     ])
     this.proxies = new Set([...hosts.flat(), ...list(this.o.proxies).filter((p) => p !== 'gateway'), ...(gateway ? [gateway] : [])])
+    if (mine !== this.latest) return
     const chosen = this.byHand ?? this.fixed
     // The one that stays is better than the one that changes.
     const url = chosen ?? file ?? quick
-    if (url === null || url === chosen || url === this.proven || (await this.works(url))) {
-      this.value = url
-      this.wait = null
-    }
+    const good = url === null || url === chosen || url === this.proven || (await this.works(url))
+    if (!good || mine !== this.latest) return
+    this.value = url
+    this.wait = null
   }
 
   /** Whether phones can use it. Until then there's no address, only one we're waiting for. */

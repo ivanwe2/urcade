@@ -181,6 +181,21 @@ describe('an address is shown once the internet can find it', () => {
     expect(a.waiting()?.url).toBe(url)
   })
 
+  test('an answer that comes late changes nothing any more', async () => {
+    for (const late of ['yes', 'no'] as const) {
+      const { promise, resolve } = Promise.withResolvers<Known>()
+      const { a } = world({ known: () => promise, answers: async () => 'yes' })
+      const slow = a.look()
+      await Bun.sleep(20)
+      a.use('http://192.168.1.5:8080')
+      await a.look()
+      resolve(late)
+      await slow
+      expect(a.get()).toBe('http://192.168.1.5:8080')
+      expect(a.waiting()).toBeNull()
+    }
+  })
+
   test('says when something changed, also that we started to wait', async () => {
     const { a, net } = world()
     const seen: unknown[] = []
