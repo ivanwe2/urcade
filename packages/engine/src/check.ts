@@ -16,6 +16,7 @@ const hints = {
   'twin-is-the-same': '`twin` never changed anything, so the leak check proves nothing. Shuffle the secrets in it, or set `twin: null` when the game deals none.',
   'model-off': 'The game breaks when the model fails and the fallback is used. `live` is false then.',
   bot: 'The made-up players have to play the game, or the other checks prove nothing. Let `bot` return every move with a valid input.',
+  guide: 'AI agents see only JSON. Say in English what the game is about, what is in the view, and what each move does.',
   options: 'Set `default` to one of the keys in `values`.',
   'bad-input': 'A move broke on input that its schema lets through. Make the schema stricter.',
 } as const
@@ -62,6 +63,12 @@ export function checkGame(game: Game, o: CheckOptions = {}): Problem | null {
   for (const [id, option] of Object.entries(game.options ?? {})) {
     if (Object.hasOwn(option.values, option.default)) continue
     return { check: 'options', message: `option "${id}" has no value "${option.default}", which is its default`, hint: hints.options, where: { seed: first, players: min, model: 'on', phase: null } }
+  }
+
+  const names = Object.values(game.phases as Record<string, { moves?: object }>).flatMap((p) => Object.keys(p.moves ?? {}))
+  const silent = game.guide.play.trim() ? names.find((n) => !game.guide.moves[n]?.trim()) : ''
+  if (silent !== undefined) {
+    return { check: 'guide', message: silent ? `the guide says nothing about the move "${silent}"` : 'the guide is empty', hint: hints.guide, where: { seed: first, players: min, model: 'on', phase: null } }
   }
 
   const games = o.games ?? Number(globalThis.process?.env.CHECK_GAMES ?? 200)
@@ -323,7 +330,14 @@ class Sim {
 
   /** Someone's phone locks, for a moment or for good, or the hub starts again. */
   private trouble(): void {
-    const { random, room } = this
+    const { random, room, game } = this
+    // Someone comes late. A game that lets people in has to cope with that at any time.
+    const letsIn = Object.values(game.phases as Record<string, { letIn?: boolean }>).some((p) => p.letIn)
+    if (letsIn && room.seats.length < game.players[1] && random.next() < 0.5) {
+      const n = room.seats.length + 1
+      this.send({ type: 'join', device: `d${n}`, name: `Late ${n}`, avatar: 'fox' })
+      return
+    }
     if (random.next() < 0.2) {
       const aliveAt = this.now
       this.now += 5000

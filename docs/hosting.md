@@ -34,9 +34,32 @@ A local model keeps names and answers at home. A cloud model gets to see them.
 
 | | Good for | Know this |
 | --- | --- | --- |
-| **Quick tunnel** (`--profile share`) | Most evenings. No account | The address changes when the tunnel restarts. Then everyone has to scan again, and the host gives the seats back with a code |
-| **Your own fixed address** | Regular evenings | Point any HTTPS proxy or tunnel at port 8080 and set `URCADE_URL`. Set `TRUST_PROXY` to the proxy's address as the hub sees it |
+| **Quick tunnel** (`--profile share`) | A first try. No account | Cloudflare promises nothing. The address changes when the tunnel restarts. Then everyone has to scan again, and the host gives the seats back with a code |
+| **Tailscale Funnel** (`--profile funnel`) | Regular evenings | The address stays, so phones keep their seats and their names. Needs a free account |
+| **A proxy of your own** | You have a domain already | Point it at port 8080 and set `URCADE_URL`. Set `TRUST_PROXY` to its address as the hub sees it |
 | **Home Wi-Fi** | When the internet is down | Open `http://<this computer's address>:8080` and set `URCADE_URL` to it. Phones may dim their screens |
+
+### Tailscale Funnel
+
+Once, in [Tailscale's admin console](https://login.tailscale.com/admin/dns): turn on **MagicDNS** and **HTTPS Certificates**. Funnel has to be allowed in the access rules; the console offers to add it the first time.
+
+```bash
+docker compose --profile funnel up --build --detach
+docker compose logs funnel     # shows a link the first time. Open it and approve the machine
+docker compose logs hub        # "Phones anywhere can use https://urcade.<your tailnet>.ts.net"
+```
+
+The first visit takes up to a minute, while the certificate is made. The address may need a few minutes more until every phone's network knows it, so do this the day before.
+
+Urcade gets a machine of its own in your tailnet. Give it a tag, and a rule that lets it reach nothing: it only has to be reached. The game itself never talks to Tailscale.
+
+**Tailscale on this computer already?** Then it's one command, and the address is this computer's name:
+
+```bash
+sudo tailscale funnel --bg 8080
+```
+
+Put `URCADE_URL=https://<this computer>.<your tailnet>.ts.net` and `TRUST_PROXY=gateway` into `.env`, and start with `docker compose up --detach`. `sudo tailscale funnel --https=443 off` takes the address away again.
 
 The hub can restart as often as it likes. Everyone goes on where they were.
 
@@ -63,4 +86,15 @@ The hub can restart as often as it likes. Everyone goes on where they were.
 ```bash
 docker compose --profile share down        # the address is gone
 docker compose --profile share down -v     # and everything the server remembers
+```
+
+With Tailscale, say `--profile funnel` instead.
+
+## An AI at the table
+
+Menu, **Seat an AI**. You get an address for any agent that speaks [MCP](https://modelcontextprotocol.io). With Claude Code:
+
+```bash
+claude mcp add --transport http urcade <the address>
+claude "Join the Urcade room as Claude and play until the evening is over."
 ```

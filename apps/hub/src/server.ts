@@ -4,10 +4,13 @@ import { resolve, sep } from 'node:path'
 import { clientMessage, type AskOut, type Games, type ServerMessage } from '@urcade/engine'
 import { z, type Lang } from '@urcade/sdk'
 import type { ServerWebSocket } from 'bun'
+import type { Proxy } from './address.ts'
 import { Admins } from './admin.ts'
+import { Agents } from './agents.ts'
 import { Bucket, Limit } from './limits.ts'
+import { answerMcp } from './mcp.ts'
 import { Rooms, type Phone } from './rooms.ts'
-import { hashKey, newKey, readCookie, writeCookie } from './secrets.ts'
+import { hashKey, isKey, newKey, readCookie, writeCookie } from './secrets.ts'
 import type { Store } from './store.ts'
 
 export type ModelStatus = { ok: boolean; why?: string; ms: number; at: number }
@@ -25,8 +28,8 @@ export type HubOptions = {
   model?: { name: string; ask: (ask: Pick<AskOut, 'system' | 'input' | 'schema' | 'ms'>) => Promise<{ ok: true; data: unknown; ms: number } | { ok: false; why: string; ms: number }> }
   /** The public address, when it's known. */
   address?: () => string | null
-  /** Whether this connection comes from our own tunnel, so its headers can be believed. */
-  trusted?: (ip: string) => boolean
+  /** Which of our own tunnels this connection comes from, so the right header can be believed. */
+  proxy?: (ip: string) => Proxy
   now?: () => number
   /** How long a connection may stay outside of a room. */
   enterMs?: number
@@ -45,6 +48,8 @@ export type Hub = {
 type Conn = { device: string; ip: string; phone: Phone | null; bucket: Bucket; idle?: ReturnType<typeof setTimeout> }
 
 const MINUTE = 60_000
+/** A move can be a drawing. Everything else is short. */
+const MAX_MOVE = 32 * 1024
 const MAX_MESSAGE = 4096
 const MAX_BODY = 4096
 /** A party of twenty shares one address, so these are generous per address and firm in total. */
@@ -121,6 +126,11 @@ export function startHub(options: HubOptions): Hub {
   const admins = new Admins(store)
   const wrongHere = new Limit(WRONG_CODES.perAddress, WRONG_CODES.window)
   const wrongAll = new Limit(WRONG_CODES.all, WRONG_CODES.window)
+  /**
+   * Keys of AI agents that aren't good. Counted apart from the codes people type: an agent whose room
+   * is gone goes on asking, and must not keep out the people it shares an address with.
+   */
+  const wrongKeys = new Limit(WRONG_CODES.perAddress, WRONG_CODES.window)
   const newDevices = new Limit(200, 10 * MINUTE)
   const connections = new Map<string, number>()
   let open = 0
@@ -164,14 +174,45 @@ export function startHub(options: HubOptions): Hub {
   }
   const build = version()
 
+  const agents = new Agents({ rooms, games, now, version: build })
+  const agentBuckets = new Map<string, Bucket>()
+
+  /** An AI agent's seat. The secret is in the address, because every agent can be given an address. */
+  async function mcp(req: Request, key: string, ip: string): Promise<Response> {
+    // Agents aren't browsers. A page that calls this isn't one of ours.
+    if (req.headers.has('origin') && !ownOrigin(req)) return json({ code: 'wrong-origin' }, 403)
+    if (req.method !== 'POST') return json({ code: 'no' }, 405)
+    const time = now()
+    const device = isKey(key) ? hashKey(key) : null
+    const server = device && agents.serverFor(device)
+    if (!device || !server) {
+      // Only wrong keys count. An agent that plays isn't kept out by somebody who's guessing.
+      if (wrongKeys.full(ip, time)) return json({ code: 'slow-down' }, 429)
+      wrongKeys.add(ip, time)
+      return json({ code: 'no-seat' }, 404)
+    }
+    const bucket = agentBuckets.get(device) ?? new Bucket(5, 20, time)
+    if (agentBuckets.size > 1000) agentBuckets.clear()
+    agentBuckets.set(device, bucket)
+    if (!bucket.take(time)) return json({ code: 'slow-down' }, 429)
+    const answer = await answerMcp(server, req.headers, await body(req, MAX_MOVE))
+    return answer.body === null ? reply(null, answer.status) : json(answer.body, answer.status)
+  }
+
   const heartbeat = setInterval(() => {
     if (rooms.anyPlaying) store.touch(now())
   }, 1000)
 
   function clientIp(req: Request, direct: string): string {
-    if (!options.trusted?.(direct)) return direct
-    // The last address in the list is the one our own proxy added. The others can be made up.
-    return req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() ?? direct
+    switch (options.proxy?.(direct)) {
+      case 'cloudflare':
+        return req.headers.get('cf-connecting-ip') ?? direct
+      case 'proxy':
+        // The last address in the list is the one our own proxy added. The others can be made up.
+        return req.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() || direct
+      default:
+        return direct
+    }
   }
 
   async function page(): Promise<Response> {
@@ -195,8 +236,8 @@ export function startHub(options: HubOptions): Hub {
     }
   }
 
-  async function body(req: Request): Promise<unknown> {
-    if (Number(req.headers.get('content-length') ?? MAX_BODY + 1) > MAX_BODY) return null
+  async function body(req: Request, max = MAX_BODY): Promise<unknown> {
+    if (Number(req.headers.get('content-length') ?? max + 1) > max) return null
     try {
       return await req.json()
     } catch {
@@ -271,6 +312,7 @@ export function startHub(options: HubOptions): Hub {
     if (!phone) return
     const time = now()
     if (!bucket.take(time)) return ws.close(4008, 'slow-down')
+    if (text.length > MAX_MESSAGE && !text.startsWith('{"t":"move"')) return ws.close(4009, 'too-big')
     let raw: unknown
     try {
       raw = JSON.parse(text)
@@ -307,6 +349,8 @@ export function startHub(options: HubOptions): Hub {
         return rooms.host(phone, m.command)
       case 'handover':
         return rooms.handover(phone, m.seat)
+      case 'invite':
+        return rooms.invite(phone)
     }
   }
 
@@ -332,6 +376,10 @@ export function startHub(options: HubOptions): Hub {
         return srv.upgrade(req, { data }) ? undefined : reply('not a websocket', 400)
       }
       if (pathname.startsWith('/api/')) return api(req, pathname, ip)
+      if (pathname.startsWith('/mcp/')) {
+        srv.timeout(req, 60) // `wait` takes its time
+        return mcp(req, pathname.slice(5), ip)
+      }
       if (req.method !== 'GET' && req.method !== 'HEAD') return reply(null, 405, { allow: 'GET, HEAD' })
       if (pathname === '/healthz') return reply('ok', 200, { 'cache-control': 'no-store' })
 
@@ -351,7 +399,7 @@ export function startHub(options: HubOptions): Hub {
     },
 
     websocket: {
-      maxPayloadLength: MAX_MESSAGE,
+      maxPayloadLength: MAX_MOVE,
       // Phones ping every 5 seconds. A locked one goes silent, and the others should see that soon.
       idleTimeout: 20,
       // A phone that doesn't read its messages holds nobody up: it's disconnected and comes back.
@@ -400,6 +448,7 @@ export function startHub(options: HubOptions): Hub {
     addressChanged: () => rooms.showAll(),
     async stop() {
       clearInterval(heartbeat)
+      agents.stop()
       rooms.stop()
       await server.stop(true)
     },

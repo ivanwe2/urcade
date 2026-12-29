@@ -1,5 +1,6 @@
-# docker compose up                    play on this computer and the home network
-# docker compose --profile share up    also get a public address for phones anywhere
+# docker compose up                      play on this computer and the home network
+# docker compose --profile share up      also get a public address, a new one every time
+# docker compose --profile funnel up     also get a public address that stays, with Tailscale
 services:
   hub:
     build: .
@@ -9,9 +10,13 @@ services:
     env_file: [{ path: .env, required: false }]
     environment:
       TUNNEL_METRICS: http://tunnel:2000
+      PROXY_HOSTS: funnel
+      ADDRESS_FILE: /address/url
       PUBLIC_PORT: ${PORT:-8080}
       PORT: 8080
-    volumes: ["data:/data"]
+      # Tailscale's key is not for the hub.
+      TS_AUTHKEY: ""
+    volumes: ["data:/data", "address:/address:ro"]
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
@@ -25,5 +30,27 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
 
+  funnel:
+    image: tailscale/tailscale:stable
+    profiles: [funnel]
+    restart: unless-stopped
+    init: true
+    entrypoint: [/funnel.sh]
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:-}
+      TS_HOSTNAME: ${TS_HOSTNAME:-urcade}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/funnel.json
+      TS_USERSPACE: "true"
+    volumes:
+      - tailscale:/var/lib/tailscale
+      - address:/address
+      - ./docker/funnel.sh:/funnel.sh:ro
+      - ./docker:/config:ro
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
 volumes:
   data:
+  address:
+  tailscale:

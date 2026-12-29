@@ -12,6 +12,8 @@ type AnyPhase = Phase<unknown, Record<string, unknown>>
 
 /** More changes of phase than this without any time passing is a loop. */
 const MAX_JUMPS = 100
+/** Longer than any line somebody would read out loud. */
+const MAX_SAY = 700
 
 export function gameTime(room: Room, now: number): number {
   return room.clock.passed + (room.clock.since === null ? 0 : Math.max(0, now - room.clock.since))
@@ -76,6 +78,10 @@ export class Play {
     return {
       ...infoOf(room, running),
       random: createRandom(running.seed),
+      elapsed: this.time - running.startedAt,
+      say: (text) => {
+        running.say = text === null ? null : String(text).slice(0, MAX_SAY)
+      },
       score: (player, points, reason) => {
         known(player)
         if (!Number.isInteger(points)) throw new GameError(`${points} is not a whole number of points`)
@@ -134,6 +140,7 @@ export class Play {
       state: null,
       phase: game.start,
       phaseNo: 0,
+      startedAt: 0,
       endsAt: 0,
       earliest: 0,
       moved: [],
@@ -143,6 +150,7 @@ export class Play {
       places: {},
       board: null,
       awards: [],
+      say: null,
     }
     room.running.state = game.setup(this.ctx())
     this.enter(game.start)
@@ -159,6 +167,8 @@ export class Play {
     running.phase = name
     running.phaseNo++
     running.moved = []
+    running.startedAt = this.time
+    if (phase.letIn) this.letIn()
     phase.start?.(running.state, this.ctx())
     const seconds = typeof phase.seconds === 'function' ? phase.seconds(running.state, infoOf(this.room, running)) : phase.seconds
     if (!(seconds > 0)) throw new GameError(`phase "${name}" lasts ${seconds} seconds`)
@@ -167,6 +177,18 @@ export class Play {
     if (phase.scoreboard) {
       running.board = makeBoard(running)
       running.places = placesOf(running.scores)
+    }
+  }
+
+  /** Seats for those who came late, as long as there's room in the game. */
+  private letIn(): void {
+    const { running, room, game } = this
+    for (const seat of room.seats) {
+      if (!seat.watching || seat.gone || seat.device === null || running.players.length >= game.players[1]) continue
+      seat.watching = false
+      running.players.push(seat.id)
+      running.scores[seat.id] = 0
+      game.joined?.(running.state, seat.id, this.ctx())
     }
   }
 
@@ -284,6 +306,7 @@ export class Play {
       board: makeBoard(running),
       winners: winners ? [...winners] : null,
       awards: running.awards,
+      say: running.say,
       evening: points,
       views,
     }

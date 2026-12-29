@@ -54,7 +54,7 @@ function good() {
       const roles = random.shuffle(others.map((id) => state.roles[id]!))
       return { ...state, roles: { ...state.roles, ...Object.fromEntries(others.map((id, i) => [id, roles[i]!])) } }
     },
-    bot: (_view, { phase, random }) => (phase === 'pick' ? { move: 'pick', input: { n: random.int(1, 5) } } : null),
+    guide: { play: 'Pick a number.', moves: { pick: 'n' } }, bot: (_view, { phase, random }) => (phase === 'pick' ? { move: 'pick', input: { n: random.int(1, 5) } } : null),
   })
 }
 
@@ -87,6 +87,7 @@ describe('catches', () => {
     g.setup = (ctx) => { if (ctx.players.length === 7) throw new Error('seven'); return setup(ctx) }
   }, /seven/)
   caught('crash', (g) => { g.left = () => { throw new Error('left') } }, /left/)
+  caught('crash', (g) => { g.phases.pick.letIn = true; g.joined = () => { throw new Error('no chair') } }, /no chair/)
   caught('never-ends', (g) => { g.phases.show.end = () => 'pick' })
   caught('plain-json', (g) => { g.phases.show.start = (state) => { state.extra = new Map() } }, /state\.extra/)
   caught('plain-json', (g) => { const { view } = g; g.view = (s, v) => ({ ...view(s, v), oops: undefined }) }, /view\.oops/)
@@ -96,6 +97,7 @@ describe('catches', () => {
   caught('dealt-secret', (g) => { const { view } = g; g.view = (s, v) => ({ ...view(s, v), roles: s.roles }) }, /view\.roles/)
   caught('twin-is-the-same', (g) => { g.twin = (s) => s })
   caught('model-off', (g) => { g.asks!.word.run = (_s, { live }) => { if (!live) throw new Error('needs the model') } }, /needs the model/)
+  caught('guide', (g) => { g.guide = { play: 'x', moves: {} } }, /"pick"/)
   caught('options', (g) => { g.options = { speed: { name: { en: 'Speed', bg: 'Скорост' }, values: { a: { en: 'A', bg: 'А' } }, default: 'b' } } }, /speed/)
   caught('bot', (g) => { g.bot = () => ({ move: 'pick', input: { n: 99 } }) }, /bad-input/)
   caught('bot', (g) => { g.bot = () => null }, /ever did "pick"/)

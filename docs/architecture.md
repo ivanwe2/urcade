@@ -43,9 +43,9 @@ Admin belongs to a **device**, host to a **seat**. In a game both are ordinary p
 | **Admin** | Whoever runs the server, on any device they pair | Open and close rooms, turn games on or off, model settings and test, see connection quality |
 | **Host** | The admin's seat, or whoever has been in the room longest. Passes on after 60 seconds away, and back when they return | Pick the game and options, start, pause, skip, end, lock the room, remove someone, hand a seat to another phone |
 | **Player** | Anyone with a seat | Play |
-| **Watcher** | Late arrivals, the shared screen | See the public view; gets a seat in the next game |
+| **Watcher** | Late arrivals | See the public view. Gets a seat at the next round when the game lets people in, else in the next game |
 | **AI host** | The model | Write questions and stories. No say over rules, points or roles |
-| **AI player** | Bots in tests; your own agent from 0.4 | Hold a seat and see only what that seat sees |
+| **AI player** | Bots in tests; any agent the host invites, over [MCP](decisions/0009-an-ai-at-the-table.md) | Hold a seat and see only what that seat sees. Never the host |
 
 The admin page never shows roles, answers or votes, because the admin plays too.
 
@@ -78,7 +78,11 @@ export default defineGame({
 - **`ctx` is the only way out:** seeded `random`, `score`, `award`, `ask`, `remember`, `finish`.
 - **`ctx.remember`** keeps something for the next time this game is played in the same room, such as questions already used. It's gone when the room closes.
 - **`ctx.ask` needs a `fallback`,** so every game finishes with the model off. The reply comes back checked against its shape, or as the fallback.
-- **A move's schema is used four times:** validation, TypeScript types, bad input in tests, and tool descriptions for AI players later.
+- **`ctx.say`** is the AI host's line, on every phone at once.
+- **`letIn`** on a phase gives seats to people who came late.
+- **`ctx.elapsed`** says how long the phase has been running, for quizzes.
+- **`guide`** explains the game to AI agents, in English.
+- **A move's schema is used four times:** validation, TypeScript types, bad input in tests, and tool descriptions for AI players.
 
 This fits party games. Fast action games, with many moves a second, would need a second mode.
 

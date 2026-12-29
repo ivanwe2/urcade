@@ -30,7 +30,7 @@ describe('people', () => {
   test('joining again from the same phone keeps the seat', () => {
     const t = table().join('ivan')
     t.send({ type: 'join', device: 'ivan', name: 'Vanko', avatar: 'owl' })
-    expect(t.view('ivan').people).toEqual([{ id: 'p1', name: 'Vanko', avatar: 'owl', here: 'yes', watching: false }])
+    expect(t.view('ivan').people).toEqual([{ id: 'p1', name: 'Vanko', avatar: 'owl', here: 'yes', watching: false, agent: false }])
   })
 
   test('devices are never shown', () => {
@@ -327,6 +327,112 @@ describe('the model', () => {
   })
 })
 
+describe('people who come late', () => {
+  type Late = { round: number; joined: string[]; at: number[] }
+  const rounds = defineGame({
+    id: 'rounds', name: { en: 'Rounds', bg: 'Рундове' }, players: [2, 3],
+    setup: (): Late => ({ round: 0, joined: [], at: [] }),
+    start: 'play',
+    phases: {
+      play: {
+        seconds: 20,
+        letIn: true,
+        cue: 'write',
+        moves: { go: { input: z.object({}), run: (state, _m, ctx) => void state.at.push(ctx.elapsed) } },
+        start: (state) => void state.round++,
+        end: (_state, ctx) => { ctx.say(`Round over`); return 'rest' },
+      },
+      rest: { seconds: 5, end: (state, ctx) => { if (state.round === 3) return ctx.finish(); ctx.say(null); return 'play' } },
+    },
+    joined: (state, player) => void state.joined.push(player),
+    view: (state) => state, twin: null, guide: { play: '', moves: {} }, bot: () => ({ move: 'go', input: {} }),
+  })
+  const late = () => new Table({ rounds }).join('a', 'b').start('rounds')
+
+  test('get in when the next round starts, not before', () => {
+    const t = late().join('c')
+    expect(t.view('c').play).toMatchObject({ playing: false, soon: true, may: false })
+    expect(t.move('c', 'go', {}).refused).toBe('watching')
+    t.wait(20)
+    expect(t.view('c').play!.playing).toBe(false)
+    t.wait(5)
+    expect(t.view('c').play).toMatchObject({ phase: 'play', playing: true, may: true, soon: false })
+    expect((t.room.running!.state as Late).joined).toEqual(['p3'])
+    expect(t.view('a').people[2]!.watching).toBe(false)
+    expect(t.move('c', 'go', {}).refused).toBeUndefined()
+  })
+
+  test('not more than the game can take, and not someone who has left again', () => {
+    const t = late().join('c', 'd', 'e')
+    t.send({ type: 'disconnect', device: 'c' })
+    t.host({ do: 'pause' })
+    t.wait(61)
+    t.host({ do: 'resume' })
+    t.wait(25)
+    expect(t.room.running!.players).toEqual(['p1', 'p2', 'p4'])
+    expect(t.view('e').play).toMatchObject({ playing: false, soon: false })
+  })
+
+  test('the board has them, with nothing yet, and the evening too', () => {
+    const t = late().join('c').wait(75)
+    expect(t.view('c').results!.board.map((r) => [r.id, r.points])).toEqual([['p1', 0], ['p2', 0], ['p3', 0]])
+    expect(t.view('c').evening).toHaveLength(3)
+  })
+
+  test('the host line, the cue and how fast somebody was', () => {
+    const t = late()
+    expect(t.view('a').play).toMatchObject({ say: null, cue: 'write' })
+    t.now += 1500
+    t.move('a', 'go', {})
+    t.host({ do: 'pause' })
+    t.wait(100)
+    t.host({ do: 'resume' })
+    t.now += 1000
+    t.move('b', 'go', {})
+    expect((t.room.running!.state as Late).at).toEqual([1500, 2500]) // a pause isn't slowness
+    expect(t.view(null).play).toMatchObject({ phase: 'rest', say: 'Round over', cue: null })
+    t.wait(5)
+    expect(t.view(null).play!.say).toBeNull()
+  })
+})
+
+describe('AI players', () => {
+  const withAgent = () => {
+    const t = table().join('a')
+    t.send({ type: 'invite', device: 'bot' })
+    t.send({ type: 'join', device: 'bot', name: 'Claude', avatar: 'owl', mayHost: true })
+    return t
+  }
+
+  test('everyone can see what they are', () => {
+    expect(withAgent().view('a').people.map((p) => p.agent)).toEqual([false, true])
+  })
+
+  test('one open invitation at a time, four agents at most, and a locked room is no problem', () => {
+    const t = table().join('a')
+    t.send({ type: 'invite', device: 'old' })
+    t.host({ do: 'lock', on: true })
+    for (let i = 1; i <= 4; i++) {
+      expect(t.send({ type: 'invite', device: `ai${i}` }).refused).toBeUndefined()
+      expect(t.send({ type: 'join', device: `ai${i}`, name: `AI ${i}`, avatar: 'owl' }).refused).toBeUndefined()
+    }
+    expect(t.room.agents).toEqual(['ai1', 'ai2', 'ai3', 'ai4'])
+    expect(t.send({ type: 'invite', device: 'ai5' }).refused).toBe('too-many-agents')
+    t.host({ do: 'remove', seat: 'p3' })
+    expect(t.send({ type: 'invite', device: 'ai5' }).refused).toBeUndefined()
+  })
+
+  test('they never become the host, and never play on alone', () => {
+    const t = withAgent().start('highest')
+    expect(t.room.host).toBe('p1')
+    t.send({ type: 'disconnect', device: 'a' })
+    t.wait(300)
+    expect(t.room.host).toBe('p1')
+    expect(t.phase).toBe('pick')
+    expect(t.view('bot').play).toMatchObject({ ticking: false })
+  })
+})
+
 describe('the end', () => {
   test('results, points for the evening, and back to the lobby', () => {
     const t = table().join('a', 'b', 'c').start('highest')
@@ -350,7 +456,7 @@ describe('the end', () => {
       id: 'broken', name: { en: 'Broken', bg: 'Счупена' }, players: [1, 9],
       setup: () => ({}), start: 'a',
       phases: { a: { seconds: 5, moves: { go: { input: z.object({}), run() {} } }, end: () => 'nowhere' } },
-      view: () => ({}), twin: null, bot: () => null,
+      view: () => ({}), twin: null, guide: { play: '', moves: {} }, bot: () => null,
     })
     const t = new Table({ broken }).join('a', 'b').start('broken')
     t.wait(5)
@@ -368,7 +474,7 @@ describe('the end', () => {
         return { times }
       },
       start: 'a', phases: { a: { seconds: 5, end: (_s, ctx) => ctx.finish() } },
-      view: (s) => s, twin: null, bot: () => null,
+      view: (s) => s, twin: null, guide: { play: '', moves: {} }, bot: () => null,
     })
     const t = new Table({ counting }).join('a').start('counting')
     expect(t.view('a').play!.view).toEqual({ times: 1 })
@@ -399,7 +505,7 @@ test('two names for one object come apart at once, not only after a restart', ()
     id: 'twice', name: { en: 'Twice', bg: 'Два пъти' }, players: [1, 9],
     setup: () => { const one = { n: 0 }; return { a: one, b: one } },
     start: 'x', phases: { x: { seconds: 5, end: (s) => { s.a.n++; return 'x' } } },
-    view: (s) => ({ a: s.a.n, b: s.b.n }), twin: null, bot: () => null,
+    view: (s) => ({ a: s.a.n, b: s.b.n }), twin: null, guide: { play: '', moves: {} }, bot: () => null,
   })
   const t = new Table({ twice }).join('a')
   t.host({ do: 'choose', game: 'twice' })

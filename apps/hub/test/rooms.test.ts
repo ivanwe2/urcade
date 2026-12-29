@@ -171,7 +171,7 @@ describe('games', () => {
       setup: () => ({ n: 0 }), start: 'a',
       phases: { a: { seconds: 60, moves: { go: { input: z.object({}), run: (s) => void s.n++, change: true } }, done: () => false, end: (_s, ctx) => ctx.finish() } },
       view: (s) => { if (s.n > 0) throw new Error('secret answer'); return {} },
-      twin: null, bot: () => null,
+      twin: null, guide: { play: '', moves: {} }, bot: () => null,
     }) as Game
     w = new World({ games: { ...games, blind } })
     const { people } = await w.party(2)
@@ -208,4 +208,29 @@ describe('games', () => {
     p.send({ t: 'enter', room: code })
     expect((await p.next('no')).code).toBe('no-room')
   })
+})
+
+test('a phone hears only about what changed for it, and moves can be as big as a drawing', async () => {
+  const sketch = defineGame({
+    id: 'sketch', name: { en: 'Sketch', bg: 'Скица' }, players: [1, 9],
+    setup: (): Record<string, number> => ({}), start: 'a',
+    phases: { a: { seconds: 60, moves: { draw: { input: z.object({ dots: z.array(z.int()) }), change: true, run: (s, m) => void (s[m.player] = m.input.dots.length) } }, done: () => false, end: (_s, ctx) => ctx.finish() } },
+    view: (s, { player }) => ({ mine: player ? (s[player] ?? 0) : 0 }), twin: null, guide: { play: 'Draw.', moves: { draw: 'dots' } }, bot: () => null,
+  }) as Game
+  w = new World({ games: { sketch } })
+  const { people } = await w.party(3)
+  const [host, a, b] = people as [(typeof people)[0], (typeof people)[0], (typeof people)[0]]
+  host!.send({ t: 'host', command: { do: 'choose', game: 'sketch' } })
+  host!.send({ t: 'host', command: { do: 'start' } })
+  for (const p of people) await p.until((v) => v.play !== null)
+  a!.move('draw', { dots: Array.from({ length: 6000 }, () => 123) })
+  await b!.until((v) => v.play!.moved.length === 1)
+  expect((await a!.until((v) => (v.play!.view as { mine: number }).mine > 0)).play!.view).toEqual({ mine: 6000 })
+  b!.got.length = 0
+  a!.move('draw', { dots: [1] }) // changes only what a sees
+  await a!.until((v) => (v.play!.view as { mine: number }).mine === 1)
+  await Bun.sleep(20)
+  expect(b!.got).toEqual([])
+  a!.send({ t: 'join', name: 'x'.repeat(5000), avatar: 'fox' })
+  expect(await a!.gone()).toEqual({ code: 4009, reason: 'too-big' })
 })

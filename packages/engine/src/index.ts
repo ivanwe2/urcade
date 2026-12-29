@@ -1,6 +1,7 @@
 export * from './messages.ts'
 export { cleanName, MAX_NAME, nameKey } from './names.ts'
 export * from './room.ts'
+export { gameTime } from './play.ts'
 export { eveningPoints, placesOf } from './scores.ts'
 export { nextAlarm, step, type Games } from './step.ts'
-export { phoneView, type Person, type PhoneView } from './view.ts'
+export { openMoves, phoneView, type Person, type PhoneView } from './view.ts'

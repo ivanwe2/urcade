@@ -5,6 +5,7 @@ export const GRACE_MS = 60_000
 /** How long a room without anyone in it is kept. */
 export const EMPTY_MS = 15 * 60_000
 export const MAX_SEATS = 24
+export const MAX_AGENTS = 4
 
 export type Seat = {
   id: PlayerId
@@ -21,6 +22,8 @@ export type Seat = {
   watching: boolean
   /** The hub says this person runs the server or opened the room. */
   mayHost: boolean
+  /** An AI agent sits here, not a person. Everyone can see that. */
+  agent: boolean
   /** The last few move ids, so a move that's sent twice counts once. */
   recent: string[]
 }
@@ -59,6 +62,7 @@ export type Running = {
   /** Counts phases, so a move made for an earlier one is refused. */
   phaseNo: number
   /** In game time. */
+  startedAt: number
   endsAt: number
   earliest: number
   moved: PlayerId[]
@@ -69,6 +73,8 @@ export type Running = {
   places: Record<PlayerId, number>
   board: BoardRow[] | null
   awards: { player: PlayerId; award: string }[]
+  /** What the AI host says right now. */
+  say: string | null
 }
 
 export type Results = {
@@ -76,6 +82,7 @@ export type Results = {
   board: BoardRow[]
   winners: PlayerId[] | null
   awards: { player: PlayerId; award: string }[]
+  say: string | null
   /** Points for the evening. */
   evening: Record<PlayerId, number>
   /** The last view of every player and of a watcher, for the final screen. */
@@ -94,6 +101,8 @@ export type Room = {
   /** The first seat with `mayHost` that's here. Without one, whoever has been here longest. */
   host: PlayerId | null
   banned: string[]
+  /** Devices of AI agents the host has invited. */
+  agents: string[]
   /** Nobody new gets in, not even to watch. */
   locked: boolean
   chosen: { game: string; options: Record<string, string> } | null
@@ -125,6 +134,7 @@ export function createRoom(o: { code: string; lang: Lang; seed: Seed; now: numbe
     nextSeat: 1,
     host: null,
     banned: [],
+    agents: [],
     locked: false,
     chosen: null,
     running: null,
@@ -163,6 +173,8 @@ export type RoomEvent =
   | { type: 'handover'; seat: PlayerId; device: string }
   /** What the model said, already parsed. null when it failed. */
   | { type: 'reply'; ask: number; data: unknown }
+  /** The host invites an AI agent. The hub made its key. */
+  | { type: 'invite'; device: string }
   | { type: 'alarm' }
   /** Showing the game failed, so its rules can't be trusted either. */
   | { type: 'broke' }

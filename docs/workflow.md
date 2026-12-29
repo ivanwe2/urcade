@@ -22,7 +22,7 @@ ork doctor --try
 
 Setup commands have to be in `allow_commands` as well. `ork doctor` says "exited -1" when they aren't.
 
-Give a job one file or one function with its test, not a feature. The bots for the network were too much for a small model: it thought until its output limit, eight times, and wrote nothing.
+Give a job one file or one function with its test, not a feature. The bots for the network were too much for a small model: seven of its 22 replies were cut off while it was still thinking, and it wrote nothing.
 
 ## Rules
 

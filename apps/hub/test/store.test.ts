@@ -35,6 +35,7 @@ function room(code: string, name?: string): Room {
       gone: false,
       watching: false,
       mayHost: false,
+        agent: false,
       recent: [],
     })
   }

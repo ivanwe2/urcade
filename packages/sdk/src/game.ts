@@ -31,9 +31,19 @@ export type Info = {
   readonly options: Readonly<Record<string, string>>
 }
 
+/** What a moment feels like. Phones know what each one sounds like. */
+export type Cue = 'start' | 'write' | 'vote' | 'reveal' | 'scores' | 'night' | 'morning' | 'talk' | 'verdict' | 'end'
+
 /** What a game can do besides changing its state. */
 export type Ctx = Info & {
   readonly random: Random
+  /** Milliseconds since this phase began, in game time. For quizzes where speed counts. */
+  readonly elapsed: number
+  /**
+   * The AI host's line. Every phone shows it above the game, until the next one or null.
+   * Public at once, so never put a secret in it.
+   */
+  say(text: string | null): void
   /** Points are public at once. A game with secrets gives them at the end. `reason` is a key in the game's text. */
   score(player: PlayerId, points: number, reason: string): void
   /** A title at the end, such as "best detective". `award` is a key in the game's text. */
@@ -78,6 +88,10 @@ export type Phase<S, M> = {
   minSeconds?: number
   /** Shows the scoreboard, with what was gained since the last one. */
   scoreboard?: boolean
+  /** People who came late get a seat when this phase begins. See `joined`. */
+  letIn?: boolean
+  /** Sound for the moment this phase begins. The same for everyone, whatever they know. */
+  cue?: Cue
   moves?: { [K in keyof M]: Move<S, M[K]> }
   /** Who may move. By default everyone. */
   who?(state: S, info: Info): readonly PlayerId[]
@@ -99,7 +113,7 @@ export type Ask<S, D> = {
 }
 
 export type Viewer = Info & {
-  /** Whose screen it is. null is the shared screen and people who only watch. */
+  /** Whose screen it is. null for people who only watch. */
   readonly player: PlayerId | null
 }
 
@@ -117,6 +131,8 @@ export type GameDef<S, V, M, A> = {
   asks?: { [K in keyof A]: Ask<S, A[K]> }
   /** What this viewer may see. Everything in it reaches their phone. */
   view(state: S, viewer: Viewer): V
+  /** Someone came late and has a seat now. Only in games with a phase that has `letIn`. */
+  joined?(state: S, player: PlayerId, ctx: Ctx): void
   /** Someone left for good, or came back. */
   left?(state: S, player: PlayerId, ctx: Ctx): void
   back?(state: S, player: PlayerId, ctx: Ctx): void
@@ -125,6 +141,11 @@ export type GameDef<S, V, M, A> = {
    * Their view has to stay the same. null says that this game deals no secrets.
    */
   twin: null | ((state: S, viewer: Viewer, random: Random) => S)
+  /**
+   * For AI agents that take a seat, in English: what the game is about and what each move does.
+   * They see the view as JSON and the schema of every move, but nobody's screens.
+   */
+  guide: { play: string; moves: Record<string, string> }
   /** What a made-up player does. null means nothing right now. */
   bot(view: V, info: Viewer & { random: Random }): { move: string; input: unknown } | null
 }

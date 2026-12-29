@@ -1,7 +1,7 @@
 import { Refused, type Game, type PlayerId } from '@urcade/sdk'
 import { cleanName, nameKey } from './names.ts'
 import { gameTime, GameError, Play } from './play.ts'
-import { EMPTY_MS, GRACE_MS, MAX_SEATS, type HostCommand, type Room, type RoomEvent, type Seat, type StepResult } from './room.ts'
+import { EMPTY_MS, GRACE_MS, MAX_AGENTS, MAX_SEATS, type HostCommand, type Room, type RoomEvent, type Seat, type StepResult } from './room.ts'
 
 export type Games = Readonly<Record<string, Game>>
 
@@ -100,15 +100,15 @@ function sweep(room: Room, now: number, play: Play | null): void {
 }
 
 function chooseHost(room: Room): void {
-  const here = room.seats.filter(isHere)
+  const here = room.seats.filter((s) => isHere(s) && !s.agent)
   const best = here.find((s) => s.mayHost) ?? here.find((s) => s.id === room.host) ?? here[0]
   if (best) room.host = best.id
   else if (!room.seats.some((s) => s.id === room.host && s.device !== null)) room.host = null
 }
 
-/** Game time runs only while someone is there to play. */
+/** Game time runs only while a person is there to play. Agents alone would play on all night. */
 function setClock(room: Room, now: number): void {
-  const someone = room.seats.some((s) => s.connected)
+  const someone = room.seats.some((s) => s.connected && !s.agent)
   const run = room.status === 'playing' && someone
   if (run && room.clock.since === null) room.clock.since = now
   if (!run && room.clock.since !== null) room.clock = { passed: gameTime(room, now), since: null }
@@ -145,6 +145,14 @@ function handle(out: StepResult, event: RoomEvent, now: number, games: Games): v
     case 'alarm':
       return
 
+    case 'invite': {
+      // An invitation nobody has used is replaced, so the host can simply ask for a new one.
+      const seated = room.agents.filter((d) => seatOf(room, d))
+      if (seated.length >= MAX_AGENTS) throw new Refused('too-many-agents')
+      room.agents = [...seated, event.device]
+      return
+    }
+
     case 'broke':
       if (!room.running) return
       room.broke = room.running.id
@@ -160,7 +168,8 @@ function handle(out: StepResult, event: RoomEvent, now: number, games: Games): v
       const mine = seatOf(room, event.device)
       const between = room.status === 'lobby' || room.status === 'results'
       if (mine && !between) return arrive(out, mine, now, games)
-      if (!mine && room.locked) throw new Refused('locked')
+      const agent = room.agents.includes(event.device)
+      if (!mine && room.locked && !agent) throw new Refused('locked')
       const name = cleanName(event.name)
       if (!name) throw new Refused('bad-name')
       if (!/^[a-z0-9-]{1,24}$/.test(event.avatar)) throw new Refused('bad-avatar')
@@ -182,6 +191,7 @@ function handle(out: StepResult, event: RoomEvent, now: number, games: Games): v
         gone: false,
         watching: !between,
         mayHost: event.mayHost ?? false,
+        agent,
         recent: [],
       })
       return

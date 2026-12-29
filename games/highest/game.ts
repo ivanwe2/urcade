@@ -62,5 +62,10 @@ export default defineGame({
 
   twin: null,
 
+  guide: {
+    play: 'Everyone secretly picks a number from 1 to 10. The highest number that nobody else picked scores a point. 3 rounds. In the view, "mine" is your pick, and "picks" shows all of them once the round is over.',
+    moves: { pick: 'Your number for this round.' },
+  },
+
   bot: (_view, { phase, random }) => (phase === 'pick' ? { move: 'pick', input: { n: random.int(1, 10) } } : null),
 })

@@ -137,7 +137,7 @@ describe('room codes', () => {
 
   test('wrong ones are limited, for one address and for all', async () => {
     let ip = '10.0.0.1'
-    w = new World({ trusted: () => true })
+    w = new World({ proxy: () => 'cloudflare' })
     const guess = async (n: number) => {
       const p = await w.phone(ip)
       await p.open({ 'cf-connecting-ip': ip })
@@ -172,11 +172,12 @@ describe('room codes', () => {
   })
 
   test('only what our own proxy added to the list of addresses counts', async () => {
-    w = new World({ trusted: () => true })
+    w = new World({ proxy: () => 'proxy' })
     const p = await w.phone()
     const statuses: number[] = []
     for (let i = 0; i < 61; i++) {
-      statuses.push((await p.post('/api/admin/claim', { key: newKey() }, { 'x-forwarded-for': `10.0.0.${i}, 203.0.113.7` })).status)
+      // Cloudflare's header means nothing here: anyone can send it through another proxy.
+      statuses.push((await p.post('/api/admin/claim', { key: newKey() }, { 'x-forwarded-for': `10.0.0.${i}, 203.0.113.7`, 'cf-connecting-ip': `10.0.1.${i}` })).status)
     }
     expect(statuses.at(-1)).toBe(429)
   })

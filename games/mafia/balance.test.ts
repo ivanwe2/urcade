@@ -24,6 +24,8 @@ function makeCtx(players: readonly PlayerId[], random: Random, phase: string): C
     score: () => {},
     award: () => {},
     ask: () => {},
+    say: () => {},
+    elapsed: 0,
     memory: null,
     remember: () => {},
     finish: () => {},

@@ -11,7 +11,7 @@ What happened, what broke, what we changed. Newest first.
 - **Changed:** the image went from 570 to 379 MB. The hub is one file in it.
 - **Still open:** real phones, the model in the hub itself, and people.
 
-### Notes for ork
+### Notes for ork, now issues 327 to 330 there
 
 - `ork doctor --try` says "exited -1" when a setup command isn't in `allow_commands`. Saying the real reason would save the search.
 - In Docker mode the model's `grep` needs `git` in the image. Nothing says so until a job fails.
