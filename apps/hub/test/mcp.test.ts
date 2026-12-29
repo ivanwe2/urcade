@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { newKey } from '../src/secrets.ts'
+import { Agents } from '../src/agents.ts'
+import { hashKey, newKey } from '../src/secrets.ts'
 import { World, type TestPhone } from './helpers.ts'
 
 let w: World
@@ -183,6 +184,17 @@ describe('the seat', () => {
     host.send({ t: 'host', command: { do: 'remove', seat: 'p2' } })
     await host.until((v) => v.people.length === 1)
     expect((await a.rpc('tools/list')).status).toBe(404)
+  })
+
+  test('a room that closes while the request is on its way says goodbye', async () => {
+    const { key, code } = await table(1)
+    const agents = new Agents({ rooms: w.hub.rooms, games: {}, now: Date.now, version: 'test' })
+    const server = agents.serverFor(hashKey(key))!
+    w.hub.rooms.close(code)
+    for (const tool of ['join', 'look', 'wait', 'act']) {
+      expect(await server.call(tool, { name: 'Claude', seconds: 1 })).toMatchObject({ text: expect.stringContaining('closed') })
+    }
+    agents.stop()
   })
 
   test('only the host invites, a new invitation replaces an unused one, and a seat survives a restart', async () => {
