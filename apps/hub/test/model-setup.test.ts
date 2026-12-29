@@ -14,12 +14,14 @@ const fakes: Fake[] = []
 let w: World
 
 /** A server that speaks like OpenAI's. `accept` turns requests down the way strict servers do. */
-function fake(o: { accept?: (body: any) => boolean; models?: string[]; status?: number; question?: string } = {}): Fake {
+function fake(o: { accept?: (body: any) => boolean; models?: string[]; status?: number; question?: string; slowMs?: number } = {}): Fake {
   const seen: Seen[] = []
   const server = Bun.serve({
     port: 0,
     hostname: '127.0.0.1',
+    idleTimeout: 60,
     async fetch(req) {
+      if (o.slowMs) await Bun.sleep(o.slowMs)
       const body = req.method === 'POST' ? await req.json() : null
       const path = new URL(req.url).pathname
       seen.push({ method: req.method, path, key: req.headers.get('authorization'), body })
@@ -270,6 +272,43 @@ describe('on the admin page', () => {
     expect(onDisk()).toBe(false)
     expect((await run(admin, { do: 'test-model' })).data.sample).toBeNull()
   })
+
+  // Bun closes a quiet connection after 10 seconds, unless it's told to wait.
+  test('a slow model gets its full time', async () => {
+    const f = fake({ slowMs: 12_000 })
+    w = new World()
+    const admin = await w.admin()
+    const draft = { url: f.url, name: 'm', think: true }
+    await run(admin, { do: 'model-save', ...draft })
+    const [tried, tested] = await Promise.all([run(admin, { do: 'model-try', ...draft }), run(admin, { do: 'test-model' })])
+    expect(tried.data).toMatchObject({ sample: 'Кой закъснява винаги?' })
+    expect(tested.data).toMatchObject({ sample: 'Кой закъснява винаги?' })
+  }, 25_000)
+
+  test('a server that never stops talking is cut off', async () => {
+    let sent = 0
+    const endless = Bun.serve({
+      port: 0,
+      hostname: '127.0.0.1',
+      fetch: () =>
+        new Response(
+          new ReadableStream({
+            async pull(c) {
+              c.enqueue(new Uint8Array(1024 * 1024).fill(32))
+              sent++
+              await Bun.sleep(1)
+            },
+          }),
+        ),
+    })
+    fakes.push({ url: '', seen: [], stop: () => void endless.stop(true) })
+    w = new World()
+    const admin = await w.admin()
+    const url = `http://127.0.0.1:${endless.port}/v1`
+    expect((await run(admin, { do: 'model-list', url })).data).toEqual({ why: 'not-json' })
+    expect((await run(admin, { do: 'model-try', url, name: 'm', think: true })).data).toMatchObject({ sample: null, why: 'not-json' })
+    expect(sent).toBeLessThan(100)
+  }, 60_000)
 
   test('nonsense is turned down', async () => {
     w = new World()

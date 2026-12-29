@@ -71,12 +71,13 @@ export async function askModel(config: ModelConfig, ask: ModelAsk): Promise<Mode
     return fail('http', res.status)
   }
 
-  let text: string
+  let text: string | null
   try {
-    text = await res.text()
+    text = await readText(res, MAX_REPLY)
   } catch (err) {
     return fail(isTimeout(err) ? 'timeout' : 'unreachable')
   }
+  if (text === null) return fail('not-json')
 
   let envelope: unknown
   try {
@@ -101,6 +102,24 @@ export async function askModel(config: ModelConfig, ask: ModelAsk): Promise<Mode
   } catch {
     return fail('not-json')
   }
+}
+
+/** Our longest answer is a few lines, but a model may think out loud before it. */
+const MAX_REPLY = 1024 * 1024
+
+/** The body as text, or null when it's longer than that. A broken server mustn't fill our memory. */
+export async function readText(res: Response, max: number): Promise<string | null> {
+  if (!res.body) return ''
+  const decoder = new TextDecoder()
+  let text = ''
+  let size = 0
+  // Leaving the loop early also ends the download.
+  for await (const part of res.body as unknown as AsyncIterable<Uint8Array>) {
+    size += part.byteLength
+    if (size > max) return null
+    text += decoder.decode(part, { stream: true })
+  }
+  return text + decoder.decode()
 }
 
 function isTimeout(err: unknown): boolean {

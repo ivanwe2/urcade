@@ -1,5 +1,5 @@
 import { z, type Lang } from '@urcade/sdk'
-import { askModel, type ModelAsk, type ModelConfig, type ModelFailure, type ModelReply } from './model.ts'
+import { askModel, readText, type ModelAsk, type ModelConfig, type ModelFailure, type ModelReply } from './model.ts'
 import type { Store } from './store.ts'
 
 /** A model that's ready to be asked. */
@@ -88,6 +88,17 @@ export function connect(config: ModelConfig & { think?: boolean }, thisComputer?
   }
 }
 
+/** A big provider's list has hundreds of models, each with a page about itself. */
+const MAX_LIST = 16 * 1024 * 1024
+
+function parse(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return null
+  }
+}
+
 const authorization = (key: string | undefined): Record<string, string> => (key ? { authorization: `Bearer ${key}` } : {})
 
 async function listModels(baseUrl: string, key: string | undefined, ms = 8000): Promise<{ models: string[] } | Failed> {
@@ -97,10 +108,11 @@ async function listModels(baseUrl: string, key: string | undefined, ms = 8000): 
       await res.body?.cancel().catch(() => {})
       return { why: 'http', status: res.status }
     }
-    const parsed = z.object({ data: z.array(z.object({ id: z.string().max(200) })) }).safeParse(await res.json().catch(() => null))
+    const text = await readText(res, MAX_LIST)
+    const parsed = z.object({ data: z.array(z.object({ id: z.string() })) }).safeParse(text === null ? null : parse(text))
     if (!parsed.success) return { why: 'not-json' }
-    // These turn text into numbers. They can't talk.
-    const models = parsed.data.data.map((m) => m.id).filter((id) => !/embed|rerank/i.test(id))
+    // Embedding models turn text into numbers. They can't talk.
+    const models = parsed.data.data.map((m) => m.id).filter((id) => id.length <= 200 && !/embed|rerank/i.test(id))
     return { models: [...new Set(models)].sort().slice(0, 1000) }
   } catch (e) {
     return { why: e instanceof Error && e.name === 'TimeoutError' ? 'timeout' : 'unreachable' }
