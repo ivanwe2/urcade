@@ -35,7 +35,8 @@ jobs:
           docker buildx create --use --driver docker-container
           docker buildx build . --platform linux/amd64,linux/arm64 --metadata-file meta.json \
             --output "type=image,name=$IMAGE,push-by-digest=true,name-canonical=true,push=true"
-          echo "digest=$(jq --exit-status --raw-output '."containerimage.digest"' meta.json)" >> "$GITHUB_OUTPUT"
+          digest=$(jq --exit-status --raw-output '."containerimage.digest"' meta.json)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-name: ${{ env.IMAGE }}
