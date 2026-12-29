@@ -24,6 +24,8 @@ Only Docker is needed. With [Bun](https://bun.sh) installed, leave out `./dev`.
 
 It's finished when [the list at the end](#before-you-call-it-finished) is.
 
+**Everything you need is on this page and in the four files of the template.** Don't read the engine. Write `game.ts` early, even if it's half right, and run `check:games`: it names the mistake, the seed that shows it, and what to do.
+
 ## What fits
 
 | Fits | Doesn't fit |
@@ -219,6 +221,15 @@ Rules for screens:
 Every text exists in `bg` and `en`, in `text.ts`. A test fails when a reason, an award or a refusal has none. The rules are three short lines at most, because nobody reads more at a party.
 
 In Bulgarian, avoid words that need to know somebody's gender: "Точка за Мария" instead of "Мария спечели… / той спечели". Bulgarian texts are read by a person who speaks it before the game is played.
+
+## Giving this to an AI agent
+
+A strong model can take a whole game at once. A small one gets lost in it, so give it one file at a time, each with its own check:
+
+1. `RULES.md`, written by you. This is where the game is decided.
+2. `game.ts`, checked by `bun run check:games <id>`
+3. `text.ts` and `Phone.tsx`, checked by `bun run typecheck` and `bun test test/texts.test.ts`
+4. Then `shots`, and somebody who looks at the pictures
 
 ## When TypeScript says `state` is unknown
 
