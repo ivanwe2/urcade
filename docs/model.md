@@ -8,7 +8,7 @@ It's reached through any OpenAI-compatible server: local (llama.cpp, Ollama, LM 
 
 - **Not thinking first** has a different switch at OpenRouter, DeepSeek, Ollama and the rest. The address decides which one is sent. A server that refuses it is asked again without.
 - **A schema** isn't known everywhere. Then it goes into the instructions, in words.
-- **Strict servers** get neither a temperature nor a limit.
+- **Strict servers** get nothing but the question.
 
 ## Rules for every request
 

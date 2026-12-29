@@ -112,8 +112,22 @@ describe('talking to servers of all kinds', () => {
   })
 
   test('a server that wants none of our settings', async () => {
-    const f = fake({ accept: (b) => !('max_tokens' in b) && !('temperature' in b) && !('chat_template_kwargs' in b) })
+    const f = fake({ accept: (b) => Object.keys(b).sort().join() === 'messages,model,stream' })
     expect((await connect({ ...config(f.url), think: false }).ask(ask)).ok).toBe(true)
+    expect(f.seen.at(-1)!.body.messages[0].content).toContain('"type":"object"')
+  })
+
+  test('one question that is refused changes nothing for the next ones', async () => {
+    let picky = false
+    const f = fake({ accept: (b) => !picky || !('chat_template_kwargs' in b) })
+    const model = connect({ ...config(f.url), think: false })
+    await model.ask(ask)
+    picky = true
+    expect(await model.ask(ask)).toMatchObject({ ok: false, status: 400 })
+    picky = false
+    await model.ask(ask)
+    expect(f.seen.length).toBe(3)
+    expect(f.seen.every((s) => 'chat_template_kwargs' in s.body)).toBe(true)
   })
 
   test('a wrong key is not tried again and again', async () => {
