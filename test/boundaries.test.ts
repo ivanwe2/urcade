@@ -6,8 +6,8 @@ const allowed: Record<string, RegExp> = {
   'packages/sdk/src/**/*.ts': /^(\.|zod$)/,
   'packages/engine/src/**/*.ts': /^(\.|@urcade\/sdk$|zod$)/,
   'games/*/*.ts': /^(\.\/(?!.*\.\.)|@urcade\/sdk$|zod$)/,
-  'games/*/*.tsx': /^(\.\/(?!.*\.\.)|@urcade\/(sdk|ui)$|react$|motion\/react$)/,
-  'packages/ui/src/*.ts*': /^(\.\/|@urcade\/sdk$|react$|motion\/react$)/,
+  'games/*/*.tsx': /^(\.\/(?!.*\.\.)|@urcade\/(sdk|ui)$|react(\/jsx-(dev-)?runtime)?$|motion\/react$)/,
+  'packages/ui/src/*.ts*': /^(\.\/|@urcade\/sdk$|react(\/jsx-(dev-)?runtime)?$|motion\/react$)/,
 }
 
 const transpiler = new Bun.Transpiler({ loader: 'tsx' })
