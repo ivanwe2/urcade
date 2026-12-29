@@ -3,10 +3,26 @@ import type { GameOption, Lang, Text } from '@urcade/sdk'
 export type GameInfo = { id: string; name: Text; players: [number, number]; options: Record<string, GameOption>; on: boolean }
 export type Hello = { build: string; games: GameInfo[]; admin: boolean }
 
+export type ModelInfo = {
+  name: string | null
+  url: string | null
+  /** The key itself never comes back from the server. */
+  hasKey: boolean
+  think: boolean
+  /** Set in the server's configuration, so not from here. */
+  fixed: boolean
+  on: boolean
+  last: ({ ok: boolean; ms: number; at: number } & Partial<Trouble>) | null
+}
+export type Trouble = { why: string; status?: number }
+/** Without `key`, the server uses the one it has for this address. */
+export type ModelDraft = { url: string; name: string; key?: string | undefined; think: boolean }
+export type ModelList = { url: string; models: string[] }
+
 export type Overview = {
   rooms: { code: string; lang: Lang; status: string; game: string | null; people: { name: string; here: 'yes' | 'away' | 'gone'; watching: boolean }[] }[]
   games: { id: string; name: Text; on: boolean }[]
-  model: { name: string | null; on: boolean; last: { ok: boolean; why?: string; ms: number; at: number } | null }
+  model: ModelInfo
   address: string | null
   build: string
   sample?: string | null
@@ -18,7 +34,12 @@ export type AdminCommand =
   | { do: 'close'; room: string }
   | { do: 'game'; game: string; on: boolean }
   | { do: 'model'; on: boolean }
-  | { do: 'test-model' }
+  | { do: 'test-model'; lang: Lang }
+  | { do: 'model-find' }
+  | { do: 'model-list'; url: string; key?: string | undefined }
+  | ({ do: 'model-try'; lang: Lang } & ModelDraft)
+  | ({ do: 'model-save' } & ModelDraft)
+  | { do: 'model-forget' }
   | { do: 'pair' }
 
 async function post<T>(path: string, body: unknown = {}): Promise<T> {

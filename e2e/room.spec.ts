@@ -1,6 +1,7 @@
 import { chromium, expect, test, webkit, type Browser, type Page } from '@playwright/test'
 import { spawn } from 'node:child_process'
 import { HubProcess } from './hub.ts'
+import { FakeModel } from './model.ts'
 import { Party } from './party.ts'
 
 // iPhones run WebKit, Android phones Chromium. Every test has both in one room.
@@ -166,5 +167,50 @@ test('nothing scrolls sideways on a small phone', async () => {
   for (const p of [host, guest]) {
     await p.setViewportSize({ width: 320, height: 568 })
     expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  }
+})
+
+test('the admin connects an AI model, and the key never comes back', async () => {
+  const model = await new FakeModel([...Array.from({ length: 9 }, (_, i) => `other-${i}`), 'witty-7b'], 'sk-right').start()
+  try {
+    await host.goto(`${hub.url}/admin`)
+    await host.getByRole('button', { name: 'Свържи модел' }).click()
+    const sheet = host.getByRole('dialog')
+    await sheet.getByLabel('Адрес').fill('https://openrouter.ai/api/v1')
+    await expect(sheet.getByText('ще отиват при openrouter.ai')).toBeVisible()
+    await sheet.getByLabel('Адрес').fill(model.url)
+    await expect(sheet.getByText('остават в домашната ти мрежа')).toBeVisible()
+
+    await sheet.getByLabel('Ключ').fill('sk-wrong')
+    await sheet.getByRole('button', { name: 'Покажи моделите' }).click()
+    await expect(sheet.getByRole('alert')).toHaveText('Ключът е грешен или липсва.')
+    await sheet.getByLabel('Ключ').fill('sk-right')
+    await sheet.getByRole('button', { name: 'Покажи моделите' }).click()
+    await expect(sheet.getByText('Има още 4')).toBeVisible()
+    await sheet.getByLabel('Модел', { exact: true }).fill('witty')
+    await sheet.getByRole('button', { name: 'witty-7b' }).click()
+
+    await sheet.getByRole('button', { name: 'Пробвай' }).click()
+    await expect(sheet.getByText('Кой от вас говори на растенията си?')).toBeVisible()
+    await sheet.getByRole('button', { name: 'Запази' }).click()
+    await expect(host.getByRole('dialog')).toHaveCount(0)
+    await expect(host.getByRole('switch', { name: 'AI модел' })).toHaveAttribute('aria-checked', 'true')
+
+    // It stays after a restart, and the page only knows that there is a key.
+    await hub.kill()
+    await hub.start()
+    await host.reload()
+    await host.getByRole('button', { name: 'Промени' }).click()
+    await expect(sheet.getByLabel('Ключ')).toHaveAttribute('placeholder', /Запазен е/)
+    expect(await host.content()).not.toContain('sk-right')
+    await sheet.getByRole('button', { name: 'Пробвай' }).click()
+    await expect(sheet.getByText('Кой от вас говори на растенията си?')).toBeVisible()
+    expect(model.keys.at(-1)).toBe('Bearer sk-right')
+
+    await sheet.getByRole('button', { name: 'Махни модела' }).click()
+    await sheet.getByRole('button', { name: 'Да го махна ли' }).click()
+    await expect(host.getByRole('button', { name: 'Свържи модел' })).toBeVisible()
+  } finally {
+    model.stop()
   }
 })

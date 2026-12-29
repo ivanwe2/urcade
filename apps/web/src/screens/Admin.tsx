@@ -2,7 +2,8 @@ import { Button, Hint, Panel, Sheet, Title } from '@urcade/ui'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api, type AdminCommand, type Overview } from '../api.ts'
 import { go, useLang } from '../browser.ts'
-import { LangSwitch, Page, Qr, useTexts } from './parts.tsx'
+import { ModelSetup } from './ModelSetup.tsx'
+import { LangSwitch, Page, Qr, Row, Toggle, useTexts } from './parts.tsx'
 
 /** For whoever runs this server. It shows nothing that would help in a game. */
 export function Admin() {
@@ -13,6 +14,7 @@ export function Admin() {
   const [welcome, setWelcome] = useState(false)
   const [pair, setPair] = useState<string | null>(null)
   const [testing, setTesting] = useState(false)
+  const [choosing, setChoosing] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -101,7 +103,10 @@ export function Admin() {
 
       <Section title={t.model}>
         {model.name === null ? (
-          <Hint>{t.modelNone}</Hint>
+          <>
+            <Hint>{t.modelNone}</Hint>
+            <Button kind="quiet" onClick={() => setChoosing(true)}>{t.modelAdd}</Button>
+          </>
         ) : (
           <>
             <Row label={model.name}>
@@ -112,17 +117,20 @@ export function Admin() {
               disabled={testing || !model.on}
               onClick={async () => {
                 setTesting(true)
-                await run({ do: 'test-model' })
+                await run({ do: 'test-model', lang })
                 setTesting(false)
               }}
             >
               {testing ? t.modelTesting : t.modelTest}
             </Button>
             {data.sample && <p className="rounded-2xl bg-white/5 p-3 text-center">{data.sample}</p>}
-            {model.last && <Hint>{model.last.ok ? t.modelOk((model.last.ms / 1000).toFixed(1)) : t.modelBad(model.last.why ?? '?')}</Hint>}
+            {model.last && <Hint>{model.last.ok ? t.modelOk((model.last.ms / 1000).toFixed(1)) : t.modelTrouble(model.last.why ?? '?', model.last.status)}</Hint>}
+            {model.fixed ? <Hint>{t.modelFixed}</Hint> : <Button kind="quiet" onClick={() => setChoosing(true)}>{t.modelChange}</Button>}
           </>
         )}
       </Section>
+
+      <ModelSetup open={choosing} model={model} onClose={() => setChoosing(false)} onSaved={setData} />
 
       <Section title={t.address}>
         <p className="text-center break-all text-cream/80">{data.address ?? t.noAddress}</p>
@@ -147,22 +155,5 @@ function Section(p: { title: string; children: ReactNode }) {
       <h2 className="text-sm font-medium text-cream/60">{p.title}</h2>
       {p.children}
     </Panel>
-  )
-}
-
-function Row(p: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex min-h-11 items-center justify-between gap-3">
-      <span className="min-w-0 truncate font-medium">{p.label}</span>
-      {p.children}
-    </div>
-  )
-}
-
-function Toggle(p: { on: boolean; label: string; onChange: (on: boolean) => void }) {
-  return (
-    <button type="button" role="switch" aria-checked={p.on} aria-label={p.label} onClick={() => p.onChange(!p.on)} className={`relative h-8 w-14 shrink-0 rounded-full transition ${p.on ? 'bg-ember' : 'bg-white/15'}`}>
-      <span className={`absolute top-1 left-1 size-6 rounded-full bg-cream transition ${p.on ? 'translate-x-6' : ''}`} />
-    </button>
   )
 }
