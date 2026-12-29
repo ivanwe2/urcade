@@ -28,6 +28,16 @@ export function key(text: string): string {
 
 const aboutItself = /изкуствен интелект|езиков модел|като (бот|ии)(?!\p{L})|language model|as an ai\b|\bi( am|'?m) an? (ai|bot|machine)\b|artificial intelligence|аз съм (бот|машина|ии)(?!\p{L})/iu
 
+/** Talks to one of these people, as in "Ivan, what's your excuse?". Nobody else could answer that. */
+export function speaksTo(text: string, names: readonly string[]): boolean {
+  const said = text.toLowerCase().trim()
+  return names.some((n) => {
+    const name = n.toLowerCase().trim()
+    if (name === '') return false
+    return [',', ':', ' -', ' –', ' —'].some((after) => said.startsWith(name + after)) || said.replace(/[?!.…\s]+$/, '').endsWith(`, ${name}`)
+  })
+}
+
 export function givesItselfAway(text: string): boolean {
   return aboutItself.test(text)
 }

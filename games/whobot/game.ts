@@ -2,7 +2,7 @@ import { defineGame, inLanguage, refuse, z, type Ctx, type Info, type PlayerId }
 import { anyAnswer, questions } from './backup.ts'
 import { answerPrompt, questionPrompt, remarkPrompt, screenPrompt, toastPrompt, type Flavour, type Tone } from './prompts.ts'
 import { remarks, toasts, type Moment } from './remarks.ts'
-import { givesItselfAway, key, plain } from './words.ts'
+import { givesItselfAway, key, plain, speaksTo } from './words.ts'
 
 /** The most human answers on screen. The bot's comes on top. */
 const SHOWN = 6
@@ -487,11 +487,12 @@ export default defineGame({
 
     question: {
       shape: z.object({ question: z.string() }),
-      check: (state, { question }, { lang }) =>
+      check: (state, { question }, { lang, players }) =>
         question.trim().length >= 10 &&
         question.length <= 140 &&
         inLanguage(question, lang) &&
         !givesItselfAway(question) &&
+        !speaksTo(question, players.map((p) => p.name)) &&
         !state.asked.some((q) => key(q) === key(question)),
       run(state, { data, live }, ctx) {
         state.next = live ? { text: data.question.replace(/\s+/g, ' ').trim(), prepared: [] } : backupQuestion(state, ctx)
@@ -580,12 +581,12 @@ You get 2 points for finding the bot, and 1 for everyone whose favourite is your
       return {
         move: 'question',
         input: {
-          question: write ? `${random.pick(questions[lang]).question} (${random.int(1, 99)})` : '',
+          question: write ? random.pick(questions[lang]).question : '',
           topic: random.next() < 0.1 ? `topic ${random.int(1, 9)}` : '',
         },
       }
     }
-    if (phase === 'write') return { move: 'answer', input: { text: `${random.pick(anyAnswer[lang])} ${random.int(1, 99)}` } }
+    if (phase === 'write') return { move: 'answer', input: { text: random.pick(anyAnswer[lang]) } }
     if (phase === 'vote') {
       const others = view.answers.filter((a) => !a.mine)
       return { move: 'vote', input: { bot: random.pick(others).id, favourite: random.next() < 0.7 ? random.pick(others).id : null } }

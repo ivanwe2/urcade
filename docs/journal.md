@@ -2,6 +2,19 @@
 
 What happened, what broke, what we changed. Newest first.
 
+## 2026-12-30, night: the first people
+
+Ivan with two phones, a friend with a third, 5 bots, and Claude in a seat of its own. One game of Who's the Bot, one of Mafia, over Tailscale Funnel, with a real model connected on the page.
+
+- **Worked:** joining by QR code, the model's answers and stories in time, an AI at the table, no error in the log.
+- **Broke, now fixed:** the first login to Tailscale. Its container gives up after a minute and makes a new link, so the link in the log was usually dead.
+- **Broke, now tested:** the bot's questions spoke to one person ("Ivan, what's your excuse?"), and nobody else could answer.
+- **Nobody understood:** the detective asked "Whose card do you want to see?", saw no card, and asked about the same person three nights in a row. The answer had come in the morning, behind a panel that didn't say so.
+- **Changed after a question from the table:** if it's Mafia, why are there wolves? Now there are killers, a detective, and a town. And why do the losers get points? They don't any more.
+- **Changed:** the made-up players no longer put a number behind their answers. The model took it for part of the answer and joked about "forty fingers".
+- **Next:** names in answers look different when people type them and when the bot does. Tagging with @ would make them all the same.
+- **Not tried yet:** the hub killed in the middle of a game with people in it, and the Bulgarian texts.
+
 ## 2026-12-29, afternoon: 0.3, the first two parts
 
 - **Done:** the AI model is connected on the admin page, without a file or a restart. Everyone can wish for the next game.

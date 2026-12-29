@@ -121,7 +121,7 @@ describe('the admin', () => {
     for (const p of people) p.move('ready', {})
     const seen = await (await admin.post('/api/admin', { do: 'look' })).text()
     expect(seen).toContain('guest1')
-    for (const secret of ['wolf', 'seer', 'doctor', 'villager', 'role', 'view', 'device', 'seed']) expect(seen).not.toContain(secret)
+    for (const secret of ['killer', 'detective', 'doctor', 'citizen', 'role', 'view', 'device', 'seed']) expect(seen).not.toContain(secret)
     const keys = (p: TestPhone) => Object.keys(p.view!.play!.view as object).sort()
     for (const p of people) expect(keys(p)).toEqual(keys(admin))
   })

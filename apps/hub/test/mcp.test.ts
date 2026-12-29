@@ -150,12 +150,12 @@ describe('the seat', () => {
     host.send({ t: 'host', command: { do: 'start' } })
     for (const p of people) await p.until((v) => v.play !== null)
     const { seen, text } = await a.tool('look')
-    const mine = seen.whatYouSee as { role: string; pack: string[] }
-    expect(['wolf', 'seer', 'doctor', 'villager']).toContain(mine.role)
+    const mine = seen.whatYouSee as { role: string; partners: string[] }
+    expect(['killer', 'detective', 'doctor', 'citizen']).toContain(mine.role)
     const roles = people.map((p) => (p.view!.play!.view as { role: string }).role)
-    // Its own role, the other wolves if it's one, and the words in the rules. Nobody else's card.
+    // Its own role, the other killers if it's one, and the words in the rules. Nobody else's card.
     expect(seen.whatYouSee.roles).toEqual({})
-    expect(mine.pack.length).toBe(mine.role === 'wolf' ? roles.filter((r) => r === 'wolf').length : 0)
+    expect(mine.partners.length).toBe(mine.role === 'killer' ? roles.filter((r) => r === 'killer').length : 0)
     for (const p of people) expect(text).not.toContain(p.cookie.split('=')[1]!)
     expect(text).not.toContain('"device"')
     expect(text).not.toContain('"seed"')
