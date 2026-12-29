@@ -31,7 +31,7 @@ There are no accounts. A phone gets a secret key, and a room code lets it into a
 | Posing as someone else | Names are unique in a room, look-alike letters included |
 | "Ignore your instructions" to the bot | Player text is data. The model has no tools, gets no secrets and only returns JSON that fits a shape |
 | A hole in the program itself | A container without root, read-only, no capabilities |
-| Someone else's game (from 0.3) | Rules in a sandbox without network, screens in an isolated frame |
+| Someone else's game (from 0.4) | Rules in a sandbox without network, screens in an isolated frame |
 | A vulnerable library | `bun audit` and Dependabot in CI |
 
 Keys live in the server's configuration, never in the repo. Logs hold no names, answers, roles or cookies.
