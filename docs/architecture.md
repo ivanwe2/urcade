@@ -42,7 +42,7 @@ Admin belongs to a **device**, host to a **seat**. In a game both are ordinary p
 | --- | --- | --- |
 | **Admin** | Whoever runs the server, on any device they pair | Open and close rooms, turn games on or off, model settings and test, see connection quality |
 | **Host** | The admin's seat, or whoever has been in the room longest. Passes on after 60 seconds away, and back when they return | Pick the game and options, start, pause, skip, end, lock the room, remove someone, hand a seat to another phone |
-| **Player** | Anyone with a seat | Play |
+| **Player** | Anyone with a seat | Play. Between games, wish for the next one. The host sees it and decides |
 | **Watcher** | Late arrivals | See the public view. Gets a seat at the next round when the game lets people in, else in the next game |
 | **AI host** | The model | Write questions and stories. No say over rules, points or roles |
 | **AI player** | Bots in tests; any agent the host invites, over [MCP](decisions/0009-an-ai-at-the-table.md) | Hold a seat and see only what that seat sees. Never the host |
@@ -103,7 +103,7 @@ JSON over one WebSocket, one object each.
 | `enter` (room code) | `room`: everything this phone may see, and the public address |
 | `join` (name, avatar) | `ok` for a move, `no` with a code the phone translates |
 | `move` (own id, phase number, name, input) | `handover`: a one-time code for the host |
-| `host` (command), `handover`, `claim`, `ping` | `bye` with a reason: replaced by another tab, moved, removed, closed |
+| `wish` (a game, or none), `host` (command), `handover`, `claim`, `ping` | `bye` with a reason: replaced by another tab, moved, removed, closed |
 
 - Every change sends the whole view, a few KB. Reconnecting is `enter` and one view.
 - `POST /api/hello` comes first. It gives a new phone its cookie and says which version of the page the hub has, so an old page reloads itself.

@@ -2,7 +2,7 @@
 
 **Your arcade.** Party games you host yourself and play from your phones: scan a QR code, type your name, play. No accounts and no app to install.
 
-> **Status:** early, but playable. Both games work from start to end. See the [roadmap](docs/roadmap.md).
+> **Status:** early, but playable. All three games work from start to end, so far tried by bots and AI players. See the [roadmap](docs/roadmap.md).
 
 ## Games
 

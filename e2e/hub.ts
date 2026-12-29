@@ -27,7 +27,8 @@ export class HubProcess {
     for (let i = 0; i < 100; i++) {
       const link = /http:\S+\/admin#\S+/.exec(out)?.[0]
       if (link) this.adminLink = link
-      if (await fetch(`${this.url}/healthz`).then((r) => r.ok, () => false)) return
+      // It can answer before its first lines have reached us. Only the first start has a link.
+      if (this.adminLink && (await fetch(`${this.url}/healthz`).then((r) => r.ok, () => false))) return
       await new Promise((r) => setTimeout(r, 100))
     }
     throw new Error(`the hub didn't start: ${out}`)
