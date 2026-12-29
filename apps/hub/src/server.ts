@@ -4,7 +4,7 @@ import { resolve, sep } from 'node:path'
 import { clientMessage, type Games, type ServerMessage } from '@urcade/engine'
 import { z, type Lang } from '@urcade/sdk'
 import type { ServerWebSocket } from 'bun'
-import type { Proxy } from './address.ts'
+import type { Proxy, Waiting } from './address.ts'
 import { Admins } from './admin.ts'
 import { Agents } from './agents.ts'
 import { Bucket, Limit } from './limits.ts'
@@ -27,8 +27,12 @@ export type HubOptions = {
   model?: Asker
   /** What "localhost" means to people when the hub runs in a container. */
   thisComputer?: string
-  /** The public address, when it's known. */
+  /** The public address, when it works. */
   address?: () => string | null
+  /** One that phones can't use yet. */
+  waiting?: () => Waiting | null
+  /** How phones get here, when this program can change it. */
+  way?: { show(): WayView; set(way: Way): Promise<void> }
   /** Which of our own tunnels this connection comes from, so the right header can be believed. */
   proxy?: (ip: string) => Proxy
   now?: () => number
@@ -37,8 +41,26 @@ export type HubOptions = {
   log?: (line: string) => void
 }
 
+/** Through a tunnel and the internet, or only over the network at home. */
+export type Way = 'internet' | 'wifi'
+export type WayView = {
+  now: Way
+  /** missing: the tunnel's program isn't there. trouble: it doesn't get through, and tries again. */
+  internet: 'off' | 'starting' | 'on' | 'missing' | 'trouble'
+  /** Whether this computer is in a network at all. */
+  wifi: boolean
+}
+
+/** Where people can come in. */
+export type Door = { url: string; close(): Promise<void> }
+
 export type Hub = {
   url: URL
+  /**
+   * One more way in, next to the front door. `from` says whose header about the visitor's address to believe
+   * at this one, so nobody else can use it.
+   */
+  listen(at: { hostname: string; port: number; from?: Proxy }): Door
   rooms: Rooms
   admins: Admins
   model: ModelSetup
@@ -47,6 +69,7 @@ export type Hub = {
   stop(): Promise<void>
 }
 
+type At = { hostname: string; port: number; from?: Proxy }
 type Conn = { device: string; ip: string; phone: Phone | null; bucket: Bucket; idle?: ReturnType<typeof setTimeout> }
 
 const MINUTE = 60_000
@@ -131,6 +154,7 @@ const adminCommand = z.discriminatedUnion('do', [
   z.object({ do: z.literal('model-save'), ...draft }),
   z.object({ do: z.literal('model-forget') }),
   z.object({ do: z.literal('pair') }),
+  z.object({ do: z.literal('way'), way: z.enum(['internet', 'wifi']) }),
 ])
 
 export function startHub(options: HubOptions): Hub {
@@ -154,6 +178,7 @@ export function startHub(options: HubOptions): Hub {
   const off = () => store.setting<string[]>('games-off') ?? []
   const model = new ModelSetup({ store, given: options.model, thisComputer: options.thisComputer, now })
   const address = () => options.address?.() ?? null
+  const waiting = () => options.waiting?.() ?? null
 
   const rooms = new Rooms({
     store,
@@ -161,6 +186,7 @@ export function startHub(options: HubOptions): Hub {
     now,
     ask: (request) => model.ask(request),
     address,
+    waiting: () => waiting() !== null,
     mayHost: (device) => admins.is(device),
     isOn: (game) => Object.hasOwn(games, game) && !hidden.includes(game) && !off().includes(game),
     log,
@@ -206,8 +232,8 @@ export function startHub(options: HubOptions): Hub {
     if (rooms.anyPlaying) store.touch(now())
   }, 1000)
 
-  function clientIp(req: Request, direct: string): string {
-    switch (options.proxy?.(direct)) {
+  function clientIp(req: Request, direct: string, from: Proxy): string {
+    switch (from) {
       case 'cloudflare':
         return req.headers.get('cf-connecting-ip') ?? direct
       case 'proxy':
@@ -230,11 +256,15 @@ export function startHub(options: HubOptions): Hub {
       .map((g) => ({ id: g.id, name: g.name, players: g.players, options: g.options ?? {}, on: !off().includes(g.id) }))
 
   function overview() {
+    const wait = waiting()
     return {
       rooms: rooms.overview(),
       games: gameList().map(({ id, name, on }) => ({ id, name, on })),
       model: model.show(),
       address: address(),
+      /** For how many seconds. Not the address itself: nobody should hand it on before it works. */
+      waiting: wait && Math.round((now() - wait.since) / 1000),
+      way: options.way?.show() ?? null,
       build,
     }
   }
@@ -248,7 +278,7 @@ export function startHub(options: HubOptions): Hub {
     }
   }
 
-  async function api(req: Request, pathname: string, ip: string): Promise<Response> {
+  async function api(req: Request, pathname: string, ip: string, front: boolean): Promise<Response> {
     const origin = ownOrigin(req)
     const https = origin?.protocol === 'https:'
 
@@ -318,6 +348,12 @@ export function startHub(options: HubOptions): Hub {
         return json(overview())
       case 'pair':
         return json({ link: `/admin#${admins.newLink(now())}` })
+      case 'way':
+        if (!options.way) return json({ code: 'no' }, 404)
+        // It closes the door everybody else came through, and can open one into the network at home.
+        if (!front) return json({ code: 'only-here' }, 403)
+        await options.way.set(cmd.way)
+        return json(overview())
     }
   }
 
@@ -370,14 +406,15 @@ export function startHub(options: HubOptions): Hub {
     }
   }
 
-  const server = Bun.serve<Conn>({
-    port: options.port,
-    hostname: options.hostname ?? '127.0.0.1',
+  const serve = (at: At, front = false) => Bun.serve<Conn>({
+    port: at.port,
+    hostname: at.hostname,
     maxRequestBodySize: 64 * 1024,
 
     async fetch(req, srv) {
       const { pathname } = new URL(req.url)
-      const ip = clientIp(req, srv.requestIP(req)?.address ?? '?')
+      const direct = srv.requestIP(req)?.address ?? '?'
+      const ip = clientIp(req, direct, at.from ?? (front ? (options.proxy?.(direct) ?? null) : null))
 
       if (pathname === '/ws') {
         const origin = ownOrigin(req)
@@ -391,7 +428,7 @@ export function startHub(options: HubOptions): Hub {
         const data: Conn = { device, ip, phone: null, bucket: new Bucket(10, 30, now()) }
         return srv.upgrade(req, { data }) ? undefined : reply('not a websocket', 400)
       }
-      if (pathname.startsWith('/api/')) return api(req, pathname, ip)
+      if (pathname.startsWith('/api/')) return api(req, pathname, ip, front)
       if (pathname.startsWith('/mcp/')) {
         srv.timeout(req, 60) // `wait` takes its time
         return mcp(req, pathname.slice(5), ip)
@@ -457,8 +494,22 @@ export function startHub(options: HubOptions): Hub {
     },
   })
 
+  const server = serve({ port: options.port, hostname: options.hostname ?? '127.0.0.1' }, true)
+  const doors = new Set<Door>()
+
   return {
     url: server.url,
+    listen(at) {
+      const s = serve(at)
+      const door: Door = {
+        url: s.url.origin,
+        async close() {
+          if (doors.delete(door)) await s.stop(true)
+        },
+      }
+      doors.add(door)
+      return door
+    },
     rooms,
     admins,
     model,
@@ -467,6 +518,7 @@ export function startHub(options: HubOptions): Hub {
       clearInterval(heartbeat)
       agents.stop()
       rooms.stop()
+      await Promise.all([...doors].map((d) => d.close()))
       await server.stop(true)
     },
   }

@@ -1,5 +1,6 @@
 import { lookup } from 'node:dns/promises'
 import { readFile } from 'node:fs/promises'
+import { answers, known, type Known } from './known.ts'
 
 /**
  * Who a connection comes from. Cloudflare writes the real address into a header of its own.
@@ -12,14 +13,27 @@ export type AddressOptions = {
   /** Set by hand. Wins over everything else. */
   url?: string | undefined
   /** Where our Cloudflare tunnel says which address it got. */
-  tunnelMetrics?: string | undefined
+  tunnelMetrics?: string | (() => string | null) | undefined
   /** A file with the address, written by our Tailscale container. */
   file?: string | undefined
   /** Our own proxies by name, such as "funnel". */
   proxyHosts?: string | undefined
   /** Other proxies by IP address. "gateway" is this computer, seen from inside a container. */
   proxies?: string | undefined
+  /** The internet and the time, for tests. */
+  known?: (name: string) => Promise<Known>
+  answers?: (url: string) => Promise<Known>
+  now?: () => number
 }
+
+/** An address we have that phones can't use yet. */
+export type Waiting = { url: string; since: number }
+
+/**
+ * An address the internet knows but that we can't reach ourselves is shown after this long. Then the
+ * trouble is likely only ours: a VPN, or a router that doesn't let this computer visit itself.
+ */
+const BELIEVE_MS = 60_000
 
 const list = (text: string | undefined) => (text ?? '').split(',').map((s) => s.trim()).filter(Boolean)
 const withoutPrefix = (ip: string) => ip.replace(/^::ffff:/, '')
@@ -27,9 +41,14 @@ const withoutPrefix = (ip: string) => ip.replace(/^::ffff:/, '')
 /** Finds out the public address, and which connections come through our own tunnels. */
 export class Address {
   private value: string | null
+  private wait: (Waiting & { foundAt: number | null }) | null = null
+  /** It worked once, so it isn't checked again. */
+  private proven: string | null = null
+  private byHand: string | null = null
   private cloudflare = new Set<string>()
   private proxies = new Set<string>()
-  private timer: ReturnType<typeof setInterval> | undefined
+  private timer: ReturnType<typeof setTimeout> | undefined
+  private stopped = false
   private readonly o: AddressOptions
   private readonly fixed: string | null
 
@@ -39,8 +58,19 @@ export class Address {
     this.value = this.fixed
   }
 
+  /** An address that works. */
   get(): string | null {
     return this.value
+  }
+
+  /** The one we're waiting for, when none works yet. */
+  waiting(): Waiting | null {
+    return this.wait && { url: this.wait.url, since: this.wait.since }
+  }
+
+  /** This one from now on, whatever the tunnels say. null goes back to them. */
+  use(url: string | null): void {
+    this.byHand = url
   }
 
   proxy(ip: string): Proxy {
@@ -50,13 +80,15 @@ export class Address {
 
   /** Looks now and then. A tunnel may start later than the hub, or not at all. */
   watch(changed: () => void, everyMs = 5000): void {
+    const state = () => `${this.value} ${this.wait?.url}`
     const look = async () => {
-      const before = this.value
+      const before = state()
       await this.look()
-      if (this.value !== before) changed()
+      if (this.stopped) return
+      if (state() !== before) changed()
+      this.timer = setTimeout(() => void look(), everyMs)
     }
     void look()
-    this.timer = setInterval(() => void look(), everyMs)
   }
 
   async look(): Promise<void> {
@@ -67,12 +99,34 @@ export class Address {
       list(this.o.proxies).includes('gateway') ? gatewayAddress() : null,
     ])
     this.proxies = new Set([...hosts.flat(), ...list(this.o.proxies).filter((p) => p !== 'gateway'), ...(gateway ? [gateway] : [])])
+    const chosen = this.byHand ?? this.fixed
     // The one that stays is better than the one that changes.
-    this.value = this.fixed ?? file ?? quick
+    const url = chosen ?? file ?? quick
+    if (url === null || url === chosen || url === this.proven || (await this.works(url))) {
+      this.value = url
+      this.wait = null
+    }
+  }
+
+  /** Whether phones can use it. Until then there's no address, only one we're waiting for. */
+  private async works(url: string): Promise<boolean> {
+    const now = this.o.now ?? Date.now
+    if (this.wait?.url !== url) this.wait = { url, since: now(), foundAt: null }
+    const { wait } = this
+    this.value = null
+    if ((await (this.o.known ?? known)(new URL(url).hostname)) === 'no') {
+      wait.foundAt = null
+      return false
+    }
+    wait.foundAt ??= now()
+    const answer = await (this.o.answers ?? answers)(url)
+    if (answer === 'no' || (answer === 'unsure' && now() - wait.foundAt < BELIEVE_MS)) return false
+    this.proven = url
+    return true
   }
 
   private async quickTunnel(): Promise<string | null> {
-    const { tunnelMetrics } = this.o
+    const tunnelMetrics = typeof this.o.tunnelMetrics === 'function' ? this.o.tunnelMetrics() : this.o.tunnelMetrics
     if (!tunnelMetrics) return null
     try {
       this.cloudflare = new Set(await addressesOf(new URL(tunnelMetrics).hostname))
@@ -96,7 +150,8 @@ export class Address {
   }
 
   stop(): void {
-    clearInterval(this.timer)
+    this.stopped = true
+    clearTimeout(this.timer)
   }
 }
 

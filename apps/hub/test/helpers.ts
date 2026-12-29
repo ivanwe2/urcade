@@ -40,8 +40,9 @@ export class World {
     rmSync(this.dir, { recursive: true })
   }
 
-  async phone(name = 'phone'): Promise<TestPhone> {
-    const p = new TestPhone(this, name)
+  /** `at` when it doesn't come in through the front door. */
+  async phone(name = 'phone', at?: string): Promise<TestPhone> {
+    const p = new TestPhone(this, name, at)
     await p.hello()
     this.phones.push(p)
     return p
@@ -76,15 +77,17 @@ export class TestPhone {
   ws: WebSocket | null = null
   closed: { code: number; reason: string } | null = null
   private readonly world: World
+  private readonly at: string | undefined
   private waiting: (() => void)[] = []
 
-  constructor(world: World, name: string) {
+  constructor(world: World, name: string, at?: string) {
     this.world = world
     this.name = name
+    this.at = at
   }
 
   get origin(): string {
-    return this.world.hub.url.origin
+    return this.at ?? this.world.hub.url.origin
   }
 
   headers(extra: Record<string, string> = {}): Record<string, string> {

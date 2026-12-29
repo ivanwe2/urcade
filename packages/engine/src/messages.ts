@@ -37,7 +37,14 @@ export const clientMessage = z.discriminatedUnion('t', [
 export type ClientMessage = z.infer<typeof clientMessage>
 
 export type ServerMessage =
-  | { t: 'room'; view: PhoneView; /** The address to show in the QR code. null when the hub doesn't know it. */ address: string | null }
+  | {
+      t: 'room'
+      view: PhoneView
+      /** The address to show in the QR code. null when the hub doesn't know it. */
+      address: string | null
+      /** There will be one, but phones can't use it yet. */
+      waiting: boolean
+    }
   | { t: 'ok'; id: string }
   /** Something was refused. `id` is the move's. */
   | { t: 'no'; code: string; id?: string }

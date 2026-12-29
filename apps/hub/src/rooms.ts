@@ -28,6 +28,8 @@ export type RoomsOptions = {
   ask: (ask: AskOut) => Promise<unknown>
   /** The public address, when there is one. */
   address: () => string | null
+  /** Whether one is on its way. */
+  waiting: () => boolean
   mayHost: (device: string) => boolean
   isOn: (game: string) => boolean
   log: (line: string) => void
@@ -307,7 +309,7 @@ export class Rooms {
       if (room.running) this.dispatch(room.code, { type: 'broke' })
       return
     }
-    const message = { t: 'room', view, address: this.o.address() } as const
+    const message = { t: 'room', view, address: this.o.address(), waiting: this.o.waiting() } as const
     // Time passes on the phone by itself, so that alone is nothing new.
     const text = JSON.stringify({ ...message, view: { ...view, play: view.play && { ...view.play, left: 0 } } })
     if (this.shown.get(phone) === text) return
