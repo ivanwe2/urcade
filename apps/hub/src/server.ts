@@ -126,6 +126,11 @@ export function startHub(options: HubOptions): Hub {
   const admins = new Admins(store)
   const wrongHere = new Limit(WRONG_CODES.perAddress, WRONG_CODES.window)
   const wrongAll = new Limit(WRONG_CODES.all, WRONG_CODES.window)
+  /**
+   * Keys of AI agents that aren't good. Counted apart from the codes people type: an agent whose room
+   * is gone goes on asking, and must not keep out the people it shares an address with.
+   */
+  const wrongKeys = new Limit(WRONG_CODES.perAddress, WRONG_CODES.window)
   const newDevices = new Limit(200, 10 * MINUTE)
   const connections = new Map<string, number>()
   let open = 0
@@ -182,9 +187,8 @@ export function startHub(options: HubOptions): Hub {
     const server = device && agents.serverFor(device)
     if (!device || !server) {
       // Only wrong keys count. An agent that plays isn't kept out by somebody who's guessing.
-      if (wrongHere.full(ip, time) || wrongAll.full('all', time)) return json({ code: 'slow-down' }, 429)
-      wrongHere.add(ip, time)
-      wrongAll.add('all', time)
+      if (wrongKeys.full(ip, time)) return json({ code: 'slow-down' }, 429)
+      wrongKeys.add(ip, time)
       return json({ code: 'no-seat' }, 404)
     }
     const bucket = agentBuckets.get(device) ?? new Bucket(5, 20, time)

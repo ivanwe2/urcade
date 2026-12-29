@@ -199,6 +199,17 @@ describe('the seat', () => {
     expect(seen).toMatchObject({ you: { name: 'Claude' }, room: { code } })
   })
 
+  test('an agent that keeps asking after its room is gone locks nobody out', async () => {
+    const { host, code } = await table(1)
+    const old = new Agent(newKey())
+    for (let i = 0; i < 80; i++) await old.rpc('tools/list')
+    const friend = await w.phone()
+    await friend.open()
+    friend.send({ t: 'enter', room: code })
+    friend.send({ t: 'join', name: 'Late', avatar: 'fox' })
+    expect((await host.until((v) => v.people.length === 2)).people[1]!.name).toBe('Late')
+  })
+
   test('guessing keys is limited, and other websites get nothing', async () => {
     const { key } = await table(1)
     const codes: number[] = []
