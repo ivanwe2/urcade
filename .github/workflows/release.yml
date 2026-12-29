@@ -21,7 +21,7 @@ jobs:
     permissions: { contents: read, packages: write, id-token: write, attestations: write }
     outputs:
       digest: ${{ steps.push.outputs.digest }}
-    # These jobs may publish, so what they use from others is fixed to one commit. Dependabot keeps it fresh.
+    # What we use from others is fixed to one commit, here and in the other workflows. Dependabot keeps it fresh.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Is the tag a version?

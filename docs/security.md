@@ -36,7 +36,7 @@ There are no accounts. A phone gets a secret key, and a room code lets it into a
 | Someone else's game (from 0.4) | Rules in a sandbox without network, screens in an isolated frame |
 | A vulnerable library | `bun audit` and Dependabot in CI |
 | A program swapped on its way to you | A release names every image by its fingerprint: ours, Cloudflare's and Tailscale's. GitHub signs where ours was built, and [anyone can check it](hosting.md#is-it-really-ours) |
-| A step in the release that isn't ours | The jobs that may publish use two of GitHub's own actions and Bun's, each fixed to one commit. The image is tried before it gets its name, and a person publishes the release |
+| A step in the release that isn't ours | The workflows use two of GitHub's own actions and Bun's, each fixed to one commit. The image is tried before it gets its name, and a person publishes the release |
 
 Keys live on the server, in its configuration or its database, never in the repo. In the database they're as readable as in a file: whoever can read the server's disk can read them. A replaced key is wiped from it. Logs hold no names, answers, roles or cookies.
 
