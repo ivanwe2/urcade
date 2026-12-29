@@ -151,6 +151,8 @@ if (game === 'kit') {
   const never = Object.keys(games[game]!.phases).filter((p) => !seen.has(p))
   if (never.length) console.log(`Not seen in this game: ${never.join(', ')}`)
   for (const line of table.broke) wrong.add(line)
+  // The phones first, or they complain that the server is gone.
+  await Promise.all(pages.map(({ page }) => page.context().close()))
   await table.end()
 }
 
