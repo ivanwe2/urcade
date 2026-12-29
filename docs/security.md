@@ -19,7 +19,10 @@ There are no accounts. A phone gets a secret key, and a room code lets it into a
 | Guessing codes | A limit on wrong codes per address and one for the whole server. A party shares one address, so the first allows for 20 phones. Whoever has a seat gets back in regardless |
 | Using up all connections | 80 per address, 300 in all, and one that doesn't go into a room is closed after 10 seconds. People with a seat always get in |
 | Uninvited guests | The host locks the room and removes them |
-| Made-up addresses in headers | Believed only from our own tunnel, and only the entry it added |
+| Made-up addresses in headers | Believed only from our own tunnels, and from each only what it writes itself: Cloudflare's header means nothing when it comes through another proxy |
+| An AI agent's seat | A 256-bit key for one seat in one room. The host makes it and can take it back. The agent sees what a phone in its seat would see |
+| Players' text that gives orders to an agent | Marked as part of the game. The agent's owner decides what else it may do, so give it only Urcade's tools |
+| A break-in through the tunnel | Tailscale runs in a container of its own. The hub gets one line from it, the address, and never its key or its control socket |
 | Another site opens a WebSocket as the player | `Origin` check and a `SameSite` cookie |
 | A player reads the network traffic for roles | A view holds only what's allowed. `checkGame` looks for leaks in every game |
 | The admin sees too much | The admin page is built from public data only, with the same check |

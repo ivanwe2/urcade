@@ -4,6 +4,7 @@ import { resolve, sep } from 'node:path'
 import { clientMessage, type AskOut, type Games, type ServerMessage } from '@urcade/engine'
 import { z, type Lang } from '@urcade/sdk'
 import type { ServerWebSocket } from 'bun'
+import type { Proxy } from './address.ts'
 import { Admins } from './admin.ts'
 import { Agents } from './agents.ts'
 import { Bucket, Limit } from './limits.ts'
@@ -27,8 +28,8 @@ export type HubOptions = {
   model?: { name: string; ask: (ask: Pick<AskOut, 'system' | 'input' | 'schema' | 'ms'>) => Promise<{ ok: true; data: unknown; ms: number } | { ok: false; why: string; ms: number }> }
   /** The public address, when it's known. */
   address?: () => string | null
-  /** Whether this connection comes from our own tunnel, so its headers can be believed. */
-  trusted?: (ip: string) => boolean
+  /** Which of our own tunnels this connection comes from, so the right header can be believed. */
+  proxy?: (ip: string) => Proxy
   now?: () => number
   /** How long a connection may stay outside of a room. */
   enterMs?: number
@@ -199,9 +200,15 @@ export function startHub(options: HubOptions): Hub {
   }, 1000)
 
   function clientIp(req: Request, direct: string): string {
-    if (!options.trusted?.(direct)) return direct
-    // The last address in the list is the one our own proxy added. The others can be made up.
-    return req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() ?? direct
+    switch (options.proxy?.(direct)) {
+      case 'cloudflare':
+        return req.headers.get('cf-connecting-ip') ?? direct
+      case 'proxy':
+        // The last address in the list is the one our own proxy added. The others can be made up.
+        return req.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() || direct
+      default:
+        return direct
+    }
   }
 
   async function page(): Promise<Response> {

@@ -37,7 +37,7 @@ Write the failing test first. One task, one branch, one pull request. Decisions 
 
 1. `games/<id>/RULES.md`: the rules, before the code.
 2. `games/<id>/game.ts`: the rules as phases, with `defineGame`. `game.test.ts` calls `checkGame`.
-3. `games/<id>/Phone.tsx`, built from `@urcade/ui`. `Screen.tsx` is optional.
+3. `games/<id>/Phone.tsx`, built from `@urcade/ui`.
 4. `games/<id>/text.ts`: every text in `bg` and `en`.
 5. One line in `games/index.ts`, and one in `games/screens.ts`.
 

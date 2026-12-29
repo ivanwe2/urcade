@@ -22,7 +22,13 @@ const model: ModelConfig | null =
       }
     : null
 
-const address = new Address({ url: env.URCADE_URL, tunnelMetrics: env.TUNNEL_METRICS, proxies: env.TRUST_PROXY })
+const address = new Address({
+  url: env.URCADE_URL,
+  tunnelMetrics: env.TUNNEL_METRICS,
+  file: env.ADDRESS_FILE,
+  proxyHosts: env.PROXY_HOSTS,
+  proxies: env.TRUST_PROXY,
+})
 
 const hub = startHub({
   port,
@@ -33,7 +39,7 @@ const hub = startHub({
   hidden: env.URCADE_DEV ? [] : ['highest'],
   ...(model ? { model: { name: model.model, ask: (ask) => askModel(model, ask) } } : {}),
   address: () => address.get(),
-  trusted: (ip) => address.trusted(ip),
+  proxy: (ip) => address.proxy(ip),
 })
 
 // What people type into a browser on this computer, also when the hub runs in a container.

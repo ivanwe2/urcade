@@ -230,7 +230,11 @@ export class Agents {
           }
         : {}),
       ...(results ? { results: { scoreboard: results.board.map((r) => ({ name: name(r.id), points: r.points, place: r.place })), lastView: results.view } } : {}),
-      next: moves.length ? 'Make one of the moves with "act".' : 'Nothing to do right now. Call "wait".',
+      next: moves.length
+        ? 'Make one of the moves with "act".'
+        : results
+          ? 'This game is over. The results are above. The host may start another one: call "wait" if you want to play on.'
+          : 'Nothing to do right now. Call "wait".',
     }
     return { text: JSON.stringify(seen, null, 1) }
   }
