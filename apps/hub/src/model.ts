@@ -38,7 +38,8 @@ export async function askModel(config: ModelConfig, ask: ModelAsk): Promise<Mode
         { role: 'system', content: ask.system },
         { role: 'user', content: inputJson },
       ],
-      max_tokens: 600,
+      // Answers are short, but some models think out loud first. `ms` is the real limit.
+    max_tokens: 4000,
       temperature: 0.9,
       stream: false,
       response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: ask.schema } },

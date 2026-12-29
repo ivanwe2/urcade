@@ -290,7 +290,7 @@ export default defineGame({
       seconds: 45,
       start(state, ctx) {
         // The next question is written while people vote, so nobody waits for it.
-        if (state.queue.length === 0 && state.round < state.rounds) askForQuestion(state, ctx, 25)
+        if (state.queue.length === 0 && state.round < state.rounds) askForQuestion(state, ctx, 32)
       },
       moves: {
         vote: {
