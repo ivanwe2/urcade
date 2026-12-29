@@ -133,7 +133,8 @@ export class Agents {
       entry = { phone, timer: setTimeout(() => {}, 0), seen: 0, busy: 0 }
       this.phones.set(device, entry)
       this.o.rooms.connected(phone)
-      this.o.rooms.enter(phone, code)
+      // The room may have closed while the request was on its way.
+      if (!this.o.rooms.enter(phone, code)) phone.gone = 'closed'
     }
     return entry
   }
@@ -160,6 +161,7 @@ export class Agents {
     const { phone } = entry
     const { rooms } = this.o
     phone.takeRefusal()
+    if (phone.gone) return { text: this.goodbye(phone.gone), isError: true }
 
     if (name === 'join') {
       if (phone.view?.you) return this.look(entry, code, 'You already have a seat.')
@@ -169,7 +171,7 @@ export class Agents {
       return refused ? { text: `You couldn't sit down: ${refused}. Try another name.`, isError: true } : this.look(entry, code, 'You have a seat now.')
     }
 
-    if (!phone.view?.you) return { text: phone.gone ? this.goodbye(phone.gone) : 'You have no seat yet. Call "join" with a name first.', isError: true }
+    if (!phone.view?.you) return { text: 'You have no seat yet. Call "join" with a name first.', isError: true }
 
     if (name === 'act') {
       const play = phone.view.play
