@@ -102,7 +102,11 @@ const checks = {
     const { code, said } = await install(files)
     if (code !== 0 || !said.includes('Installed')) throw new Error(`code ${code}: ${said}`)
     if (readdirSync(place.programs).length !== 1) throw new Error(`left behind: ${readdirSync(place.programs)}`)
-    if (windows && !existsSync(join(roaming, 'Microsoft/Windows/Start Menu/Programs/Urcade.lnk'))) throw new Error('not in the Start menu')
+    if (windows) {
+      const read = `[Console]::OutputEncoding = [Text.Encoding]::UTF8; (New-Object -ComObject Shell.Application).NameSpace('${join(roaming, 'Microsoft\\Windows\\Start Menu\\Programs')}').ParseName('Urcade.lnk').GetLink.Path`
+      const link = (await run(['powershell', '-NoProfile', '-Command', read])).said.trim()
+      if (link !== place.start) throw new Error(`the Start menu leads to: ${link}`)
+    }
     const mine = (await run([place.start, '--version'])).said.trim()
     if (mine !== version) throw new Error(`it says it's ${mine}`)
     const theirs = await run([tunnel, '--version'])
