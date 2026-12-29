@@ -50,6 +50,7 @@ One program holds the rooms and serves the pages. A game is one folder with its 
 | --- | --- |
 | [docs/making-a-game.md](docs/making-a-game.md) | **Start here to add a game** |
 | [docs/hosting.md](docs/hosting.md) | Running an evening, and what to do when something goes wrong |
+| [docs/testing-with-phones.md](docs/testing-with-phones.md) | A test round before the first real evening |
 | [docs/roadmap.md](docs/roadmap.md) | Versions, the rehearsal, risks |
 | [docs/architecture.md](docs/architecture.md) | Parts, roles, the game contract, messages |
 | [docs/security.md](docs/security.md) | Sessions and what we defend against |
