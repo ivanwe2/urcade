@@ -241,7 +241,7 @@ export class ModelSetup {
     const s = this.complete(d)
     if (!s) return { sample: null, ms: 0, why: 'bad-url' }
     const reply = await safely(this.connect(s), sampleAsk(lang))
-    if (!reply.ok) return { sample: null, ...withoutData(reply) }
+    if (!reply.ok) return { sample: null, ms: reply.ms, why: reply.why, ...(reply.status === undefined ? {} : { status: reply.status }) }
     const sample = readSample(reply.data)
     return { sample, ms: reply.ms, ...(sample ? {} : { why: 'not-json' }) }
   }

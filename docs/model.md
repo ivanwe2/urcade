@@ -2,7 +2,13 @@
 
 The model writes questions, answers and stories. It never decides rules, points or roles, and every game works with it off.
 
-It's reached through any OpenAI-compatible server: local (llama.cpp, Ollama, LM Studio) or cloud. The address, the key and the model's name are configuration.
+It's reached through any OpenAI-compatible server: local (llama.cpp, Ollama, LM Studio) or cloud. An admin [connects it on the server's page](hosting.md#the-ai-model).
+
+"Compatible" means something else everywhere, so `model-setup.ts` knows a few ways to ask and remembers the one that worked:
+
+- **Not thinking first** has a different switch at OpenRouter, DeepSeek, Ollama and the rest. The address decides which one is sent. A server that refuses it is asked again without.
+- **A schema** isn't known everywhere. Then it goes into the instructions, in words.
+- **Strict servers** get neither a temperature nor a limit.
 
 ## Rules for every request
 
@@ -20,7 +26,7 @@ It's reached through any OpenAI-compatible server: local (llama.cpp, Ollama, LM 
 
 By playing real rounds at the rehearsal. The bar: a tester finds the bot in no more than 10 of 20 rounds.
 
-**Speed matters as much as wit.** A comment has about 15 seconds. Tried in Bulgarian on 29 December 2026, with 7 requests at once: DeepSeek V4.1 Flash took 2 to 12 seconds, a local model that thinks first 25 to 90. Turn thinking off for a local model (`MODEL_EXTRA`), or it will mostly be too late and the written lines take over.
+**Speed matters as much as wit.** A comment has about 15 seconds. Tried in Bulgarian on 29 December 2026, with 7 requests at once: DeepSeek V4.1 Flash took 2 to 12 seconds, a local model that thinks first 25 to 90. Leave thinking off (it is by default, but not with `.env`: see `MODEL_EXTRA` there), or it will mostly be too late and the written lines take over.
 
 ## The host's voice
 

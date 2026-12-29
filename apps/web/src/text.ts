@@ -117,7 +117,7 @@ const en = {
   modelTrouble: (why: string, status?: number) => {
     if (why === 'bad-url') return "That doesn't look like an address."
     if (why === 'unreachable') return "Nobody answers there. Is it switched on? A model on the computer Urcade runs on has to listen to the network too. For Ollama: OLLAMA_HOST=0.0.0.0"
-    if (why === 'timeout') return 'It took too long. Try a smaller or faster model.'
+    if (why === 'timeout') return 'It took too long. Either the model is slow, or a firewall is in the way.'
     if (why === 'cut-off') return 'It thought for so long that it never got to an answer. Turn thinking off, or try another model.'
     if (why === 'empty' || why === 'not-json') return "It answered, but not in the form the games need. Try another model."
     if (status === 401 || status === 403) return 'The key is wrong or missing.'
@@ -268,7 +268,7 @@ const bg: typeof en = {
   modelTrouble: (why, status) => {
     if (why === 'bad-url') return 'Това не прилича на адрес.'
     if (why === 'unreachable') return 'Никой не отговаря на този адрес. Включен ли е? Ако моделът е на компютъра, на който върви Urcade, трябва да слуша и мрежата. За Ollama: OLLAMA_HOST=0.0.0.0'
-    if (why === 'timeout') return 'Отне твърде дълго. Опитай с по-малък или по-бърз модел.'
+    if (why === 'timeout') return 'Отне твърде дълго. Или моделът е бавен, или защитна стена спира връзката.'
     if (why === 'cut-off') return 'Мисли толкова дълго, че не стигна до отговор. Изключи мисленето или опитай с друг модел.'
     if (why === 'empty' || why === 'not-json') return 'Отговори, но не във формата, който трябва на игрите. Опитай с друг модел.'
     if (status === 401 || status === 403) return 'Ключът е грешен или липсва.'
