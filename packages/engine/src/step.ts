@@ -308,6 +308,7 @@ function command(out: StepResult, cmd: HostCommand, me: PlayerId, now: number, g
 
     case 'skip':
       if (room.status !== 'playing') throw new Refused('not-now')
+      if (cmd.no !== undefined && cmd.no !== room.running?.phaseNo) throw new Refused('too-late')
       return inGame(out, games, now, (play) => play?.skip())
 
     case 'end':

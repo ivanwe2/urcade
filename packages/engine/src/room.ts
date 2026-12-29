@@ -63,7 +63,6 @@ export type Running = {
   earliest: number
   moved: PlayerId[]
   asks: PendingAsk[]
-  nextAsk: number
   scores: Record<PlayerId, number>
   /** Since the last scoreboard. */
   gains: Gain[]
@@ -103,6 +102,8 @@ export type Room = {
   /** Points for the evening, across games. */
   evening: Record<PlayerId, number>
   games: number
+  /** Numbers for requests to the model. Never used twice in a room, so a late reply can't reach another game. */
+  nextAsk: number
   /** What each game wants to know the next time it's played here. */
   memory: Record<string, unknown>
   /** Randomness for the room. Every game gets a seed of its own from it. */
@@ -130,6 +131,7 @@ export function createRoom(o: { code: string; lang: Lang; seed: Seed; now: numbe
     results: null,
     evening: {},
     games: 0,
+    nextAsk: 1,
     memory: {},
     seed: [...o.seed],
     clock: { passed: 0, since: null },
@@ -143,7 +145,8 @@ export type HostCommand =
   | { do: 'start' }
   | { do: 'pause' }
   | { do: 'resume' }
-  | { do: 'skip' }
+  /** `no` is the phase the host saw. A tap that comes late doesn't skip the next one. */
+  | { do: 'skip'; no?: number | undefined }
   | { do: 'end' }
   | { do: 'lobby' }
   | { do: 'lang'; lang: Lang }

@@ -297,12 +297,7 @@ export class Rooms {
   }
 
   private askModel(code: string, ask: AskOut): void {
-    const game = this.rooms.get(code)?.games
-    void this.o.ask(ask).then((data) => {
-      // The numbers of requests start again with every game.
-      if (this.rooms.get(code)?.games !== game) return
-      this.dispatch(code, { type: 'reply', ask: ask.id, data })
-    })
+    void this.o.ask(ask).then((data) => this.dispatch(code, { type: 'reply', ask: ask.id, data }))
   }
 }
 

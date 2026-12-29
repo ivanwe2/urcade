@@ -36,7 +36,7 @@ export function HostMenu(p: { room: Connection; view: PhoneView; open: boolean; 
         <div className="flex flex-col gap-3">
           {view.status === 'playing' && <Button onClick={() => act({ do: 'pause' })}>{t.pause}</Button>}
           {view.status === 'paused' && <Button onClick={() => act({ do: 'resume' })}>{t.resume}</Button>}
-          {view.status === 'playing' && <Button kind="quiet" onClick={() => act({ do: 'skip' })}>{t.skip}</Button>}
+          {view.status === 'playing' && <Button kind="quiet" onClick={() => act({ do: 'skip', no: view.play?.phaseNo })}>{t.skip}</Button>}
           {!between && (
             <Button kind="danger" onClick={() => (sure === 'end' ? act({ do: 'end' }) : setSure('end'))}>
               {sure === 'end' ? t.endGameSure : t.endGame}

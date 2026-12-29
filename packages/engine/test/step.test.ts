@@ -210,6 +210,19 @@ describe('time', () => {
     expect(t.phase).toBe('reveal')
   })
 
+  test('nothing ends during a pause, whoever leaves', () => {
+    const t = table().join('a', 'b', 'c').start('highest')
+    t.move('a', 'pick', { n: 1 })
+    t.move('b', 'pick', { n: 2 })
+    t.host({ do: 'pause' })
+    t.send({ type: 'disconnect', device: 'c' })
+    t.wait(90)
+    expect(t.view('a').people[2]!.here).toBe('gone')
+    expect(t.phase).toBe('pick')
+    t.host({ do: 'resume' })
+    expect(t.phase).toBe('reveal')
+  })
+
   test('after a crash everyone has the same time left', () => {
     const t = table().join('a', 'b').start('highest').wait(10)
     const aliveAt = t.now
@@ -298,6 +311,15 @@ describe('the model', () => {
     expect(reply(t)).toBe('spare (spare)')
   })
 
+  test('a reply for a game that was ended never reaches the next one', () => {
+    const { t, ask } = start()
+    t.host({ do: 'end' })
+    const [next] = t.host({ do: 'start' }).asks
+    expect(next!.id).not.toBe(ask.id)
+    t.send({ type: 'reply', ask: ask.id, data: { word: 'old' } })
+    expect(reply(t)).toBeNull()
+  })
+
   test('after a restart open requests are asked again', () => {
     const { t, ask } = start()
     t.wait(4)
@@ -352,6 +374,16 @@ describe('the end', () => {
     expect(t.view('a').play!.view).toEqual({ times: 1 })
     t.wait(5)
     expect(t.start('counting').view('a').play!.view).toEqual({ times: 2 })
+  })
+
+  test('a late tap on skip does not skip the next phase', () => {
+    const t = table().join('a', 'b').start('highest')
+    const no = t.room.running!.phaseNo
+    t.wait(30)
+    expect(t.host({ do: 'skip', no }).refused).toBe('too-late')
+    expect(t.phase).toBe('reveal')
+    t.host({ do: 'skip', no: no + 1 })
+    expect(t.phase).toBe('pick')
   })
 
   test('skip goes where the game says', () => {
