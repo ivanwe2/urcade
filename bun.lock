@@ -23,6 +23,10 @@
         "vite": "^8.4.6",
       },
     },
+    "apps/desktop": {
+      "name": "@urcade/desktop",
+      "version": "0.0.0",
+    },
     "apps/hub": {
       "name": "@urcade/hub",
       "version": "0.0.0",
@@ -256,6 +260,8 @@
     "@typescript/typescript-win32-x64": ["@typescript/typescript-win32-x64@7.1.2", "", { "os": "win32", "cpu": "x64" }, "sha512-SNVdGaIOq1Ju3DwgbFp6ZgO3mLjR2Glav8VZkTVcfl3yrVVnU5XXKHLHzSNuuQzh/eB72A/+ekqeJ3vr8ofvgQ=="],
 
     "@urcade/cli": ["@urcade/cli@workspace:packages/cli"],
+
+    "@urcade/desktop": ["@urcade/desktop@workspace:apps/desktop"],
 
     "@urcade/engine": ["@urcade/engine@workspace:packages/engine"],
 
