@@ -2,13 +2,13 @@
 
 | Version | What someone can do | Main pieces |
 | --- | --- | --- |
-| **0.1 First playable** | Friends scan a QR and play both games | Contract, engine, hub, roles, lobby, scoreboard, two games. [Plan](plans/v0.1.md) |
-| **0.2 Anyone can run it** | One download or one Docker command | Files for Windows, macOS and Linux, published image, shared screen, AI narrator, joining a running game, voting on the next game |
-| **0.3 Anyone can add a game** | Drop in a folder; an agent builds one from a description | SDK package, template, skill, sandbox for rules and screens |
-| **0.4 Agents at the table** | Your own AI takes a seat | MCP endpoint, seat codes |
+| **0.1 First playable** | Friends scan a QR and play both games | Done. [Plan](plans/v0.1.md) |
+| **0.2 A better evening** | The AI host talks, latecomers get in, your own AI takes a seat, and one guide shows how to add a game | [Plan](plans/v0.2.md) |
+| **0.3 Anyone can run it** | One download or one Docker command | Files for Windows, macOS and Linux, published image, AI model set up in the browser, voting on the next game |
+| **0.4 Games by other people** | Drop in somebody else's folder without trusting it | SDK package, sandbox for rules and screens |
 | **0.5 No server** | Open a web page, be the host | Engine in the browser, WebRTC |
 | **1.0** | Games keep working after updates | Contract frozen, versioned |
-| Later | | Bluetooth in a native app, voice, PixiJS, drawn characters, [the study](study.md) |
+| Later | | A second engine mode for action games, Bluetooth in a native app, voice, drawn characters, [the study](study.md) |
 
 ## First evening: New Year
 
