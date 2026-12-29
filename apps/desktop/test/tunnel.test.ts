@@ -34,14 +34,14 @@ test('starts, says where to ask for the address, and stops for good', async () =
   t.start(4321)
   expect(t.state).toBe('starting')
   await until(t, 'on')
-  expect(await (await fetch(`${t.metrics}/quicktunnel`)).json()).toEqual({ hostname: 'for-4321.trycloudflare.com' })
+  expect(await (await fetch(`${t.metrics}/quicktunnel`)).json()).toEqual({ hostname: 'for-4321.tunnel.invalid' })
   const { pid } = await told(t)
   await t.stop()
   expect([t.state, t.metrics]).toEqual(['off', null])
   expect(alive(pid)).toBe(false)
   t.start(4322)
   await until(t, 'on')
-  expect(await (await fetch(`${t.metrics}/quicktunnel`)).json()).toEqual({ hostname: 'for-4322.trycloudflare.com' })
+  expect(await (await fetch(`${t.metrics}/quicktunnel`)).json()).toEqual({ hostname: 'for-4322.tunnel.invalid' })
 })
 
 test("somebody's own Cloudflare settings don't get in the way", async () => {

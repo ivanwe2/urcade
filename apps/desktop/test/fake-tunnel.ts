@@ -9,7 +9,7 @@ Bun.serve({
   fetch(req) {
     const { pathname } = new URL(req.url)
     if (pathname === '/ready') return Response.json({ readyConnections: how === 'stuck' ? 0 : 1 })
-    if (pathname === '/quicktunnel') return Response.json({ hostname: `for-${new URL(after('--url')).port}.trycloudflare.com` })
+    if (pathname === '/quicktunnel') return Response.json({ hostname: `for-${new URL(after('--url')).port}.tunnel.invalid` })
     return Response.json({ pid: process.pid, args, env: Object.keys(process.env) })
   },
 })
