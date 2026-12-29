@@ -155,10 +155,12 @@ function writtenRemark(state: State, round: Round, ctx: Ctx): string {
     : bot.liked > 0 ? ['botloved', null]
     : loved && loved.liked >= 2 ? ['loved', loved.by]
     : ['plain', null]
-  // The same joke twice in an evening is worse than one that fits less.
-  const lines = (m: Moment) => remarks[ctx.lang][m].map((line) => line(who ? nameOf(ctx, who) : ''))
-  const fresh = [lines(moment), lines('plain')].map((all) => all.filter((line) => !state.remarks.includes(line))).find((all) => all.length > 0)
-  return ctx.random.pick(fresh ?? lines(moment))
+  const name = who ? nameOf(ctx, who) : ''
+  const lines = (m: Moment) => remarks[ctx.lang][m].map((line) => line(name))
+  // The same joke twice is worse than one that fits less, and so is the same person twice in a row.
+  const again = name !== '' && state.remarks.at(-1)?.includes(name)
+  const fresh = [again ? [] : lines(moment), lines('plain')].map((all) => all.filter((line) => !state.remarks.includes(line)))
+  return ctx.random.pick(fresh.find((all) => all.length > 0) ?? lines('plain'))
 }
 
 /** The host writes its line while the answers turn over, so nobody waits for it. */

@@ -29,6 +29,7 @@ const pages = [
 ]
 
 const wrong = new Set<string>()
+const known = new Set<string>()
 const files: string[] = []
 for (const { size, page } of pages) {
   page.on('pageerror', (e) => wrong.add(`${size}: the page broke: ${e.message}`))
@@ -45,11 +46,11 @@ const measure = (page: Page) =>
     const over = document.documentElement.scrollWidth - innerWidth
     if (over > 0) found.push(`scrolls sideways by ${over} px`)
     const name = (e: Element) => `"${(e.getAttribute('aria-label') ?? e.textContent ?? '').trim().slice(0, 30)}"`
-    for (const e of document.querySelectorAll('main button, main a, main input')) {
+    for (const e of document.querySelectorAll('button, a, input')) {
       const { width, height } = e.getBoundingClientRect()
       if (height > 0 && (height < 44 || width < 40)) found.push(`${name(e)} is only ${Math.round(width)}×${Math.round(height)} px, a finger needs 44`)
     }
-    for (const e of document.querySelectorAll('main *')) {
+    for (const e of document.querySelectorAll('body *')) {
       const box = e.getBoundingClientRect()
       if (e.children.length === 0 && e.textContent?.trim() && box.width > 0 && (box.right > innerWidth + 1 || box.left < -1)) found.push(`${name(e)} hangs over the edge`)
     }
@@ -66,7 +67,12 @@ async function shoot(what: string): Promise<void> {
     const file = join(out, `${String(count).padStart(2, '0')}-${what}-${size}.png`)
     await page.screenshot({ path: file, fullPage: true })
     files.push(file)
-    for (const problem of await measure(page)) wrong.add(`${what}, ${size}: ${problem}`)
+    for (const problem of await measure(page)) {
+      // Once is enough for something that's wrong on every screen.
+      if (known.has(size + problem)) continue
+      known.add(size + problem)
+      wrong.add(`${what}, ${size}: ${problem}`)
+    }
   }
 }
 
