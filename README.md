@@ -10,6 +10,7 @@
 | --- | --- | --- |
 | [Who's the Bot](games/whobot/RULES.md) | 4–20 | Everyone answers the same question, and so does an AI. Find its answer |
 | [Mafia](games/mafia/RULES.md) | 6–20 | The server is the narrator, so everybody plays |
+| [Two Truths and a Lie](games/truths/RULES.md) | 3–20 | Everybody lies once. Find out where. Needs no AI |
 
 Every game is playable in Bulgarian and English.
 

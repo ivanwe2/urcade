@@ -379,6 +379,21 @@ describe('the host', () => {
     for (let i = 1; i < lines.length; i++) expect(lines[i]!.includes('boris') && lines[i - 1]!.includes('boris')).toBe(false)
   })
 
+  test('a joke is told once, whoever it is about', () => {
+    const p = new Party(6, { length: 'normal' })
+    p.prepare()
+    for (let i = 0; i < 6000 && p.t.room.status === 'playing'; i++) {
+      if (p.phase === 'write') for (const who of p.who) p.move(who, 'answer', { text: `${who} says` })
+      const suspect = p.who[(p.t.room.running ? p.state.round : 0) % 6] ?? 'ana'
+      if (p.phase === 'vote') for (const who of p.who) p.move(who, 'vote', { bot: p.answerOf(who === suspect ? 'bot' : suspect), favourite: null })
+      if (p.t.room.running) lines = p.state.remarks
+      p.wait(1)
+    }
+    const jokes = lines.map((l) => p.who.reduce((text, name) => text.replaceAll(name, '*'), l))
+    expect(jokes.length).toBeGreaterThanOrEqual(4)
+    expect(new Set(jokes).size).toBe(jokes.length)
+  })
+
   test('never tells the same written joke twice in a game', () => {
     const p = new Party(4, { length: 'normal' })
     p.prepare()
