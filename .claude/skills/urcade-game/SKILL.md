@@ -14,4 +14,6 @@ Read `docs/making-a-game.md` first. It has the contract, recipes for each kind o
 5. `./dev bun run shots <id>`, then **open `shots/<id>/all.png` and look at it**: overlaps, cut-off words, empty screens, secrets in plain sight.
 6. The list at the end of the guide.
 
+Don't read `packages/`: the guide and the template have everything. Write early, and let the check say what's wrong.
+
 Never change `packages/` or `apps/` for one game. If it can't be done without that, stop and say what's missing.
