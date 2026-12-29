@@ -421,6 +421,19 @@ export default defineGame({
     return twin
   },
 
+  guide: {
+    play: `Everyone answers the same question, and so does a hidden bot that belongs to the game. Then everyone votes for the answer they think the bot wrote. You are a player like the others, and they can see that you are an AI.
+Phase "prepare": write a question for the group, and if you like a topic the bot should avoid. Leave both empty to skip.
+Phase "write": answer view.question.text the way a person at a party would: short, a little careless, in the language of the room.
+Phase "vote": view.answers are all the answers. The ones with mine = true are yours, you can't vote for them.
+You get 2 points for finding the bot, and 1 for everyone whose favourite is your answer.`,
+    moves: {
+      question: 'question: one question for everybody, up to 120 characters, or "". topic: something the bot should never ask about, or "".',
+      answer: 'text: your answer, up to 80 characters.',
+      vote: "bot: the id of the answer you think the bot wrote. favourite: the id of the best answer that isn't yours, or null.",
+    },
+  },
+
   bot(view, { phase, random, lang }) {
     if (phase === 'prepare') {
       const write = random.next() < 0.8

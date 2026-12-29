@@ -141,6 +141,11 @@ export type GameDef<S, V, M, A> = {
    * Their view has to stay the same. null says that this game deals no secrets.
    */
   twin: null | ((state: S, viewer: Viewer, random: Random) => S)
+  /**
+   * For AI agents that take a seat, in English: what the game is about and what each move does.
+   * They see the view as JSON and the schema of every move, but nobody's screens.
+   */
+  guide: { play: string; moves: Record<string, string> }
   /** What a made-up player does. null means nothing right now. */
   bot(view: V, info: Viewer & { random: Random }): { move: string; input: unknown } | null
 }

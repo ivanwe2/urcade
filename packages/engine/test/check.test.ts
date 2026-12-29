@@ -54,7 +54,7 @@ function good() {
       const roles = random.shuffle(others.map((id) => state.roles[id]!))
       return { ...state, roles: { ...state.roles, ...Object.fromEntries(others.map((id, i) => [id, roles[i]!])) } }
     },
-    bot: (_view, { phase, random }) => (phase === 'pick' ? { move: 'pick', input: { n: random.int(1, 5) } } : null),
+    guide: { play: '', moves: {} }, bot: (_view, { phase, random }) => (phase === 'pick' ? { move: 'pick', input: { n: random.int(1, 5) } } : null),
   })
 }
 

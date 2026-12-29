@@ -5,6 +5,7 @@ export const GRACE_MS = 60_000
 /** How long a room without anyone in it is kept. */
 export const EMPTY_MS = 15 * 60_000
 export const MAX_SEATS = 24
+export const MAX_AGENTS = 4
 
 export type Seat = {
   id: PlayerId
@@ -100,6 +101,8 @@ export type Room = {
   /** The first seat with `mayHost` that's here. Without one, whoever has been here longest. */
   host: PlayerId | null
   banned: string[]
+  /** Devices of AI agents the host has invited. */
+  agents: string[]
   /** Nobody new gets in, not even to watch. */
   locked: boolean
   chosen: { game: string; options: Record<string, string> } | null
@@ -131,6 +134,7 @@ export function createRoom(o: { code: string; lang: Lang; seed: Seed; now: numbe
     nextSeat: 1,
     host: null,
     banned: [],
+    agents: [],
     locked: false,
     chosen: null,
     running: null,
@@ -160,7 +164,7 @@ export type HostCommand =
   | { do: 'remove'; seat: PlayerId }
 
 export type RoomEvent =
-  | { type: 'join'; device: string; name: string; avatar: string; mayHost?: boolean; agent?: boolean }
+  | { type: 'join'; device: string; name: string; avatar: string; mayHost?: boolean }
   | { type: 'connect'; device: string }
   | { type: 'disconnect'; device: string }
   | { type: 'move'; device: string; id: string; phaseNo: number; move: string; input: unknown }
@@ -169,6 +173,8 @@ export type RoomEvent =
   | { type: 'handover'; seat: PlayerId; device: string }
   /** What the model said, already parsed. null when it failed. */
   | { type: 'reply'; ask: number; data: unknown }
+  /** The host invites an AI agent. The hub made its key. */
+  | { type: 'invite'; device: string }
   | { type: 'alarm' }
   /** Showing the game failed, so its rules can't be trusted either. */
   | { type: 'broke' }

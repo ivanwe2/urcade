@@ -1,4 +1,5 @@
 import type { Cue, Game, Lang, PlayerId } from '@urcade/sdk'
+import { z } from '@urcade/sdk'
 import { gameTime, phaseOf, viewerOf, whoMayMove } from './play.ts'
 import type { BoardRow, Room } from './room.ts'
 import { placesOf } from './scores.ts'
@@ -60,6 +61,18 @@ export type PhoneView = {
 }
 
 const letsIn = (game: Game) => Object.values(game.phases as Record<string, { letIn?: boolean }>).some((p) => p.letIn)
+
+/** The moves this seat can make right now, with the shape of their input. For AI agents. */
+export function openMoves(room: Room, device: string, games: Games): { name: string; input: unknown }[] {
+  const { running } = room
+  const seat = room.seats.find((s) => s.device === device)
+  const game = running && games[running.id]
+  if (!running || !game || !seat || room.status !== 'playing' || !whoMayMove(game, room, running).includes(seat.id)) return []
+  const moved = running.moved.includes(seat.id)
+  return Object.entries(phaseOf(game, running.phase).moves ?? {})
+    .filter(([, move]) => !moved || move.change)
+    .map(([name, move]) => ({ name, input: z.toJSONSchema(move.input) }))
+}
 
 /** What the seat of this device may see. Without a seat, or with null: what everyone may see. */
 export function phoneView(room: Room, device: string | null, now: number, games: Games): PhoneView {

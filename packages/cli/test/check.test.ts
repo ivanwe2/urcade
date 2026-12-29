@@ -5,7 +5,7 @@ import { check, parseCheck } from '../src/check.ts'
 const fine = defineGame({
   id: 'fine', name: { en: 'Fine', bg: 'Добра' }, players: [1, 3],
   setup: () => ({}), start: 'a', phases: { a: { seconds: 5, end: (_s, ctx) => ctx.finish() } },
-  view: () => ({}), twin: null, bot: () => null,
+  view: () => ({}), twin: null, guide: { play: '', moves: {} }, bot: () => null,
 }) as Game
 const broken: Game = { ...fine, id: 'broken', setup: () => { throw new Error('boom') } }
 

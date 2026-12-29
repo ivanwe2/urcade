@@ -134,5 +134,5 @@ export const notes = defineGame({
   back: (state, player) => void state.left.push(`+${player}`),
   view: (state, { player }) => ({ mine: player ? state.notes[player] : null, reply: state.reply }),
   twin: null,
-  bot: () => null,
+  guide: { play: '', moves: {} }, bot: () => null,
 })

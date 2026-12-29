@@ -345,7 +345,7 @@ describe('people who come late', () => {
       rest: { seconds: 5, end: (state, ctx) => { if (state.round === 3) return ctx.finish(); ctx.say(null); return 'play' } },
     },
     joined: (state, player) => void state.joined.push(player),
-    view: (state) => state, twin: null, bot: () => ({ move: 'go', input: {} }),
+    view: (state) => state, twin: null, guide: { play: '', moves: {} }, bot: () => ({ move: 'go', input: {} }),
   })
   const late = () => new Table({ rounds }).join('a', 'b').start('rounds')
 
@@ -399,12 +399,27 @@ describe('people who come late', () => {
 describe('AI players', () => {
   const withAgent = () => {
     const t = table().join('a')
-    t.send({ type: 'join', device: 'bot', name: 'Claude', avatar: 'owl', agent: true, mayHost: true })
+    t.send({ type: 'invite', device: 'bot' })
+    t.send({ type: 'join', device: 'bot', name: 'Claude', avatar: 'owl', mayHost: true })
     return t
   }
 
   test('everyone can see what they are', () => {
     expect(withAgent().view('a').people.map((p) => p.agent)).toEqual([false, true])
+  })
+
+  test('one open invitation at a time, four agents at most, and a locked room is no problem', () => {
+    const t = table().join('a')
+    t.send({ type: 'invite', device: 'old' })
+    t.host({ do: 'lock', on: true })
+    for (let i = 1; i <= 4; i++) {
+      expect(t.send({ type: 'invite', device: `ai${i}` }).refused).toBeUndefined()
+      expect(t.send({ type: 'join', device: `ai${i}`, name: `AI ${i}`, avatar: 'owl' }).refused).toBeUndefined()
+    }
+    expect(t.room.agents).toEqual(['ai1', 'ai2', 'ai3', 'ai4'])
+    expect(t.send({ type: 'invite', device: 'ai5' }).refused).toBe('too-many-agents')
+    t.host({ do: 'remove', seat: 'p3' })
+    expect(t.send({ type: 'invite', device: 'ai5' }).refused).toBeUndefined()
   })
 
   test('they never become the host, and never play on alone', () => {
@@ -441,7 +456,7 @@ describe('the end', () => {
       id: 'broken', name: { en: 'Broken', bg: 'Счупена' }, players: [1, 9],
       setup: () => ({}), start: 'a',
       phases: { a: { seconds: 5, moves: { go: { input: z.object({}), run() {} } }, end: () => 'nowhere' } },
-      view: () => ({}), twin: null, bot: () => null,
+      view: () => ({}), twin: null, guide: { play: '', moves: {} }, bot: () => null,
     })
     const t = new Table({ broken }).join('a', 'b').start('broken')
     t.wait(5)
@@ -459,7 +474,7 @@ describe('the end', () => {
         return { times }
       },
       start: 'a', phases: { a: { seconds: 5, end: (_s, ctx) => ctx.finish() } },
-      view: (s) => s, twin: null, bot: () => null,
+      view: (s) => s, twin: null, guide: { play: '', moves: {} }, bot: () => null,
     })
     const t = new Table({ counting }).join('a').start('counting')
     expect(t.view('a').play!.view).toEqual({ times: 1 })
@@ -490,7 +505,7 @@ test('two names for one object come apart at once, not only after a restart', ()
     id: 'twice', name: { en: 'Twice', bg: 'Два пъти' }, players: [1, 9],
     setup: () => { const one = { n: 0 }; return { a: one, b: one } },
     start: 'x', phases: { x: { seconds: 5, end: (s) => { s.a.n++; return 'x' } } },
-    view: (s) => ({ a: s.a.n, b: s.b.n }), twin: null, bot: () => null,
+    view: (s) => ({ a: s.a.n, b: s.b.n }), twin: null, guide: { play: '', moves: {} }, bot: () => null,
   })
   const t = new Table({ twice }).join('a')
   t.host({ do: 'choose', game: 'twice' })

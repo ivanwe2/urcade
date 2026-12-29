@@ -28,6 +28,8 @@ export const clientMessage = z.discriminatedUnion('t', [
   z.object({ t: z.literal('handover'), seat }),
   /** Another phone uses such a code. */
   z.object({ t: z.literal('claim'), code: z.string().max(16) }),
+  /** The host wants a seat for an AI agent. */
+  z.object({ t: z.literal('invite') }),
   z.object({ t: z.literal('ping') }),
 ])
 export type ClientMessage = z.infer<typeof clientMessage>
@@ -38,5 +40,7 @@ export type ServerMessage =
   /** Something was refused. `id` is the move's. */
   | { t: 'no'; code: string; id?: string }
   | { t: 'handover'; seat: string; code: string; until: number }
+  /** The secret part of the address an AI agent connects to: /mcp/<key> */
+  | { t: 'invite'; key: string }
   | { t: 'bye'; why: 'replaced' | 'removed' | 'moved' | 'closed' }
   | { t: 'pong' }

@@ -322,6 +322,21 @@ export default defineGame({
     return twin
   },
 
+  guide: {
+    play: `Mafia. view.role is your secret role: wolf, seer, doctor or villager. Wolves kill someone every night, the village votes someone out every day. The village wins when no wolves are left, the wolves win when they are half of the living.
+Phase "deal": read your role, then "ready".
+Phase "night": everyone chooses one person from view.targets. Wolves a victim (view.pack are the other wolves, view.packPicks what they chose), the seer someone to check, the doctor someone to protect, a villager who they suspect.
+Phase "morning": view.news says what happened. For the seer, view.checked is the answer.
+Phase "talk": people talk in the room, and you can't hear them. Use "ready" when you have made up your mind.
+Phase "vote": vote for someone to leave, or "nobody". The dead have one last vote.
+Never tell anyone your role in another way.`,
+    moves: {
+      ready: 'No input.',
+      choose: 'target: the id of a person from view.targets, such as "p3". You may change it until the night is over.',
+      vote: 'target: the id of a living person, or "nobody".',
+    },
+  },
+
   bot(view, { phase, player, random }) {
     if (phase === 'deal' || phase === 'talk') return { move: 'ready', input: {} }
     if (phase === 'night') return view.targets.length ? { move: 'choose', input: { target: random.pick(view.targets) } } : null

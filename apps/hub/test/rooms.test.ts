@@ -171,7 +171,7 @@ describe('games', () => {
       setup: () => ({ n: 0 }), start: 'a',
       phases: { a: { seconds: 60, moves: { go: { input: z.object({}), run: (s) => void s.n++, change: true } }, done: () => false, end: (_s, ctx) => ctx.finish() } },
       view: (s) => { if (s.n > 0) throw new Error('secret answer'); return {} },
-      twin: null, bot: () => null,
+      twin: null, guide: { play: '', moves: {} }, bot: () => null,
     }) as Game
     w = new World({ games: { ...games, blind } })
     const { people } = await w.party(2)
