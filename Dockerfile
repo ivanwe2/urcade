@@ -6,7 +6,8 @@ RUN bun install --frozen-lockfile && bun run build
 # One file for the hub, so the image needs no packages.
 RUN bun build apps/hub/src/main.ts apps/hub/src/admin-link.ts --target=bun --outdir=/out/hub --sourcemap=linked \
   && cp -r apps/web/dist /out/web \
-  && printf '{"private":true,"scripts":{"admin-link":"bun hub/admin-link.js"}}' > /out/package.json
+  && bun build packages/cli/src/index.ts --target=bun --outfile=/out/hub/cli.js \
+  && printf '{"private":true,"scripts":{"admin-link":"bun hub/admin-link.js","bots":"bun hub/cli.js bots"}}' > /out/package.json
 
 FROM oven/bun:1.5-slim
 WORKDIR /app
