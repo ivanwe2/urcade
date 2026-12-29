@@ -1,26 +1,35 @@
 # Two Truths and a Lie
 
-3 to 20 players. Everyone answers the same question, then votes for the best answer. 3 rounds, about 5 minutes.
+3 to 20 players. Everyone writes two truths and a lie about themselves. Then the others look for the lie, one person at a time. About 8 minutes, and it needs no AI.
 
 ## Phases
 
 | Phase | Time | What happens |
 | --- | --- | --- |
-| `write` | 60 s | Everyone answers in up to 80 characters. Latecomers get in here |
-| `vote` | 30 s | The answers without names, mixed. Pick the best one that isn't yours |
-| `reveal` | 10 s | Who wrote what, and the scoreboard |
+| `write` | 120 s | Everyone writes two true statements and one lie, each up to 90 characters. Doing nothing is fine |
+| `guess` | 40 s | One person's three statements, mixed. Everyone else picks the one they think is the lie. The author defends themselves out loud |
+| `reveal` | 12 s | Which one was the lie, who fell for what, and the scoreboard |
+
+`guess` and `reveal` repeat for each author: at most 8, chosen at random.
 
 ## Points
 
-One for every vote your answer gets.
+- 2 for finding the lie
+- 1 for the author for everyone who picked a true statement
+
+**Awards:** `liar`, best liar: fooled the most people. `detective`: found the most lies. Shared by two at most, and nobody gets one with zero.
 
 ## Secret until the reveal
 
-Who wrote which answer, and who voted for what.
+Which statement is the lie, for everyone but the author. And who picked what.
 
 ## Edge cases
 
 | Case | What happens |
 | --- | --- |
-| Fewer than 2 answers | No vote, on to the reveal |
-| Somebody leaves | Their answer stays |
+| Nobody wrote anything | The game ends |
+| The author has left | Their round is played anyway |
+| Somebody comes late | They get in when the next `guess` begins, and can only guess |
+| Two statements are the same | Refused with `same-twice` |
+| One is empty | Refused with `empty` |
+| The author picks | Refused, because only the others may move |
