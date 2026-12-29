@@ -2,7 +2,7 @@ import { Resolver, resolve4, resolveNs } from 'node:dns/promises'
 
 /**
  * Whether the internet can find a name. A new public address needs a while until it's in the DNS: usually
- * seconds, on a busy evening up to 20 minutes. "no" only when the servers in charge say there's no such name.
+ * seconds, on a busy evening up to half an hour. "no" only when the servers in charge say there's no such name.
  */
 export type Known = 'yes' | 'no' | 'unsure'
 

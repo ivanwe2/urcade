@@ -8,7 +8,7 @@
 
 **Two ways in, one at a time.** The front door listens only to this computer, so no firewall asks anything. The tunnel gets a door of its own, and only there Cloudflare's word about a visitor's address is believed. "Only this Wi-Fi" closes that one and opens a door on the home network instead. It can be switched only at the computer itself.
 
-**An address is shown once phones can use it.** Cloudflare's program reports success before the internet knows the new address. That [usually takes seconds and sometimes 20 minutes](https://github.com/cloudflare/cloudflared/issues/1835). We ask the name servers in charge directly, because a normal one would remember the first "no" for a while and keep phones on the same Wi-Fi out. A new tunnel wouldn't help: it gets a new name, and the wait starts again.
+**An address is shown once phones can use it.** Cloudflare's program reports success before the internet knows the new address. That [usually takes seconds and sometimes 20 minutes or more](https://github.com/cloudflare/cloudflared/issues/1835). We ask the name servers in charge directly, because a normal one would remember the first "no" for a while and keep phones on the same Wi-Fi out. A new tunnel wouldn't help: it gets a new name, and the wait starts again.
 
 **When we can't tell, we believe the address.** Only "there is no such name" and somebody else's answer count as a no. Trouble in our own network must never take away an address that works.
 

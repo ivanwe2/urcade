@@ -32,7 +32,7 @@ Your server's page opens in the browser. Open a room, and let everyone scan the 
 
 | | |
 | --- | --- |
-| **From anywhere** | Through Cloudflare's quick tunnel. The address is new every time. The code appears once phones can use it: after seconds, on a busy evening after up to 20 minutes. So start Urcade before your guests arrive |
+| **From anywhere** | Through Cloudflare's quick tunnel. The address is new every time. The code appears once phones can use it: after seconds, on a busy evening after up to half an hour. So start Urcade before your guests arrive |
 | **Only this Wi-Fi** | At once, and without the internet. Windows may ask whether Urcade can use the network: allow it for private networks. Phones may dim their screens |
 
 **Downloaded by hand?** Take the file for your computer from the [release page](https://github.com/ivanwe2/urcade/releases/latest) and unpack it first. Windows and macOS don't know who made it, and say so:
@@ -121,7 +121,7 @@ Prefer a file? `MODEL_URL`, `MODEL_NAME` and `MODEL_KEY` in `.env` still work, s
 
 | | Good for | Know this |
 | --- | --- | --- |
-| **Quick tunnel** (`--profile share`) | A first try. No account | Cloudflare promises nothing. A new address takes seconds to work, on a busy evening up to 20 minutes, and the page says when it does. It changes when the tunnel restarts. Then everyone has to scan again, and the host gives the seats back with a code |
+| **Quick tunnel** (`--profile share`) | A first try. No account | Cloudflare promises nothing. A new address takes seconds to work, on a busy evening up to half an hour, and the page says when it does. It changes when the tunnel restarts. Then everyone has to scan again, and the host gives the seats back with a code |
 | **Tailscale Funnel** (`--profile funnel`) | Regular evenings | The address stays, so phones keep their seats and their names. Needs a free account |
 | **A proxy of your own** | You have a domain already | Point it at port 8080 and set `URCADE_URL`. Set `TRUST_PROXY` to its address as the hub sees it |
 | **Home Wi-Fi** | When the internet is down | Open `http://<this computer's address>:8080` and set `URCADE_URL` to it. Phones may dim their screens |

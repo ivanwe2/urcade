@@ -127,7 +127,7 @@ async function start(): Promise<void> {
   address.watch(() => {
     const url = address.get()
     if (url) console.log(`Phones can use ${url}`)
-    else if (address.waiting()) console.log('A public address is on its way. That takes seconds, on a busy evening up to 20 minutes.')
+    else if (address.waiting()) console.log('A public address is on its way. That takes seconds, on a busy evening up to half an hour.')
     hub.addressChanged()
   }, 3000)
   const awake = new Awake()
