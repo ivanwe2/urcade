@@ -56,7 +56,7 @@ export const duel = defineGame({
   },
   view: (state, { player }) => ({ pair: state.pair, turn: state.pair[state.turn], left: state.left, mine: state.pair[state.turn] === player }),
   twin: null,
-  guide: { play: '', moves: {} }, bot: (view, { random }) => (view.mine ? { move: 'take', input: { n: random.int(1, Math.min(3, view.left)) } } : null),
+  guide: { play: 'Take 1 to 3 sticks. Whoever takes the last one loses.', moves: { take: 'n: how many' } }, bot: (view, { random }) => (view.mine ? { move: 'take', input: { n: random.int(1, Math.min(3, view.left)) } } : null),
 })
 
 /** Two teams, one right answer, and the fastest get more. Latecomers join the smaller team. */
@@ -119,7 +119,7 @@ export const quiz = defineGame({
     right: phase === 'answer' ? state.sum[0] * state.sum[1] : null,
   }),
   twin: null,
-  guide: { play: '', moves: {} }, bot: (view, { phase, random }) => (phase === 'ask' ? { move: 'answer', input: { n: random.next() < 0.6 ? view.sum[0] * view.sum[1] : random.int(4, 81) } } : null),
+  guide: { play: 'Multiply, fast.', moves: { answer: 'n: the product' } }, bot: (view, { phase, random }) => (phase === 'ask' ? { move: 'answer', input: { n: random.next() < 0.6 ? view.sum[0] * view.sum[1] : random.int(4, 81) } } : null),
 })
 
 type Stroke = number[]
@@ -195,7 +195,7 @@ export const draw = defineGame({
     twin.right = twin.right.filter(() => false)
     return twin
   },
-  guide: { play: '', moves: {} }, bot(view, { phase, player, random }) {
+  guide: { play: 'Draw the word, or guess it.', moves: { picture: 'strokes', guess: 'word' } }, bot(view, { phase, player, random }) {
     if (phase === 'draw' && player === view.artist) {
       return { move: 'picture', input: { strokes: Array.from({ length: random.int(1, 5) }, () => Array.from({ length: 2 * random.int(2, 20) }, () => random.int(0, 255))) } }
     }

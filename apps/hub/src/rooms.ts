@@ -1,9 +1,9 @@
 import {
-  createRoom, nextAlarm, phoneView, step,
+  createRoom, gameTime, nextAlarm, phoneView, step,
   type AskOut, type Games, type HostCommand, type Room, type RoomEvent, type ServerMessage,
 } from '@urcade/engine'
 import type { Lang, Seed } from '@urcade/sdk'
-import { cleanCode, newCode } from './secrets.ts'
+import { cleanCode, hashKey, newCode, newKey } from './secrets.ts'
 import type { Store } from './store.ts'
 
 const CODE_LENGTH = 5
@@ -42,6 +42,8 @@ export class Rooms {
   private readonly handovers = new Map<string, { room: string; seat: string; until: number }>()
   /** What was saved last, so nothing is written or sent when nothing has changed. */
   private readonly saved = new Map<string, string>()
+  /** What each phone was shown last. A phone gets a view only when there's something new for it. */
+  private readonly shown = new WeakMap<Phone, string>()
 
   constructor(o: RoomsOptions) {
     this.o = o
@@ -79,6 +81,22 @@ export class Rooms {
     this.save(room)
     this.schedule(room)
     return code
+  }
+
+  /** The room that has invited this AI agent. */
+  roomOfAgent(device: string): string | null {
+    for (const room of this.rooms.values()) if (room.agents.includes(device) && !room.banned.includes(device)) return room.code
+    return null
+  }
+
+  /** For the agents' seats, which need the schema of the moves. Never sent anywhere as it is. */
+  peek(code: string): Room | undefined {
+    return this.rooms.get(code)
+  }
+
+  secondsLeft(code: string): number | null {
+    const room = this.rooms.get(code)
+    return room?.running ? Math.max(0, Math.round((room.running.endsAt - gameTime(room, this.o.now())) / 1000)) : null
   }
 
   hasAnySeat(device: string): boolean {
@@ -156,7 +174,10 @@ export class Rooms {
       phone.bye('removed')
     } else if (room.seats.some((s) => s.device === phone.device)) {
       this.dispatch(code, { type: 'connect', device: phone.device })
-    } else this.show(phone)
+    } else {
+      this.shown.delete(phone)
+      this.show(phone)
+    }
     return true
   }
 
@@ -194,6 +215,17 @@ export class Rooms {
     const until = now + HANDOVER_MS
     this.handovers.set(code, { room: room.code, seat, until })
     phone.send({ t: 'handover', seat, code, until })
+  }
+
+  /** A key for an AI agent's seat. It dies with the room, or when the host removes the seat. */
+  invite(phone: Phone): void {
+    const room = phone.room ? this.rooms.get(phone.room) : undefined
+    const me = room?.seats.find((s) => s.device === phone.device)
+    if (!room || !me || me.id !== room.host) return phone.send({ t: 'no', code: 'not-host' })
+    const key = newKey()
+    const refused = this.dispatch(room.code, { type: 'invite', device: hashKey(key) })
+    if (refused) return phone.send({ t: 'no', code: refused })
+    phone.send({ t: 'invite', key })
   }
 
   /** false when the code is wrong, used or too old. */
@@ -269,7 +301,12 @@ export class Rooms {
       if (room.running) this.dispatch(room.code, { type: 'broke' })
       return
     }
-    phone.send({ t: 'room', view, address: this.o.address() })
+    const message = { t: 'room', view, address: this.o.address() } as const
+    // Time passes on the phone by itself, so that alone is nothing new.
+    const text = JSON.stringify({ ...message, view: { ...view, play: view.play && { ...view.play, left: 0 } } })
+    if (this.shown.get(phone) === text) return
+    this.shown.set(phone, text)
+    phone.send(message)
   }
 
   private showRoom(code: string): void {
@@ -278,7 +315,9 @@ export class Rooms {
 
   private showOne(device: string): void {
     const phone = this.phones.get(device)
-    if (phone) this.show(phone)
+    if (!phone) return
+    this.shown.delete(phone)
+    this.show(phone)
   }
 
   /** Everyone gets a fresh view, for example when the public address is known. */
