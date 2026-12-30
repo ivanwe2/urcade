@@ -50,9 +50,11 @@ const measure = (page: Page) =>
       const { width, height } = e.getBoundingClientRect()
       if (height > 0 && (height < 44 || width < 40)) found.push(`${name(e)} is only ${Math.round(width)}×${Math.round(height)} px, a finger needs 44`)
     }
+    // A row that scrolls sideways on purpose may go on beyond the edge.
+    const inRow = (e: Element | null): boolean => e !== null && e !== document.body && (/auto|scroll/.test(getComputedStyle(e).overflowX) || inRow(e.parentElement))
     for (const e of document.querySelectorAll('body *')) {
       const box = e.getBoundingClientRect()
-      if (e.children.length === 0 && e.textContent?.trim() && box.width > 0 && (box.right > innerWidth + 1 || box.left < -1)) found.push(`${name(e)} hangs over the edge`)
+      if (e.children.length === 0 && e.textContent?.trim() && box.width > 0 && (box.right > innerWidth + 1 || box.left < -1) && !inRow(e)) found.push(`${name(e)} hangs over the edge`)
     }
     for (const e of document.querySelectorAll('main input, main textarea')) {
       if (Number.parseFloat(getComputedStyle(e).fontSize) < 16) found.push(`${name(e)} has text under 16 px, so iPhones zoom in`)

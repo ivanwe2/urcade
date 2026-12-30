@@ -12,8 +12,10 @@ Ivan with two phones, a friend with a third, 5 bots, and Claude in a seat of its
 - **Nobody understood:** the detective asked "Whose card do you want to see?", saw no card, and asked about the same person three nights in a row. The answer had come in the morning, behind a panel that didn't say so.
 - **Changed after a question from the table:** if it's Mafia, why are there wolves? Now there are killers, a detective, and a town. And why do the losers get points? They don't any more.
 - **Changed:** the made-up players no longer put a number behind their answers. The model took it for part of the answer and joked about "forty fingers".
-- **Next:** names in answers look different when people type them and when the bot does. Tagging with @ would make them all the same.
-- **Not tried yet:** the hub killed in the middle of a game with people in it, and the Bulgarian texts.
+- **Changed:** a name typed by a friend ("ivan") looked different from one written by the bot ("Ivan"), and gave it away. Ivan's idea: tag people with @. Now every name in a question or an answer is a tag, whoever wrote it and however it was typed.
+- **Then Mafia twice in Bulgarian.** The hub was killed during the second game. It was up again after 0.6 seconds, everyone was back within 1.7, and the clock went on with the same 5 seconds left.
+- **The model's Bulgarian** has slips: a wrong article, a made-up word now and then. The prompt asks for plain words now. Whether that helps, the next games will show.
+- **Broke, now tested:** made-up players couldn't come into a room where others had been before, because their names were taken.
 
 ## 2026-12-29, afternoon: 0.3, the first two parts
 

@@ -4,7 +4,7 @@ import { Table } from '../../packages/engine/test/helpers.ts'
 import { anyAnswer, questions } from './backup.ts'
 import game, { type State } from './game.ts'
 import { inLanguage } from '@urcade/sdk'
-import { givesItselfAway, key, plain, speaksTo } from './words.ts'
+import { givesItselfAway, key, plain, speaksTo, tagged, untagged } from './words.ts'
 
 test('passes the checks every game passes', () => {
   const problem = checkGame(game, { games: Number(process.env.CHECK_GAMES ?? 60) })
@@ -162,6 +162,18 @@ describe('the bot', () => {
     expect(p.view().answers.map((a) => a.text)).toContain('дядо ми, всяка нощ')
   })
 
+  test('names look the same whoever wrote them, and the host speaks without the @', () => {
+    const p = started()
+    p.answer({ ana: 'BORIS', boris: '@ana, кой друг', vera: 'питай georgi', georgi: 'никой', diana: 'аз' }, { answer: 'Boris', spare: 'Vera' })
+    const texts = p.view().answers.map((a) => a.text)
+    // The bot said the same as ana, so its spare one is used.
+    for (const text of ['@boris', '@ana, кой друг', 'питай @georgi', '@vera']) expect(texts).toContain(text)
+    p.wait(45)
+    p.reply({ line: 'Well done, @boris, the laziest answer so far.' })
+    p.wait(16)
+    expect(p.t.view('ana').play!.say).toBe('Well done, boris, the laziest answer so far.')
+  })
+
   test("the same as a player's: the spare one is used", () => {
     const p = started().answer({ ana: 'Котката', boris: 'аз', vera: 'никой', georgi: 'всички', diana: 'дядо' }, { answer: 'котката!', spare: 'комшията' })
     expect(p.state.now!.shown.find((a) => a.by === null)!.text).toBe('комшията')
@@ -308,9 +320,27 @@ describe('texts', () => {
     for (const text of ['аз съм ботуш', 'котаракът ми е бот', 'i am an aisle seat person', 'пия като ботаник']) expect(givesItselfAway(text)).toBe(false)
   })
 
+  test('a name is a tag, however it was typed', () => {
+    const names = ['Ivan-phone', 'Ivan', 'Ана Мария', 'Ана', 'Bo', 'a.b*']
+    for (const [typed, shown] of [
+      ['ivan-phone, who else', '@Ivan-phone, who else'],
+      ['IVAN did it, not @ivan-PHONE', '@Ivan did it, not @Ivan-phone'],
+      ['питай ана мария или ана', 'питай @Ана Мария или @Ана'],
+      ['@@ivan', '@@Ivan'],
+      // Part of another word is no name, and a very short name may be a word: it needs the @.
+      ['ivanka и банани', 'ivanka и банани'],
+      ['bo knows, ask @bo', 'bo knows, ask @Bo'],
+      ['a.b* or acb', '@a.b* or acb'],
+      ['nobody', 'nobody'],
+    ] as const) expect(tagged(typed, names)).toBe(shown)
+    expect(tagged(tagged('ivan', names), names)).toBe('@Ivan')
+    expect(tagged('ivan', [])).toBe('ivan')
+    expect(untagged('Well, @Ivan-phone and @Ана Мария: mail me @ home', names)).toBe('Well, Ivan-phone and Ана Мария: mail me @ home')
+  })
+
   test('speaks to one person instead of the whole room', () => {
     const names = ['Ivan-phone', 'Мария', 'Bo']
-    for (const bad of ['Ivan-phone, what excuse is next?', 'ivan-phone: what now?', "What's your excuse, Bo?", 'Мария, какво ще обвиниш този път?', 'Какво ще обвиниш този път, Мария?'])
+    for (const bad of ['Ivan-phone, what excuse is next?', 'ivan-phone: what now?', "What's your excuse, Bo?", 'Мария, какво ще обвиниш този път?', '@Bo, why?', 'Какво ще обвиниш този път, Мария?'])
       expect(speaksTo(bad, names)).toBe(true)
     for (const good of ['What will Ivan-phone blame next?', 'Who lies better, Bo or Мария?', 'Какво ще обвини Мария този път?', 'Bored, tired or drunk?'])
       expect(speaksTo(good, names)).toBe(false)

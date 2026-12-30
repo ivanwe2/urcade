@@ -2,7 +2,7 @@ import { defineGame, inLanguage, refuse, z, type Ctx, type Info, type PlayerId }
 import { anyAnswer, questions } from './backup.ts'
 import { answerPrompt, questionPrompt, remarkPrompt, screenPrompt, toastPrompt, type Flavour, type Tone } from './prompts.ts'
 import { remarks, toasts, type Moment } from './remarks.ts'
-import { givesItselfAway, key, plain, speaksTo } from './words.ts'
+import { givesItselfAway, key, plain, speaksTo, tagged, untagged } from './words.ts'
 
 /** The most human answers on screen. The bot's comes on top. */
 const SHOWN = 6
@@ -63,6 +63,7 @@ const bump = (counts: Record<PlayerId, number>, id: PlayerId) => {
 }
 /** What this player wrote and everyone has seen. */
 const publicAnswers = (state: State, id: PlayerId) => (state.said[id] ?? []).filter((s) => s.shown).map(({ question, answer }) => ({ question, answer }))
+const namesIn = (info: Info) => info.players.map((p) => p.name)
 const nameOf = (info: Info, id: PlayerId) => info.players.find((p) => p.id === id)?.name ?? ''
 
 /** A question from the list that this room hasn't had. */
@@ -233,7 +234,7 @@ function chooseShown(state: State, round: Round, ctx: Ctx): void {
   // With twenty people someone may even have written a spare one, so there's always a last resort.
   const bot = [...own, ...spares].find((text) => !taken.has(key(text))) ?? spares[0]!
 
-  const answers: Omit<Shown, 'id'>[] = [...authors.map((by) => ({ text: round.answers[by]!, by })), { text: plain(bot), by: null }]
+  const answers: Omit<Shown, 'id'>[] = [...authors.map((by) => ({ text: round.answers[by]!, by })), { text: tagged(plain(bot), namesIn(ctx)), by: null }]
   round.shown = ctx.random.shuffle(answers).map((a, id) => ({ id, ...a }))
 }
 
@@ -304,8 +305,8 @@ export default defineGame({
       moves: {
         question: {
           input: z.object({ question: z.string().max(120), topic: z.string().max(60) }),
-          run(state, { player, input }) {
-            const text = input.question.replace(/\p{C}/gu, ' ').replace(/\s+/g, ' ').trim()
+          run(state, { player, input }, ctx) {
+            const text = tagged(input.question.replace(/\p{C}/gu, ' ').replace(/\s+/g, ' ').trim(), namesIn(ctx))
             const topic = input.topic.replace(/\p{C}/gu, ' ').replace(/\s+/g, ' ').trim()
             if (text && key(text).length < 3) refuse('question-too-short')
             if (text) state.drafts[player] = { text, by: player, fromBot: false }
@@ -366,8 +367,8 @@ export default defineGame({
       moves: {
         answer: {
           input: z.object({ text: z.string().max(80) }),
-          run(state, { player, input }) {
-            const text = plain(input.text)
+          run(state, { player, input }, ctx) {
+            const text = tagged(plain(input.text), namesIn(ctx))
             if (!text) refuse('empty')
             state.now!.answers[player] = text
           },
@@ -471,7 +472,7 @@ export default defineGame({
       check: (_state, { line }, { lang }) => goodLine(line, 260, lang),
       run(state, { data, tag }, ctx) {
         if (tag !== String(state.round)) return // about a round that's gone
-        state.remark = tidy(data.line)
+        state.remark = untagged(tidy(data.line), namesIn(ctx))
         state.remarks.push(state.remark)
         if (ctx.phase === 'scores') ctx.say(state.remark)
       },
@@ -480,8 +481,8 @@ export default defineGame({
     toast: {
       shape: z.object({ line: z.string() }),
       check: (_state, { line }, { lang }) => goodLine(line, 380, lang),
-      run(state, { data }) {
-        state.toast = tidy(data.line)
+      run(state, { data }, ctx) {
+        state.toast = untagged(tidy(data.line), namesIn(ctx))
       },
     },
 
@@ -495,7 +496,7 @@ export default defineGame({
         !speaksTo(question, players.map((p) => p.name)) &&
         !state.asked.some((q) => key(q) === key(question)),
       run(state, { data, live }, ctx) {
-        state.next = live ? { text: data.question.replace(/\s+/g, ' ').trim(), prepared: [] } : backupQuestion(state, ctx)
+        state.next = live ? { text: tagged(data.question.replace(/\s+/g, ' ').trim(), namesIn(ctx)), prepared: [] } : backupQuestion(state, ctx)
       },
     },
 
