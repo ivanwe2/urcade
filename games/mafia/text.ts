@@ -5,11 +5,11 @@ export const text: GameText = {
   name: { en: 'Mafia', bg: 'Мафия' },
   about: { en: 'Some of you are killers. The server is the narrator, so everybody plays', bg: 'Сред вас има убийци. Сървърът е разказвачът, затова играят всички' },
   rules: {
-    en: ['Every night the killers choose a victim. Every day the town votes someone out.', 'The town wins when no killers are left. The mafia wins when its killers are half of the living.', 'Don’t show your screen to anyone.'],
-    bg: ['Всяка нощ убийците избират жертва. Всеки ден градът гони някого с гласуване.', 'Градът печели, когато не останат убийци. Мафията печели, когато убийците станат половината от живите.', 'Не показвай екрана си на никого.'],
+    en: ['At night the killers choose a victim, the detective checks someone, and the doctor protects someone.', 'By day you all vote someone out. The town wins when no killers are left, the mafia when half of the living are killers.', 'Don’t show your screen. The dead stay silent, and only living winners get points.'],
+    bg: ['Нощем убийците избират жертва, детективът проверява някого, а докторът пази някого.', 'Денем гласувате кой да си тръгне. Градът печели, когато не останат убийци, а мафията, когато те станат половината от живите.', 'Не показвай екрана си. Мъртвите мълчат, а точки взимат само живите победители.'],
   },
   reasons: {
-    won: { en: 'won and still alive', bg: 'победа, и то с живот' },
+    won: { en: 'won and still alive', bg: 'победи и оцеля' },
     'found-killer': { en: 'found killers', bg: 'откри убийци' },
   },
   awards: {
@@ -39,6 +39,13 @@ export const words = {
       doctor: 'Every night you protect one person. Not the same one twice in a row.',
       citizen: 'You have only your eyes and your vote. At night, mark who you suspect.',
     } satisfies Record<Role, string>,
+    /** For everybody to read, so not in the words of the card. */
+    about: {
+      killer: 'Chooses a victim every night, together with the other killers.',
+      detective: 'Checks one person every night and learns in the morning whether they are a killer.',
+      doctor: 'Protects one person every night, maybe themselves, but nobody twice in a row.',
+      citizen: 'Listens, argues and votes.',
+    } satisfies Record<Role, string>,
     task: {
       killer: 'Choose the victim',
       detective: 'Whom do you check? The answer comes in the morning.',
@@ -54,7 +61,7 @@ export const words = {
     choose: 'Choose someone',
     firstNight: 'Nobody dies tonight.',
     noteComes: 'In the morning there is a note only for you.',
-    asleep: 'You are out. Listen, and say nothing with your face.',
+    asleep: 'You are out. Listen, and say nothing, not even with your face.',
     morning: 'Morning',
     note: 'A note only for you',
     isKiller: (n: string) => `${n} is a killer`,
@@ -62,6 +69,10 @@ export const words = {
     nothing: ['You slept badly', 'You heard a floorboard', 'A dog barked twice', 'You dreamt of fish'],
     talk: 'Talk it over',
     talkHint: 'Who was too quiet? Who was too loud?',
+    deadHint: 'You are out. Don’t tell anyone what you know. You still have one last vote.',
+    deadSilent: 'You are out. Don’t tell anyone what you know.',
+    guarded: (n: string) => `You protected ${n} last night. Choose someone else.`,
+    cast: 'Who is in this game',
     ready: 'Ready to vote',
     readyCount: (n: number, of: number) => `${n} of ${of} are ready`,
     known: 'Your card and what you know',
@@ -105,6 +116,12 @@ export const words = {
       doctor: 'Всяка нощ пазиш по един човек. Не един и същ две нощи поред.',
       citizen: 'Имаш само очите си и гласа си. Нощем отбелязваш кого подозираш.',
     } satisfies Record<Role, string>,
+    about: {
+      killer: 'Всяка нощ избира жертва заедно с останалите убийци.',
+      detective: 'Всяка нощ проверява един човек и сутринта научава дали е убиец.',
+      doctor: 'Всяка нощ пази един човек, може и себе си, но никого две нощи поред.',
+      citizen: 'Слуша, спори и гласува.',
+    } satisfies Record<Role, string>,
     task: {
       killer: 'Избери жертвата',
       detective: 'Кого проверяваш? Отговорът идва сутринта.',
@@ -128,6 +145,10 @@ export const words = {
     nothing: ['Спа лошо', 'Чу как скърца подът', 'Едно куче излая два пъти', 'Сънува риба'],
     talk: 'Обсъдете го',
     talkHint: 'Кой мълча прекалено? Кой говори прекалено?',
+    deadHint: 'Ти си вън от играта. Не казвай на никого какво знаеш. Имаш още един последен глас.',
+    deadSilent: 'Ти си вън от играта. Не казвай на никого какво знаеш.',
+    guarded: (n: string) => `Миналата нощ пази ${n}. Избери друг.`,
+    cast: 'Кой е в тази игра',
     ready: 'Да гласуваме',
     readyCount: (n: number, of: number) => `${n} от ${of} са готови`,
     known: 'Твоята карта и какво знаеш',

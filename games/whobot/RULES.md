@@ -1,6 +1,6 @@
 # Who's the Bot
 
-> **Draft.** Playable as written; to be discussed in depth before the rehearsal.
+> Reviewed after the first game with people, on 30 December 2026.
 
 4 to 20 players. Everyone answers the same question, and so does the model. Then you look for its answer.
 
@@ -50,6 +50,7 @@ They get in when the next question starts.
 
 ## Rules that keep it fair
 
+- **An AI in a seat (🤖) is a player, not the bot.** Whoever takes its answer for the bot's gets nothing.
 - **More than 6 players:** authors take turns, so everyone is shown about equally often. Everyone always votes.
 - **No small giveaways:** every answer loses its final full stop, capital first letter, curly quotes and long dashes.
 - **Names are tags.** Type `@` or tap a face, and the name goes in. A name typed without the `@` becomes a tag too, and so does every name the bot writes, so they all look the same. Names of one or two letters need the `@`, because they're often words as well.

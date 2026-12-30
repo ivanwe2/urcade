@@ -105,6 +105,8 @@ export default defineGame({
     /** One person's three statements, mixed. Everyone else picks the lie. */
     guess: {
       seconds: 40,
+      // Time to defend yourself, and to change your mind.
+      minSeconds: 20,
       letIn: true,
       cue: 'vote',
       who: (state, info) => info.players.map((p) => p.id).filter((id) => id !== state.current?.author),

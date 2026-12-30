@@ -28,20 +28,40 @@ const namesOf = (p: Props, ids: readonly string[]) => ids.map((id) => p.person(i
 /** The same picture for everybody. What's yours shows only under your finger. */
 function Card(p: Props & { extra?: string[]; cover?: string }) {
   const t = words[p.lang]
-  const { role, partners } = p.view
+  const { role } = p.view
   if (!role) return null
   return (
     <HoldToSee label={t.yourCard} cover={<span className="flex flex-col items-center gap-2 text-cream/70"><span aria-hidden className="text-4xl">🂠</span>{p.cover && <b>{p.cover}</b>}{t.hold}</span>}>
       <span className="flex flex-col items-center gap-1.5">
         <span className="font-display text-xl font-semibold">{icons[role]} {t.role[role]}</span>
         <span className="text-sm text-cream/75">{t.does[role]}</span>
-        {role === 'killer' && <span className="text-sm">{t.partners(namesOf(p, partners))}</span>}
+        {role === 'killer' && <span className="text-sm">{t.partners(partners(p))}</span>}
         {p.extra?.map((line) => <span key={line} className="text-sm font-semibold">{line}</span>)}
       </span>
     </HoldToSee>
   )
 }
 
+/** How many there are of each role, and what they do. The same for everyone, so nothing to hide. */
+function Cast(p: Props) {
+  const t = words[p.lang]
+  const roles = (Object.keys(icons) as Role[]).filter((role) => p.view.cast[role] > 0)
+  return (
+    <Panel>
+      <p className="mb-2 text-center text-sm text-cream/60">{t.cast}</p>
+      <ul className="flex flex-col gap-2 text-sm">
+        {roles.map((role) => (
+          <li key={role} className="flex gap-3">
+            <span className="w-12 shrink-0 text-right font-semibold tabular-nums">{p.view.cast[role]} × <span aria-hidden>{icons[role]}</span></span>
+            <span><b>{t.role[role]}.</b> {t.about[role]}</span>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  )
+}
+
+const partners = (p: Props) => namesOf(p, p.view.partners.filter((id) => p.view.alive.includes(id)))
 const known = (p: Props) => p.view.known.map((k) => (k.killer ? words[p.lang].isKiller : words[p.lang].notKiller)(p.person(k.who).name))
 
 function Deal(p: Props) {
@@ -51,6 +71,7 @@ function Deal(p: Props) {
       <Title>{t.yourCard}</Title>
       <Card {...p} />
       {p.may && !hasMoved(p) ? <Button onClick={() => p.act('ready', {})}>{t.seen}</Button> : <Waiting people={p.people} moved={p.moved} label={t.waiting} />}
+      <Cast {...p} />
     </>
   )
 }
@@ -71,10 +92,11 @@ function Night(p: Props) {
       <HoldToSee label={t.yourCard} cover={<span className="text-cream/70">{t.hold}</span>}>
         <span className="flex flex-col items-center gap-1">
           <span className="font-semibold">{icons[view.role!]} {t.task[view.role!]}</span>
-          {view.role === 'killer' && <span className="text-sm">{t.partners(namesOf(p, view.partners.filter((id) => view.alive.includes(id))))}</span>}
+          {view.role === 'killer' && <span className="text-sm">{t.partners(partners(p))}</span>}
           {Object.entries(view.partnerPicks).filter(([id]) => id !== p.me).map(([id, target]) => (
             <span key={id} className="text-sm">{t.partnerPick(p.person(id).name, p.person(target).name)}</span>
           ))}
+          {view.guarded && <span className="text-sm">{t.guarded(p.person(view.guarded).name)}</span>}
           {known(p).map((line) => <span key={line} className="text-sm">{line}</span>)}
           {view.night === 1 && <span className="text-xs text-cream/60">{t.firstNight}</span>}
         </span>
@@ -143,12 +165,13 @@ function Talk(p: Props) {
   return (
     <>
       <Title>{t.talk}</Title>
-      <Hint>{t.talkHint}</Hint>
+      <Hint>{view.living || !view.role ? t.talkHint : view.hasLastVote ? t.deadHint : t.deadSilent}</Hint>
       {p.may && <Button kind={hasMoved(p) ? 'quiet' : 'main'} disabled={hasMoved(p)} onClick={() => p.act('ready', {})}>{t.ready}</Button>}
       <Hint>{t.readyCount(p.moved.length, here)}</Hint>
       {p.me && <Card {...p} cover={t.known} extra={known(p)} />}
       <PlayerGrid people={p.people.filter((x) => view.alive.includes(x.id))} />
       <Dead {...p} />
+      <Cast {...p} />
     </>
   )
 }

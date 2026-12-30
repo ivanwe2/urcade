@@ -14,6 +14,8 @@ Ivan with two phones, a friend with a third, 5 bots, and Claude in a seat of its
 - **Decided:** the dead get nothing either, even when their side wins. For the evening a team game is worth 3 points to each winner and nothing to anybody else.
 - **Changed:** the made-up players no longer put a number behind their answers. The model took it for part of the answer and joked about "forty fingers".
 - **Changed:** a name typed by a friend ("ivan") looked different from one written by the bot ("Ivan"), and gave it away. Ivan's idea: tag people with @. Now every name in a question or an answer is a tag, whoever wrote it and however it was typed.
+- **Read all the rules again, and found in Mafia:** nobody was told how many killers there are, or what the other roles do. The dead were allowed to talk, so a dead detective could have ended the game. The doctor couldn't see whom they had protected. One night in the kitchen put you out of the game, now it takes two in a row.
+- **And in Two Truths and a Lie:** the round ended with the last guess, so nobody had time to defend themselves. It takes at least 20 seconds now.
 - **Then Mafia twice in Bulgarian.** The hub was killed during the second game. It was up again after 0.6 seconds, everyone was back within 1.7, and the clock went on with the same 5 seconds left.
 - **The model's Bulgarian** has slips: a wrong article, a made-up word now and then. The prompt asks for plain words now. Whether that helps, the next games will show.
 - **Broke, now tested:** made-up players couldn't come into a room where others had been before, because their names were taken.

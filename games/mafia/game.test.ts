@@ -100,6 +100,14 @@ describe('night', () => {
     expect(v.choose('p4', 'p4')).toBeUndefined()
   })
 
+  test('the doctor sees whom they protected last night, and nobody else does', () => {
+    const v = new Town().night({ p4: 'p4' }).day({}).next()
+    expect(v.view('p4').guarded).toBeNull() // the first night didn't count
+    v.night({ p4: 'p6' }).day({}).next()
+    expect(v.view('p4').guarded).toBe('p6')
+    for (const other of ['p1', 'p3', 'p6', null]) expect(v.view(other).guarded).toBeNull()
+  })
+
   test('killers see each other choose, can change their mind, and never eat each other', () => {
     const v = new Town()
     v.choose('p1', 'p5')
@@ -193,6 +201,12 @@ describe('day', () => {
 })
 
 describe('what the others learn', () => {
+  test('how many of each role there are, for everybody and from the start', () => {
+    const v = new Town(10, { reveal: 'end' })
+    v.state.roles.p5 = 'killer'
+    for (const who of ['p1', 'p6', null]) expect(v.view(who).cast).toEqual({ killer: 3, detective: 1, doctor: 1, citizen: 5 })
+  })
+
   test('the role of the dead at once, or only at the end', () => {
     for (const [reveal, roles] of [['now', { p7: 'citizen' }], ['end', {}]] as const) {
       const v = new Town(8, { reveal }).night({}).day({ p1: 'p7', p2: 'p7' })
@@ -202,7 +216,9 @@ describe('what the others learn', () => {
 
   test('the dead do not learn who the living are', () => {
     const v = new Town(8).night({}).day({ p1: 'p7', p2: 'p7' })
-    expect(JSON.stringify(v.view('p7'))).not.toContain('killer"')
+    // How many killers there are is no secret, who they are is.
+    const { cast: _, ...seen } = v.view('p7')
+    expect(JSON.stringify(seen)).not.toContain('killer')
   })
 })
 
@@ -237,15 +253,28 @@ describe('the end', () => {
     expect(board).toEqual({ p1: 3, p2: 3, p3: 0, p4: 0, p5: 0, p6: 0 })
   })
 
-  test('someone who is away for a whole night is out, and the game goes on', () => {
+  test('someone who is away for two whole nights is out, and the game goes on', () => {
     const v = new Town(8)
     v.t.send({ type: 'disconnect', device: 'p1' })
     v.night({}).day({}).next()
-    expect(v.state.away).toEqual(['p1'])
+    v.night({})
+    expect(v.state.alive).toContain('p1')
+    v.day({}).next()
     v.night({ p2: 'p5' })
     expect(v.state.alive).not.toContain('p1')
     expect(v.view(null).news!.who).toEqual(['p5', 'p1'])
     expect(v.state.lastVote).toEqual(['p5'])
+  })
+
+  test('a night away now and then is no reason to die', () => {
+    const v = new Town(8).night({})
+    for (let i = 0; i < 3; i++) {
+      v.t.send({ type: 'disconnect', device: 'p5' })
+      v.day({}).next().night({}) // a whole one without them
+      v.t.send({ type: 'connect', device: 'p5' })
+      v.day({}).next().night({}) // and one with them
+    }
+    expect(v.state.alive).toContain('p5')
   })
 
   test('a phone that was locked during the talk is no reason to die', () => {

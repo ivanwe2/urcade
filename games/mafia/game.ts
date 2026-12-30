@@ -6,6 +6,9 @@ export type Role = 'killer' | 'detective' | 'doctor' | 'citizen'
 export type Side = 'town' | 'mafia'
 export { NOBODY }
 
+/** So many whole nights away in a row, and somebody is out. */
+const NIGHTS_AWAY = 2
+
 export type State = {
   roles: Record<PlayerId, Role>
   alive: PlayerId[]
@@ -19,8 +22,10 @@ export type State = {
   votes: Record<PlayerId, PlayerId | typeof NOBODY>
   /** The dead who still have their last vote. */
   lastVote: PlayerId[]
-  /** Who was away at the start of the night. Away at its end too means out. */
+  /** Who was away at the start of the night. */
   away: PlayerId[]
+  /** How many whole nights in a row somebody has been away. */
+  missed: Record<PlayerId, number>
   /** What the narrator says, with a number to choose the wording by. */
   news: { kind: 'first' | 'quiet' | 'saved' | 'died' | 'out' | 'tie' | 'spared' | 'lost'; who: PlayerId[]; wording: number } | null
   won: Side | null
@@ -73,7 +78,9 @@ function endNight(state: State, ctx: Ctx): void {
   const first = state.night === 1
   const saved = !first && victim !== null && victim === guarded
   const died = first || saved ? null : victim
-  const lost = state.away.filter((id) => state.alive.includes(id) && !ctx.present.includes(id) && id !== died)
+  // One night away is a trip to the kitchen. Two in a row, and the town goes on without them.
+  state.missed = Object.fromEntries(state.away.filter((id) => !ctx.present.includes(id)).map((id) => [id, (state.missed[id] ?? 0) + 1]))
+  const lost = Object.keys(state.missed).filter((id) => state.missed[id]! >= NIGHTS_AWAY && state.alive.includes(id) && id !== died)
 
   state.nights.push({ picks: state.picks, victim, saved, died })
   // The first night is harmless, so it doesn't use up the doctor's choice.
@@ -228,6 +235,7 @@ export default defineGame({
       votes: {},
       lastVote: [],
       away: [],
+      missed: {},
       news: null,
       won: null,
       told: [],
@@ -368,6 +376,8 @@ export default defineGame({
       role,
       alive: state.alive,
       living,
+      /** How many there are of each role. Everybody knows that from the start. */
+      cast: Object.values(state.roles).reduce((n, r) => ({ ...n, [r]: n[r] + 1 }), { killer: 0, detective: 0, doctor: 0, citizen: 0 }),
       /** Roles that are public now. */
       roles: Object.fromEntries(Object.entries(state.roles).filter(([id]) => shown(id))),
       /** The other killers, for a killer. */
@@ -375,6 +385,8 @@ export default defineGame({
       targets: night && living ? targetsOf(state, player) : [],
       pick: (night && player && state.picks[player]) || null,
       partnerPicks: night && living && role === 'killer' ? Object.fromEntries(Object.entries(state.picks).filter(([id]) => isKiller(state, id))) : {},
+      /** Whom the doctor can't protect tonight, because they did last night. */
+      guarded: night && living && role === 'doctor' ? state.guarded : null,
       /** What the detective learned last night. Everyone else gets a line of the same length from the screen. */
       checked: role === 'detective' && phase === 'morning' && checked ? { who: checked, killer: isKiller(state, checked) } : null,
       /** Everything the detective knows, each person once, in the order it was learned. */
@@ -424,12 +436,13 @@ export default defineGame({
   },
 
   guide: {
-    play: `Mafia. view.role is your secret role: killer, detective, doctor or citizen. Killers kill someone every night, the town votes someone out every day. The town wins when no killers are left, the mafia wins when its killers are half of the living.
+    play: `Mafia. view.role is your secret role: killer, detective, doctor or citizen. Killers kill someone every night, the town votes someone out every day. The town wins when no killers are left, the mafia wins when its killers are half of the living. view.cast says how many there are of each role.
 Phase "deal": read your role, then "ready".
-Phase "night": everyone chooses one person from view.targets. Killers a victim (view.partners are the other killers, view.partnerPicks what they chose), the detective someone to check (view.known is what they know so far), the doctor someone to protect, a citizen who they suspect.
+Phase "night": everyone chooses one person from view.targets. Killers a victim (view.partners are the other killers, view.partnerPicks what they chose), the detective someone to check (view.known is what they know so far), the doctor someone to protect (not view.guarded again), a citizen who they suspect.
 Phase "morning": view.news says what happened. For the detective, view.checked is the answer.
 Phase "talk": people talk in the room, and you can't hear them. Use "ready" when you have made up your mind.
-Phase "vote": vote for someone to leave, or "nobody". The dead have one last vote.
+Phase "vote": vote for someone to leave, or "nobody". The dead have one last vote, and otherwise stay silent.
+Only those on the winning side who are still alive get points.
 Never tell anyone your role in another way.`,
     moves: {
       ready: 'No input.',
