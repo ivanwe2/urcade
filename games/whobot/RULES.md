@@ -52,6 +52,7 @@ They get in when the next question starts.
 
 - **More than 6 players:** authors take turns, so everyone is shown about equally often. Everyone always votes.
 - **No small giveaways:** every answer loses its final full stop, capital first letter, curly quotes and long dashes.
+- **Names are tags.** Type `@` or tap a face, and the name goes in. A name typed without the `@` becomes a tag too, and so does every name the bot writes, so they all look the same. Names of one or two letters need the `@`, because they're often words as well.
 - **Not yourself:** your own answer is marked, and you can't vote for it.
 - **Secret until the reveal:** the view never says which answer is the bot's, who wrote what, or whether the model has answered.
 

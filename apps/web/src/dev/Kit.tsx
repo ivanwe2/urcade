@@ -1,6 +1,6 @@
 import {
   Avatar, Button, Cards, Choices, Drawing, DrawPad, Hint, HoldToSee, HostSays, NumberPad, OneByOne, Panel, PickPerson, PlayerGrid,
-  Ranking, Scoreboard, Teams, TextAnswer, Title, Versus, Waiting, type Person,
+  Ranking, Scoreboard, Teams, Tagged, TextAnswer, Title, Versus, Waiting, type Person,
 } from '@urcade/ui'
 import { useState, type ReactNode } from 'react'
 
@@ -41,6 +41,8 @@ export default function Kit() {
       </Part>
       <Part name="HostSays"><HostSays>Everyone found me. Fine, that one was not my best work.</HostSays></Part>
       <Part name="TextAnswer"><TextAnswer label="Your answer" max={80} send="Send" onSend={say('TextAnswer')} /></Part>
+      <Part name="TextAnswer with people"><TextAnswer label="Type @ or tap a face" max={80} start="ask " people={people} onChange={say('TextAnswer')} /></Part>
+      <Part name="Tagged"><Panel><Tagged people={people}>{`It was @${people[0]!.name}, and everybody knows it`}</Tagged></Panel></Part>
       <Part name="Choices">
         <Choices label="Answers" chosen={choice} onChoose={setChoice} choices={[{ id: 'a', label: 'The first one' }, { id: 'b', label: 'The second one, which is quite a bit longer than that' }, { id: 'c', label: 'Yours', note: 'you wrote this', disabled: true }]} />
         <Choices columns={2} choices={[{ id: 'a', label: '42', mark: 'right', share: 0.7 }, { id: 'b', label: '41', mark: 'wrong', share: 0.3 }]} />

@@ -202,9 +202,9 @@ Around your screen there's already a clock, the game's name, the scoreboard, the
 
 | For | Parts |
 | --- | --- |
-| Reading | `Title` `Hint` `Panel` `OneByOne` (a reveal) `Waiting` `HostSays` |
+| Reading | `Title` `Hint` `Panel` `OneByOne` (a reveal) `Tagged` (makes "@name" stand out) `Waiting` `HostSays` |
 | Choosing | `Choices` `PlayerGrid` `PickPerson` `Cards` `Ranking` `Button` |
-| Writing | `TextAnswer` `NumberPad` `DrawPad` |
+| Writing | `TextAnswer` (with `people`, names can be tagged) `NumberPad` `DrawPad` |
 | Showing | `Drawing` `Teams` `Versus` `Avatar` `Scoreboard` |
 | Secrets | `HoldToSee` |
 

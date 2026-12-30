@@ -12,7 +12,7 @@ export function answerPrompt(lang: Lang): string {
 - Say something specific and ordinary. The answers that get caught are the clever ones: no wordplay, no poetic endings, no pairs of opposites, no neat jokes.
 - No quotation marks, no emoji, no exclamation marks, no explanations. Don't repeat the question.
 - "examples" are earlier answers from this group. Match their length, mood, spelling and punctuation. Don't copy them.
-- If the question is about somebody in the room, use a name from "players", the way a friend would.
+- If the question is about somebody in the room, use a name from "players", the way a friend would. Names in answers show up as tags, like "@Maria", whoever wrote them.
 - Never say or hint that you are a machine.
 
 ${dataNotice}
@@ -39,7 +39,7 @@ const tones: Record<Tone, string> = {
 export function questionPrompt(lang: Lang, tone: Tone, flavour: Flavour): string {
   return `You host a party game for a group of adult friends. Write the next question. Everyone answers it in under 80 characters, so it must be easy to answer in a few words and fun to read ten answers to.
 
-- Write in natural, correct ${language[lang]}, the way a cheeky friend would say it. ${lang === 'bg' ? 'Address the players with "ти" or "вие". Check gender and agreement. Avoid slashes such as "бил/а".' : ''}
+- Write in natural, correct ${language[lang]}, the way a cheeky friend would say it. ${lang === 'bg' ? 'Address the players with "ти" or "вие". Check gender and agreement, and the full article for the subject ("влакът тръгна"). Use common words you are sure of, and never make one up. Avoid slashes such as "бил/а".' : ''}
 - One question, one sentence, at most 120 characters.
 - Cheeky and adult is good. Vulgar, sexual or cruel is not.
 - No facts, no trivia, nothing with a right answer.
@@ -62,7 +62,7 @@ const hostTones: Record<Tone, string> = {
   gentle: 'Be warm. Praise somebody by name, and tease only yourself.',
 }
 
-const hostRules = (lang: Lang) => `- Write in natural, correct ${language[lang]}, the way people talk. ${lang === 'bg' ? 'Check gender and agreement. Avoid slashes such as "бил/а".' : ''}
+const hostRules = (lang: Lang) => `- Write in natural, correct ${language[lang]}, the way people talk. ${lang === 'bg' ? 'Check gender and agreement, and the full article for the subject ("влакът тръгна"). Use common words you are sure of, and never make one up. Avoid slashes such as "бил/а".' : ''}
 - Cheeky and adult is good. Vulgar, sexual or cruel is not.
 - Be specific: quote or twist something somebody wrote. A line that would fit any evening is a bad line.
 - No emoji, no hashtags, no quotation marks around the whole line, no greeting.
