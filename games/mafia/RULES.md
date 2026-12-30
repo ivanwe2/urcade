@@ -37,7 +37,7 @@ The bare fact is always on the screen at once, in written words. The AI adds how
 - **The doctor** may protect themselves, but nobody two nights in a row. The first night doesn't count, because nobody can die.
 - **Someone who leaves** and is still away after a whole night is out. A phone that was locked for a while is no reason to die.
 - **If nothing ever happens,** the mafia wins after twice as many nights as there are players.
-- **Points,** only at the end and only for the side that won: 3 each, 1 more for those still alive, and 1 for the detective for each killer found. The dead of the winning side have won too.
+- **Points,** only at the end, and only for those on the winning side who are still alive: 3 each, and 1 for the detective for each killer found. The dead and the losers get nothing, for the evening too.
 - **Awards:** best liar, sharpest eye, first to go.
 
 ## How many killers

@@ -11,6 +11,7 @@ Ivan with two phones, a friend with a third, 5 bots, and Claude in a seat of its
 - **Broke, now tested:** the bot's questions spoke to one person ("Ivan, what's your excuse?"), and nobody else could answer.
 - **Nobody understood:** the detective asked "Whose card do you want to see?", saw no card, and asked about the same person three nights in a row. The answer had come in the morning, behind a panel that didn't say so.
 - **Changed after a question from the table:** if it's Mafia, why are there wolves? Now there are killers, a detective, and a town. And why do the losers get points? They don't any more.
+- **Decided:** the dead get nothing either, even when their side wins. For the evening a team game is worth 3 points to each winner and nothing to anybody else.
 - **Changed:** the made-up players no longer put a number behind their answers. The model took it for part of the answer and joked about "forty fingers".
 - **Changed:** a name typed by a friend ("ivan") looked different from one written by the bot ("Ivan"), and gave it away. Ivan's idea: tag people with @. Now every name in a question or an answer is a tag, whoever wrote it and however it was typed.
 - **Then Mafia twice in Bulgarian.** The hub was killed during the second game. It was up again after 0.6 seconds, everyone was back within 1.7, and the clock went on with the same 5 seconds left.

@@ -90,7 +90,7 @@ A mistake in a game's code never takes the room down: a broken move is refused, 
 
 ## Scores
 
-Every game gets the scoreboard from the engine: a ranking after each round, a podium and awards after each game, and one board for the evening. For the evening a game counts by place: 5, 3, 2, then 1 for everyone else who finished. In team games each winner gets 3 and the others 1.
+Every game gets the scoreboard from the engine: a ranking after each round, a podium and awards after each game, and one board for the evening. For the evening a game counts by place: 5, 3, 2, then 1 for everyone else who finished. In team games each winner gets 3 and the others nothing.
 
 Points are public the moment they're given. A game with secrets gives them only at the end.
 

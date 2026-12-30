@@ -102,7 +102,7 @@ A move counts once per person and phase. With `change: true` they may change it 
 | `ctx.ask(name, …)` | Asks the AI model. See below |
 | `ctx.memory`, `ctx.remember(value)` | Something for the next game in this room, such as questions already used |
 | `ctx.options`, `ctx.lang` | What the host chose, and the language of the room |
-| `ctx.finish({ winners })` | The end. `winners` only in team games |
+| `ctx.finish({ winners })` | The end. `winners` only in team games: each gets 3 points for the evening, the others none |
 
 **No `Date`, no `Math.random`, no `fetch`, no variables outside the state.** The check finds them.
 

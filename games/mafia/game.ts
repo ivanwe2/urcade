@@ -112,13 +112,14 @@ export function killersFoundBy(state: State, detective: PlayerId): number {
   return new Set(state.nights.map((n) => n.picks[detective]).filter((t) => t && isKiller(state, t))).size
 }
 
+/** Winning takes the right side and staying alive. The dead get nothing, and neither do the losers. */
+const hasWon = (state: State, id: PlayerId) => isKiller(state, id) === (state.won === 'mafia') && state.alive.includes(id)
+
 function rewards(state: State, ctx: Ctx): void {
   const ids = Object.keys(state.roles)
   for (const id of ids) {
-    // Losing is worth nothing, however long it took.
-    if (isKiller(state, id) !== (state.won === 'mafia')) continue
+    if (!hasWon(state, id)) continue
     ctx.score(id, 3, 'won')
-    if (state.alive.includes(id)) ctx.score(id, 1, 'alive')
     const found = state.roles[id] === 'detective' ? killersFoundBy(state, id) : 0
     if (found) ctx.score(id, found, 'found-killer')
   }
@@ -330,7 +331,7 @@ export default defineGame({
       },
       scoreboard: true,
       end(state, ctx) {
-        const winners = Object.keys(state.roles).filter((id) => isKiller(state, id) === (state.won === 'mafia'))
+        const winners = Object.keys(state.roles).filter((id) => hasWon(state, id))
         ctx.finish({ winners })
       },
     },

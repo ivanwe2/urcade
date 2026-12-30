@@ -214,10 +214,12 @@ describe('the end', () => {
     expect(v.phase).toBe('story')
     expect(v.view('p5')).toMatchObject({ won: 'town', roles: { p1: 'killer', p2: 'killer', p3: 'detective' } })
     const board = Object.fromEntries(v.t.view(null).play!.board!.map((r) => [r.id, r.points]))
-    expect(board).toEqual({ p1: 0, p2: 0, p3: 3 + 1 + 2, p4: 4, p5: 3, p6: 4, p7: 4 })
+    // p5 is dead, so the town's win is worth nothing to them.
+    expect(board).toEqual({ p1: 0, p2: 0, p3: 3 + 2, p4: 3, p5: 0, p6: 3, p7: 3 })
     v.t.wait(40)
-    expect(v.t.view('p1').results!.winners!.sort()).toEqual(['p3', 'p4', 'p5', 'p6', 'p7'])
-    expect(v.t.view('p1').evening.find((e) => e.id === 'p3')!.points).toBe(3)
+    expect(v.t.view('p1').results!.winners!.sort()).toEqual(['p3', 'p4', 'p6', 'p7'])
+    const evening = Object.fromEntries(v.t.view('p1').evening.map((e) => [e.id, e.points]))
+    expect(evening).toMatchObject({ p1: 0, p3: 3, p5: 0, p7: 3 })
   })
 
   test('half of the living are killers: the mafia wins, by night too', () => {
@@ -228,11 +230,11 @@ describe('the end', () => {
     expect(v.view(null).won).toBe('mafia')
   })
 
-  test('only the side that won gets points, whoever is still alive', () => {
+  test('only the living of the side that won get points', () => {
     const v = new Town(6).night({ p3: 'p1' }).day({ p1: 'p5', p2: 'p5' }).next()
     v.night({ p1: 'p6', p2: 'p6' }).next()
     const board = Object.fromEntries(v.t.view(null).play!.board!.map((r) => [r.id, r.points]))
-    expect(board).toEqual({ p1: 4, p2: 4, p3: 0, p4: 0, p5: 0, p6: 0 })
+    expect(board).toEqual({ p1: 3, p2: 3, p3: 0, p4: 0, p5: 0, p6: 0 })
   })
 
   test('someone who is away for a whole night is out, and the game goes on', () => {
