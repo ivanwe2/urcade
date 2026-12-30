@@ -1,6 +1,6 @@
 # Mafia
 
-> **Draft.** Playable as written; to be discussed in depth before the rehearsal.
+> Reviewed after the first games with people, on 30 December 2026. The numbers get adjusted after more of them.
 
 6 to 20 players. The server is the narrator, so everybody plays. Four roles: killer, detective, doctor and citizen. A game of 10 takes about 25 to 30 minutes.
 
@@ -8,7 +8,7 @@
 
 | Phase | Time | What happens |
 | --- | --- | --- |
-| `deal` | 20 s, at least 6 | Hold a finger on the card to see your role |
+| `deal` | 20 s, at least 6 | Hold a finger on the card to see your role. Below it, for everyone: how many there are of each role, and what they do |
 | `night` | 40 s, at least 20 | Everyone taps one person: killers a victim, the detective someone to check, the doctor someone to protect, citizens who they suspect |
 | `morning` | 12 s | The narrator says what happened. Nobody dies on the first night |
 | `talk` | 2, 4 or 6 min | In person. Ends early when more than half tap "ready to vote" |
@@ -32,10 +32,10 @@ The bare fact is always on the screen at once, in written words. The AI adds how
 - **Killers disagree:** they see each other's choice live and can change it. Most choices win, a tie is drawn at random, no choice means nobody dies.
 - **The detective** gets the answer in the morning, in a note. Everyone gets one, and the night's screen says so. What they know so far is on their card, at night too.
 - **All phones look the same at night.** The screen says "Choose"; your task shows only while you hold a finger on it. Everyone gets a short text afterwards, so the detective isn't the only one reading.
-- **The dead** keep talking and have one last vote, to use once. They don't see the roles of the living.
+- **The dead** stay silent. A dead detective who may talk would end the game. They have one last vote, to use once, and they don't see the roles of the living.
 - **Latecomers** watch until the next game: the cards are dealt.
-- **The doctor** may protect themselves, but nobody two nights in a row. The first night doesn't count, because nobody can die.
-- **Someone who leaves** and is still away after a whole night is out. A phone that was locked for a while is no reason to die.
+- **The doctor** may protect themselves, but nobody two nights in a row. The first night doesn't count, because nobody can die. Their card says whom they protected last.
+- **Someone who leaves** is out after two whole nights away in a row. A locked phone or a trip to the kitchen is no reason to die.
 - **If nothing ever happens,** the mafia wins after twice as many nights as there are players.
 - **Points,** only at the end, and only for those on the winning side who are still alive: 3 each, and 1 for the detective for each killer found. The dead and the losers get nothing, for the evening too.
 - **Awards:** best liar, sharpest eye, first to go.
