@@ -204,7 +204,9 @@ export class Rooms {
   host(phone: Phone, command: HostCommand): void {
     if (!phone.room) return phone.send({ t: 'no', code: 'no-room' })
     if (command.do === 'choose' && !this.o.isOn(command.game)) return phone.send({ t: 'no', code: 'no-game' })
-    this.tell(phone, this.dispatch(phone.room, { type: 'host', device: phone.device, command }))
+    const game = command.do === 'start' ? this.rooms.get(phone.room)?.chosen?.game : undefined
+    const used = game === undefined ? {} : { used: this.o.store.used(game) }
+    this.tell(phone, this.dispatch(phone.room, { type: 'host', device: phone.device, command, ...used }))
   }
 
   /** A one-time code that moves a seat to the phone that uses it. Only the host gets one. */
@@ -263,6 +265,7 @@ export class Rooms {
     this.rooms.set(code, result.room)
     // Saved before anyone sees it, so a crash can't take back what a phone has shown.
     const changed = this.save(result.room)
+    if (result.used) this.keepUsed(result.used)
 
     for (const { device, why } of result.bye) {
       const phone = this.phones.get(device)
@@ -293,6 +296,14 @@ export class Rooms {
       this.o.log(`a room could not be saved: ${e instanceof Error ? e.name : 'error'}`)
     }
     return true
+  }
+
+  private keepUsed(used: { game: string; ids: string[] }): void {
+    try {
+      this.o.store.use(used.game, used.ids)
+    } catch (e) {
+      this.o.log(`used questions could not be saved: ${e instanceof Error ? e.name : 'error'}`)
+    }
   }
 
   private show(phone: Phone): void {

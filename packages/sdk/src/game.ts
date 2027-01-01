@@ -54,6 +54,13 @@ export type Ctx = Info & {
   readonly memory: unknown
   /** Keeps something for the next time, such as questions already used. Plain JSON, gone when the room closes. */
   remember(value: unknown): void
+  /** What this game has used on this server, in any room, oldest first. */
+  readonly used: readonly string[]
+  /**
+   * Marks something that shouldn't come back soon, such as a question. It's remembered after the room
+   * closes, so only ids from the game's own lists: small letters, digits and "-". Never what a player wrote.
+   */
+  use(...ids: string[]): void
   /** Ends the game. With `winners` it was a team game. */
   finish(result?: { winners: readonly PlayerId[] }): void
 }

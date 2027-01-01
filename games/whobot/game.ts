@@ -44,8 +44,6 @@ export type State = {
   /** `shown` when everyone has seen it. Only those may ever be quoted with a name. */
   said: Record<PlayerId, { question: string; answer: string; shown: boolean }[]>
   shownTimes: Record<PlayerId, number>
-  /** Backup questions already used in this room, by number. */
-  used: number[]
   target: PlayerId | null
   /** What the host says about this round, once it's written. Kept back until everything is revealed. */
   remark: string | null
@@ -55,7 +53,7 @@ export type State = {
   tally: { found: Record<PlayerId, number>; favourite: Record<PlayerId, number>; suspected: Record<PlayerId, number> }
 }
 
-type Memory = { later: Question[]; used: number[] }
+type Memory = { later: Question[] }
 
 const lengthOf = (info: Info) => LENGTHS[info.options.length as keyof typeof LENGTHS] ?? LENGTHS.normal
 const bump = (counts: Record<PlayerId, number>, id: PlayerId) => {
@@ -66,14 +64,14 @@ const publicAnswers = (state: State, id: PlayerId) => (state.said[id] ?? []).fil
 const namesIn = (info: Info) => info.players.map((p) => p.name)
 const nameOf = (info: Info, id: PlayerId) => info.players.find((p) => p.id === id)?.name ?? ''
 
-/** A question from the list that this room hasn't had. */
-function backupQuestion(state: State, ctx: Pick<Ctx, 'random' | 'lang'>): { text: string; prepared: string[] } {
-  const all = questions[ctx.lang]
-  const fresh = all.map((_, i) => i).filter((i) => !state.used.includes(i))
-  if (fresh.length === 0) state.used = []
-  const i = ctx.random.pick(fresh.length ? fresh : all.map((_, n) => n))
-  state.used.push(i)
-  return { text: all[i]!.question, prepared: [...all[i]!.answers] }
+/** A question from the list that hasn't come up on this server, or the one that's longest ago. */
+function backupQuestion(ctx: Pick<Ctx, 'random' | 'lang' | 'used' | 'use'>): { text: string; prepared: string[] } {
+  const all = new Map(questions[ctx.lang].map((q, i) => [`${ctx.lang}-${i}`, q]))
+  const fresh = [...all.keys()].filter((id) => !ctx.used.includes(id))
+  const id = fresh.length > 0 ? ctx.random.pick(fresh) : ctx.used.find((u) => all.has(u))!
+  ctx.use(id)
+  const { question, answers } = all.get(id)!
+  return { text: question, prepared: [...answers] }
 }
 
 function askForQuestion(state: State, ctx: Ctx, seconds: number): void {
@@ -105,7 +103,7 @@ function nextRound(state: State, ctx: Ctx): string | void {
   let prepared: string[] = []
   if (fromPeople) question = fromPeople
   else {
-    const next = state.next ?? backupQuestion(state, ctx)
+    const next = state.next ?? backupQuestion(ctx)
     question = { text: next.text, by: null, fromBot: true }
     prepared = next.prepared
     state.next = null
@@ -124,7 +122,7 @@ function finish(state: State, ctx: Ctx): void {
   for (const id of leaders(state.tally.found)) ctx.award(id, 'detective')
   for (const id of leaders(state.tally.favourite)) ctx.award(id, 'favourite')
   for (const id of leaders(state.tally.suspected)) ctx.award(id, 'robot')
-  ctx.remember({ later: [...state.queue, ...state.later], used: state.used } satisfies Memory)
+  ctx.remember({ later: [...state.queue, ...state.later] } satisfies Memory)
   ctx.say(state.toast ?? ctx.random.pick(toasts[ctx.lang]))
   ctx.finish()
 }
@@ -287,7 +285,6 @@ export default defineGame({
       asked: [],
       said: {},
       shownTimes: {},
-      used: memory?.used ?? [],
       target: null,
       remark: null,
       remarks: [],
@@ -496,7 +493,7 @@ export default defineGame({
         !speaksTo(question, players.map((p) => p.name)) &&
         !state.asked.some((q) => key(q) === key(question)),
       run(state, { data, live }, ctx) {
-        state.next = live ? { text: tagged(data.question.replace(/\s+/g, ' ').trim(), namesIn(ctx)), prepared: [] } : backupQuestion(state, ctx)
+        state.next = live ? { text: tagged(data.question.replace(/\s+/g, ' ').trim(), namesIn(ctx)), prepared: [] } : backupQuestion(ctx)
       },
     },
 

@@ -61,13 +61,19 @@ function inGame(out: StepResult, games: Games, now: number, run: (play: Play | n
   try {
     if (room.running && !game) throw new GameError(`there is no game "${room.running.id}"`)
     run(play)
-    if (play) out.asks.push(...play.asks)
+    if (play) collect(out, play)
   } catch (e) {
     if (e instanceof Refused) throw e
     out.error = e instanceof Error ? e : new Error(String(e))
     room.broke = room.running?.id ?? null
     endGame(room)
   }
+}
+
+/** What a game wants from the hub. */
+function collect(out: StepResult, play: Play): void {
+  out.asks.push(...play.asks)
+  if (play.used.length > 0) out.used = { game: play.game.id, ids: [...(out.used?.ids ?? []), ...play.used] }
 }
 
 function endGame(room: Room): void {
@@ -243,7 +249,7 @@ function handle(out: StepResult, event: RoomEvent, now: number, games: Games): v
     case 'host': {
       const seat = seatOf(room, event.device)
       if (!seat || seat.id !== room.host) throw new Refused('not-host')
-      return command(out, event.command, seat.id, now, games)
+      return command(out, event.command, seat.id, now, games, event.used)
     }
   }
 }
@@ -271,10 +277,10 @@ function move(out: StepResult, event: Extract<RoomEvent, { type: 'move' }>, now:
   const mine = room.seats.find((s) => s.id === seat.id)!
   mine.recent = [...mine.recent, event.id].slice(-RECENT_MOVES)
   out.room = room
-  out.asks.push(...play.asks)
+  collect(out, play)
 }
 
-function command(out: StepResult, cmd: HostCommand, me: PlayerId, now: number, games: Games): void {
+function command(out: StepResult, cmd: HostCommand, me: PlayerId, now: number, games: Games, used?: readonly string[]): void {
   const { room } = out
   const between = isBetween(room)
   switch (cmd.do) {
@@ -306,8 +312,8 @@ function command(out: StepResult, cmd: HostCommand, me: PlayerId, now: number, g
       const { chosen } = room
       const play = new Play(game, room, now)
       try {
-        play.start(chosen.options, players, [play.draw(), play.draw(), play.draw(), play.draw()])
-        out.asks.push(...play.asks)
+        play.start(chosen.options, players, [play.draw(), play.draw(), play.draw(), play.draw()], used)
+        collect(out, play)
       } catch (e) {
         out.error = e instanceof Error ? e : new Error(String(e))
         room.broke = game.id
