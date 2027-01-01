@@ -77,7 +77,7 @@ function Ballot(p: Props & { move: string; list: readonly { label: ReactNode; no
     id: String(n),
     label: (
       <span className="flex items-center gap-2">
-        <span className="min-w-0 flex-1 hyphens-auto">
+        <span className="min-w-0 flex-1 break-words">
           {o.label}
           {o.note && <span className="block text-sm text-cream/60">{o.note}</span>}
         </span>
@@ -317,7 +317,7 @@ function Reveal(p: Props) {
             id: String(n),
             label: (
               <span className="flex items-center gap-2">
-                <span className="min-w-0 flex-1 hyphens-auto">{label}</span>
+                <span className="min-w-0 flex-1 break-words">{label}</span>
                 <span className="text-xl" aria-label={said.map((team) => names[team]!.name[p.lang]).join(', ') || undefined}>{said.map((team) => names[team]!.icon).join(' ')}</span>
               </span>
             ),

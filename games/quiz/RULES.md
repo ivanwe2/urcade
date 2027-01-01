@@ -76,6 +76,6 @@ See [QUESTIONS.md](QUESTIONS.md). They're in Bulgarian for now, also in an Engli
 | A whole team leaves | The others go on. Nobody waits for it |
 | Somebody is away for a minute | Nobody waits for them any more. Their place in the team stays |
 | Nobody knows it | Everyone sees the answer, nobody gets anything |
-| The host pauses | The question stays on the screen and the clock stands still |
+| The host pauses | Every phone covers the question and the clock stands still, so a pause is no time to think |
 | The host skips | The phase ends as if the time were over |
 | A topic runs out of questions | The one that came up longest ago |
