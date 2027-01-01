@@ -25,7 +25,7 @@ One file for each topic in [questions/](questions), and [numbers.ts](questions/n
 
 By Claude, on 1 January 2027. Nobody has played them yet.
 
-1. **Worn out?** Two AI models wrote down 900 quiz questions, half of them typical, half of them "surprising". None of ours was among the typical ones. 15 were among the surprising ones and were replaced.
+1. **Worn out?** Two AI models wrote down about 900 quiz questions, 500 typical ones and 400 "surprising" ones. None of ours was among the typical ones. 15 were among the surprising ones and were replaced.
 2. **Answerable?** Two models answered ours without seeing the solution. The better one agreed with all but two: the name of a song, and a contest Bulgaria won after the model was trained.
 3. **True?** A model looked for the sentence that proves each answer on its page in Wikipedia, and a script checked that the sentence is really there. 306 of 352 answers were proven that way. Six were wrong or disputed and were changed, and so were about 30 notes. The other 40 are about things their page doesn't mention, such as the animal on a logo.
 4. **Good Bulgarian?** Proofread by a model. A person who speaks it still has to read them.
