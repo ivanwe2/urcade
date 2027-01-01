@@ -2,6 +2,14 @@
 
 What happened, what broke, what we changed. Newest first.
 
+## 2027-01-02: 0.3 catches up
+
+- **Done:** the published image and the download have everything from `main`, the quiz too. Installed, played, killed in the middle of a game and updated on six kinds of computer, all fine.
+- **A red check that wasn't ours:** GitHub had no Mac free for 15 minutes and gave up. The same trial passes now.
+- **Two decisions had the number 11.** Three branches were open at once. The ones about releases are 12 and 13 now.
+- **Changed:** the README starts with a picture. `./dev bun tools/cover.ts` makes it again when the screens change, with made-up people.
+- **Waits for a person:** reading the code about security, and clicking through the download on a Windows and a Mac.
+
 ## 2027-01-01: a quiz in teams
 
 New Year's Eve went by without Urcade. They played a quiz in teams, with one phone for each team, and that was the trouble: one person answers and the others watch. So now there's a quiz where everybody votes and the team's answer is what most of them chose.
