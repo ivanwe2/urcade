@@ -125,9 +125,17 @@ export function TextAnswer(p: {
   onSend?: (text: string) => void
   onChange?: (text: string) => void
   optional?: boolean
+  /** Who can be tagged with @. Their faces are under the field, and a tap puts the name in. */
+  people?: readonly Person[]
 }) {
   const [text, setText] = useState(p.start ?? '')
+  const field = useRef<HTMLTextAreaElement>(null)
   const id = useId()
+  const change = (typed: string) => {
+    const next = [...typed.replace(/\n/g, ' ')].slice(0, p.max).join('')
+    setText(next)
+    p.onChange?.(next.trim())
+  }
   const left = p.max - [...text].length
   const empty = text.trim() === ''
   return (
@@ -149,11 +157,8 @@ export function TextAnswer(p: {
           placeholder={p.placeholder}
           enterKeyHint={p.onSend ? 'send' : 'done'}
           autoComplete="off"
-          onChange={(e) => {
-            const next = [...e.target.value.replace(/\n/g, ' ')].slice(0, p.max).join('')
-            setText(next)
-            p.onChange?.(next.trim())
-          }}
+          ref={field}
+          onChange={(e) => change(e.target.value)}
           onKeyDown={(e) => {
             if (e.key !== 'Enter') return
             e.preventDefault()
@@ -165,6 +170,17 @@ export function TextAnswer(p: {
         />
         <span className={cx('absolute right-4 bottom-4 text-sm tabular-nums', left <= 10 ? 'text-ember' : 'text-cream/40')}>{left}</span>
       </div>
+      {p.people && (
+        <TagRow
+          text={text}
+          max={p.max}
+          people={p.people}
+          onTag={(next) => {
+            change(next)
+            field.current?.focus()
+          }}
+        />
+      )}
       {p.onSend && (
         <Button type="submit" disabled={empty && !p.optional}>
           {p.send}
@@ -172,6 +188,52 @@ export function TextAnswer(p: {
       )}
     </form>
   )
+}
+
+/** The faces under a text field. While a name is being typed after an @, only those that fit. */
+function TagRow(p: { text: string; max: number; people: readonly Person[]; onTag: (text: string) => void }) {
+  const at = p.text.lastIndexOf('@')
+  const begun = at < 0 ? '' : p.text.slice(at + 1).toLowerCase()
+  const fits = at < 0 ? [] : p.people.filter((x) => x.name.toLowerCase().startsWith(begun))
+  const before = fits.length ? p.text.slice(0, at) : p.text && !p.text.endsWith(' ') ? `${p.text} ` : p.text
+  return (
+    <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+      {(fits.length ? fits : p.people).map((x) => {
+        const next = `${before}@${x.name} `
+        return (
+          <li key={x.id} className="shrink-0">
+            <button
+              type="button"
+              disabled={[...next.trim()].length > p.max}
+              // The keyboard stays open.
+              onPointerDown={(e) => e.preventDefault()}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => p.onTag(next)}
+              className="flex min-h-11 items-center gap-2 rounded-full bg-white/8 py-1 pr-3 pl-1 text-sm font-medium active:scale-95 disabled:opacity-35"
+            >
+              <Avatar person={x} size="sm" />@{x.name}
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/** A text in which every "@name" of these people stands out. */
+export function Tagged(p: { children: string; people: readonly Person[] }) {
+  const names = p.people.map((x) => `@${x.name}`).sort((a, b) => b.length - a.length)
+  const parts: ReactNode[] = []
+  let plain = ''
+  for (let i = 0; i < p.children.length; ) {
+    const tag = p.children[i] === '@' ? names.find((n) => p.children.startsWith(n, i)) : undefined
+    if (tag) {
+      parts.push(plain, <span key={i} className="rounded-md bg-white/15 px-1 font-semibold">{tag}</span>)
+      plain = ''
+      i += tag.length
+    } else plain += p.children[i++]
+  }
+  return <>{parts}{plain}</>
 }
 
 /** Shows what's under it only while a finger is on it. */

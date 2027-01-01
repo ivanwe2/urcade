@@ -77,6 +77,8 @@ export type Running = {
   awards: { player: PlayerId; award: string }[]
   /** What the AI host says right now. */
   say: string | null
+  /** What this game has used on this server, oldest first. Missing in games saved before there was such a list. */
+  used?: string[]
 }
 
 export type Results = {
@@ -170,7 +172,8 @@ export type RoomEvent =
   | { type: 'connect'; device: string }
   | { type: 'disconnect'; device: string }
   | { type: 'move'; device: string; id: string; phaseNo: number; move: string; input: unknown }
-  | { type: 'host'; device: string; command: HostCommand }
+  /** `used` comes with `start`: what that game has used on this server, oldest first. The hub keeps it. */
+  | { type: 'host'; device: string; command: HostCommand; used?: readonly string[] }
   /** What somebody would like to play next. null takes it back. The host still decides. */
   | { type: 'wish'; device: string; game: string | null }
   /** The hub made and checked a one-time code. The engine only moves the seat. */
@@ -195,6 +198,8 @@ export type StepResult = {
   asks: AskOut[]
   /** Devices to disconnect. */
   bye: { device: string; why: 'removed' | 'moved' }[]
+  /** What a game has used just now, for the hub to keep. */
+  used?: { game: string; ids: string[] }
   /** The room is done and can be deleted. */
   closed?: true
   /** A mistake in a game's code. For the log. */

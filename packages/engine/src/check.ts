@@ -126,6 +126,8 @@ class Sim {
   private now = 1_700_000_000_000
   private moves = 0
   private readonly asks: AskOut[] = []
+  /** Like the hub, for rooms that play again. */
+  private used: string[] = []
   /** A running sum of everything that happened, to compare two plays of one seed. */
   private trace = 0
 
@@ -151,7 +153,7 @@ class Sim {
     if (this.where.seed % 4 === 0) {
       for (const s of this.room.seats) this.send({ type: 'connect', device: s.device! })
       const host = this.room.seats.find((s) => s.id === this.room.host)!.device!
-      this.send({ type: 'host', device: host, command: { do: 'start' } })
+      this.send({ type: 'host', device: host, command: { do: 'start' }, used: this.used })
       this.untilTheEnd()
     }
     const views = [null, ...this.room.seats.map((s) => s.device)].map((d) => phoneView(this.room, d, this.now, this.games))
@@ -181,6 +183,8 @@ class Sim {
     if (result.error) this.crashed(result.error, event)
     this.room = result.room
     this.asks.push(...result.asks)
+    const ids = result.used?.ids ?? []
+    this.used = [...this.used.filter((id) => !ids.includes(id)), ...new Set(ids)]
     const forgotten = notJson(this.room.memory, 'memory')
     if (forgotten) throw new Found('plain-json', forgotten)
     this.where.phase = this.room.running?.phase ?? this.where.phase

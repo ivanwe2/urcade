@@ -21,13 +21,13 @@ export function makeBoard(game: Running): BoardRow[] {
     .sort((a, b) => a.place - b.place)
 }
 
-/** What a game is worth for the evening: 5, 3, 2, then 1. Won as a team: 3, the others 1. */
+/** What a game is worth for the evening: 5, 3, 2, then 1. In a team game only the winners get something, 3 each. */
 export function eveningPoints(
   scores: Record<PlayerId, number>,
   winners: readonly PlayerId[] | null,
   finished: readonly PlayerId[],
 ): Record<PlayerId, number> {
-  if (winners) return Object.fromEntries(finished.map((id) => [id, winners.includes(id) ? 3 : 1]))
+  if (winners) return Object.fromEntries(finished.map((id) => [id, winners.includes(id) ? 3 : 0]))
   const places = placesOf(Object.fromEntries(finished.map((id) => [id, scores[id] ?? 0])))
   return Object.fromEntries(finished.map((id) => [id, [5, 3, 2][places[id]! - 1] ?? 1]))
 }

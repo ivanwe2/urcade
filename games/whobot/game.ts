@@ -2,7 +2,7 @@ import { defineGame, inLanguage, refuse, z, type Ctx, type Info, type PlayerId }
 import { anyAnswer, questions } from './backup.ts'
 import { answerPrompt, questionPrompt, remarkPrompt, screenPrompt, toastPrompt, type Flavour, type Tone } from './prompts.ts'
 import { remarks, toasts, type Moment } from './remarks.ts'
-import { givesItselfAway, key, plain } from './words.ts'
+import { givesItselfAway, key, plain, speaksTo, tagged, untagged } from './words.ts'
 
 /** The most human answers on screen. The bot's comes on top. */
 const SHOWN = 6
@@ -44,8 +44,6 @@ export type State = {
   /** `shown` when everyone has seen it. Only those may ever be quoted with a name. */
   said: Record<PlayerId, { question: string; answer: string; shown: boolean }[]>
   shownTimes: Record<PlayerId, number>
-  /** Backup questions already used in this room, by number. */
-  used: number[]
   target: PlayerId | null
   /** What the host says about this round, once it's written. Kept back until everything is revealed. */
   remark: string | null
@@ -55,7 +53,7 @@ export type State = {
   tally: { found: Record<PlayerId, number>; favourite: Record<PlayerId, number>; suspected: Record<PlayerId, number> }
 }
 
-type Memory = { later: Question[]; used: number[] }
+type Memory = { later: Question[] }
 
 const lengthOf = (info: Info) => LENGTHS[info.options.length as keyof typeof LENGTHS] ?? LENGTHS.normal
 const bump = (counts: Record<PlayerId, number>, id: PlayerId) => {
@@ -63,16 +61,17 @@ const bump = (counts: Record<PlayerId, number>, id: PlayerId) => {
 }
 /** What this player wrote and everyone has seen. */
 const publicAnswers = (state: State, id: PlayerId) => (state.said[id] ?? []).filter((s) => s.shown).map(({ question, answer }) => ({ question, answer }))
+const namesIn = (info: Info) => info.players.map((p) => p.name)
 const nameOf = (info: Info, id: PlayerId) => info.players.find((p) => p.id === id)?.name ?? ''
 
-/** A question from the list that this room hasn't had. */
-function backupQuestion(state: State, ctx: Pick<Ctx, 'random' | 'lang'>): { text: string; prepared: string[] } {
-  const all = questions[ctx.lang]
-  const fresh = all.map((_, i) => i).filter((i) => !state.used.includes(i))
-  if (fresh.length === 0) state.used = []
-  const i = ctx.random.pick(fresh.length ? fresh : all.map((_, n) => n))
-  state.used.push(i)
-  return { text: all[i]!.question, prepared: [...all[i]!.answers] }
+/** A question from the list that hasn't come up on this server, or the one that's longest ago. */
+function backupQuestion(ctx: Pick<Ctx, 'random' | 'lang' | 'used' | 'use'>): { text: string; prepared: string[] } {
+  const all = new Map(questions[ctx.lang].map((q, i) => [`${ctx.lang}-${i}`, q]))
+  const fresh = [...all.keys()].filter((id) => !ctx.used.includes(id))
+  const id = fresh.length > 0 ? ctx.random.pick(fresh) : ctx.used.find((u) => all.has(u))!
+  ctx.use(id)
+  const { question, answers } = all.get(id)!
+  return { text: question, prepared: [...answers] }
 }
 
 function askForQuestion(state: State, ctx: Ctx, seconds: number): void {
@@ -104,7 +103,7 @@ function nextRound(state: State, ctx: Ctx): string | void {
   let prepared: string[] = []
   if (fromPeople) question = fromPeople
   else {
-    const next = state.next ?? backupQuestion(state, ctx)
+    const next = state.next ?? backupQuestion(ctx)
     question = { text: next.text, by: null, fromBot: true }
     prepared = next.prepared
     state.next = null
@@ -123,7 +122,7 @@ function finish(state: State, ctx: Ctx): void {
   for (const id of leaders(state.tally.found)) ctx.award(id, 'detective')
   for (const id of leaders(state.tally.favourite)) ctx.award(id, 'favourite')
   for (const id of leaders(state.tally.suspected)) ctx.award(id, 'robot')
-  ctx.remember({ later: [...state.queue, ...state.later], used: state.used } satisfies Memory)
+  ctx.remember({ later: [...state.queue, ...state.later] } satisfies Memory)
   ctx.say(state.toast ?? ctx.random.pick(toasts[ctx.lang]))
   ctx.finish()
 }
@@ -233,7 +232,7 @@ function chooseShown(state: State, round: Round, ctx: Ctx): void {
   // With twenty people someone may even have written a spare one, so there's always a last resort.
   const bot = [...own, ...spares].find((text) => !taken.has(key(text))) ?? spares[0]!
 
-  const answers: Omit<Shown, 'id'>[] = [...authors.map((by) => ({ text: round.answers[by]!, by })), { text: plain(bot), by: null }]
+  const answers: Omit<Shown, 'id'>[] = [...authors.map((by) => ({ text: round.answers[by]!, by })), { text: tagged(plain(bot), namesIn(ctx)), by: null }]
   round.shown = ctx.random.shuffle(answers).map((a, id) => ({ id, ...a }))
 }
 
@@ -286,7 +285,6 @@ export default defineGame({
       asked: [],
       said: {},
       shownTimes: {},
-      used: memory?.used ?? [],
       target: null,
       remark: null,
       remarks: [],
@@ -304,8 +302,8 @@ export default defineGame({
       moves: {
         question: {
           input: z.object({ question: z.string().max(120), topic: z.string().max(60) }),
-          run(state, { player, input }) {
-            const text = input.question.replace(/\p{C}/gu, ' ').replace(/\s+/g, ' ').trim()
+          run(state, { player, input }, ctx) {
+            const text = tagged(input.question.replace(/\p{C}/gu, ' ').replace(/\s+/g, ' ').trim(), namesIn(ctx))
             const topic = input.topic.replace(/\p{C}/gu, ' ').replace(/\s+/g, ' ').trim()
             if (text && key(text).length < 3) refuse('question-too-short')
             if (text) state.drafts[player] = { text, by: player, fromBot: false }
@@ -366,8 +364,8 @@ export default defineGame({
       moves: {
         answer: {
           input: z.object({ text: z.string().max(80) }),
-          run(state, { player, input }) {
-            const text = plain(input.text)
+          run(state, { player, input }, ctx) {
+            const text = tagged(plain(input.text), namesIn(ctx))
             if (!text) refuse('empty')
             state.now!.answers[player] = text
           },
@@ -471,7 +469,7 @@ export default defineGame({
       check: (_state, { line }, { lang }) => goodLine(line, 260, lang),
       run(state, { data, tag }, ctx) {
         if (tag !== String(state.round)) return // about a round that's gone
-        state.remark = tidy(data.line)
+        state.remark = untagged(tidy(data.line), namesIn(ctx))
         state.remarks.push(state.remark)
         if (ctx.phase === 'scores') ctx.say(state.remark)
       },
@@ -480,21 +478,22 @@ export default defineGame({
     toast: {
       shape: z.object({ line: z.string() }),
       check: (_state, { line }, { lang }) => goodLine(line, 380, lang),
-      run(state, { data }) {
-        state.toast = tidy(data.line)
+      run(state, { data }, ctx) {
+        state.toast = untagged(tidy(data.line), namesIn(ctx))
       },
     },
 
     question: {
       shape: z.object({ question: z.string() }),
-      check: (state, { question }, { lang }) =>
+      check: (state, { question }, { lang, players }) =>
         question.trim().length >= 10 &&
         question.length <= 140 &&
         inLanguage(question, lang) &&
         !givesItselfAway(question) &&
+        !speaksTo(question, players.map((p) => p.name)) &&
         !state.asked.some((q) => key(q) === key(question)),
       run(state, { data, live }, ctx) {
-        state.next = live ? { text: data.question.replace(/\s+/g, ' ').trim(), prepared: [] } : backupQuestion(state, ctx)
+        state.next = live ? { text: tagged(data.question.replace(/\s+/g, ' ').trim(), namesIn(ctx)), prepared: [] } : backupQuestion(ctx)
       },
     },
 
@@ -580,12 +579,12 @@ You get 2 points for finding the bot, and 1 for everyone whose favourite is your
       return {
         move: 'question',
         input: {
-          question: write ? `${random.pick(questions[lang]).question} (${random.int(1, 99)})` : '',
+          question: write ? random.pick(questions[lang]).question : '',
           topic: random.next() < 0.1 ? `topic ${random.int(1, 9)}` : '',
         },
       }
     }
-    if (phase === 'write') return { move: 'answer', input: { text: `${random.pick(anyAnswer[lang])} ${random.int(1, 99)}` } }
+    if (phase === 'write') return { move: 'answer', input: { text: random.pick(anyAnswer[lang]) } }
     if (phase === 'vote') {
       const others = view.answers.filter((a) => !a.mine)
       return { move: 'vote', input: { bot: random.pick(others).id, favourite: random.next() < 0.7 ? random.pick(others).id : null } }
