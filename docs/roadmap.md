@@ -5,6 +5,7 @@
 | **0.1 First playable** | Friends scan a QR and play both games | Done. [Plan](plans/v0.1.md) |
 | **0.2 A better evening** | The AI host talks, latecomers get in, your own AI takes a seat, and one guide shows how to add a game | Built, tried with bots only. [Plan](plans/v0.2.md) |
 | **0.3 Anyone can run it** | One download or one Docker command | Files for Windows, macOS and Linux, published image, AI model set up in the browser, wishes for the next game. [Draft plan](plans/v0.3.md) |
+| **Between 0.3 and 0.4: Team Quiz** | A quiz in teams where everyone answers on their own phone, and it runs by itself | [Plan](plans/quiz.md), questions in Bulgarian |
 | **0.4 Games by other people** | Add somebody else's game from the admin page, without trusting it | Games as add-ons, sandbox for rules and screens, a shared list. [The idea](#sharing-games) |
 | **0.5 No server** | Open a web page, be the host | Engine in the browser, WebRTC |
 | **1.0** | Games keep working after updates | Contract frozen, versioned |

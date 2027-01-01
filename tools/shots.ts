@@ -119,15 +119,21 @@ if (game === 'kit') {
 
   const random = createRandom(seedFrom(5))
   const seen = new Set<string>()
+  /** A phase can look different after another one: a reveal after a question isn't the one after a number. */
+  const ways = new Set<string>()
+  let before = ''
   const until = Date.now() + 240_000
   while (table.room.status === 'playing' && Date.now() < until) {
     const { phase, phaseNo } = table.room.running!
     const still = () => table.room.running?.phaseNo === phaseNo && table.room.status === 'playing'
-    const first = !seen.has(phase)
+    const first = !ways.has(`${before}>${phase}`)
+    const name = seen.has(phase) ? `${phase}-after-${before}` : phase
+    ways.add(`${before}>${phase}`)
     seen.add(phase)
+    before = phase
     if (first) {
       await Bun.sleep(900)
-      if (still()) await shoot(phase)
+      if (still()) await shoot(name)
     }
     // The two phones play as well, one after the other, so there is a picture of "I'm done".
     for (const device of own) {
@@ -142,13 +148,13 @@ if (game === 'kit') {
       if (choice) table.move(device, choice.move, choice.input)
       if (first && choice && device === own[0]) {
         await Bun.sleep(300)
-        if (still()) await shoot(`${phase}-moved`)
+        if (still()) await shoot(`${name}-moved`)
       }
     }
     // Let the bots finish. Then don't wait for the clock, except once, to see a slow reveal to its end.
     const patience = Date.now() + (first ? 9000 : 4500)
     while (still() && Date.now() < patience) await Bun.sleep(100)
-    if (still() && first && (games[game]!.phases as Record<string, { moves?: object }>)[phase]?.moves === undefined) await shoot(`${phase}-later`)
+    if (still() && first && (games[game]!.phases as Record<string, { moves?: object }>)[phase]?.moves === undefined) await shoot(`${name}-later`)
     if (still()) table.host({ do: 'skip' })
     await Bun.sleep(50)
   }

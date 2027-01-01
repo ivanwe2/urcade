@@ -2,6 +2,18 @@
 
 What happened, what broke, what we changed. Newest first.
 
+## 2027-01-01: a quiz in teams
+
+New Year's Eve went by without Urcade. They played a quiz in teams, with one phone for each team, and that was the trouble: one person answers and the others watch. So now there's a quiz where everybody votes and the team's answer is what most of them chose.
+
+- **Needed no change for teams.** Votes that only a team sees, captains, latecomers and bets all fit into the contract as it is.
+- **Needed one change:** a game couldn't know what was asked last week, because everything goes with the room. [Decision 11](decisions/0011-used-questions.md).
+- **The code was a day's small part, the questions were the big one.** AI models all know the same quiz. Asked for surprising questions they also surprise everybody with the same ones, so 15 of ours had to go.
+- **Broke before anybody saw it:** six answers and about 30 notes were wrong, and every one of them sounded right. The code in "The Matrix" isn't sushi recipes, its designer only likes to say so.
+- **Confirmed that no AI should judge answers:** the local model was sure and wrong in 20 of 310. The better one knows nothing of the last months, and told us that Bulgaria has never won Eurovision.
+- **Changed:** `shots` takes a picture of a phase again when it follows another one. A reveal after a number doesn't look like one after a question, and nobody would have looked at it.
+- **Changed:** the test that checks what a game imports read `.ts` files as `.tsx` and didn't look into folders.
+
 ## 2026-12-30, night: the first people
 
 Ivan with two phones, a friend with a third, 5 bots, and Claude in a seat of its own. One game of Who's the Bot, one of Mafia, over Tailscale Funnel, with a real model connected on the page.

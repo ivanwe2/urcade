@@ -67,6 +67,15 @@
         "@urcade/ui": "workspace:*",
       },
     },
+    "games/quiz": {
+      "name": "@urcade/game-quiz",
+      "version": "0.0.0",
+      "dependencies": {
+        "@urcade/engine": "workspace:*",
+        "@urcade/sdk": "workspace:*",
+        "@urcade/ui": "workspace:*",
+      },
+    },
     "games/truths": {
       "name": "@urcade/game-truths",
       "version": "0.0.0",
@@ -262,6 +271,8 @@
     "@urcade/game-highest": ["@urcade/game-highest@workspace:games/highest"],
 
     "@urcade/game-mafia": ["@urcade/game-mafia@workspace:games/mafia"],
+
+    "@urcade/game-quiz": ["@urcade/game-quiz@workspace:games/quiz"],
 
     "@urcade/game-truths": ["@urcade/game-truths@workspace:games/truths"],
 
