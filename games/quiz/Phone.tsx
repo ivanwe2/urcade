@@ -1,4 +1,4 @@
-import { Avatar, Button, Choices, Hint, NumberPad, Panel, Teams, Title, type Choice, type Person, type PhoneProps } from '@urcade/ui'
+import { Avatar, Button, Choices, Hint, NumberPad, Panel, Title, type Choice, type Person, type PhoneProps } from '@urcade/ui'
 import { motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import type game from './game.ts'
@@ -114,11 +114,46 @@ function Ours(p: Props & { say: (n: number) => ReactNode }) {
   )
 }
 
+/** A bit smaller than a title: some are long, and the answers have to fit under it. */
+function Asked(p: { small: string; children: string }) {
+  return (
+    <header className="text-center">
+      <p className="mb-1 text-sm font-medium tracking-wide text-ember">{p.small}</p>
+      <h1 lang={QUESTIONS} className="font-display text-xl leading-snug font-semibold text-balance break-words">{p.children}</h1>
+    </header>
+  )
+}
+
 const where = (p: Props) => {
   const t = words[p.lang]
   const topic = p.view.topic && topicNames[p.view.topic]
-  return [topic && `${topic.icon} ${topic[p.lang]}`, p.view.level && t.worth(p.view.level)].filter(Boolean).join(' · ')
+  return [p.view.of > 1 && `${p.view.no}/${p.view.of}`, topic && `${topic.icon} ${topic[p.lang]}`, p.view.level && t.worth(p.view.level)].filter(Boolean).join(' · ')
 }
+
+/** A team with its people. To pick it, or only to look at. */
+function TeamCard(p: Props & { team: number; top?: ReactNode; below?: ReactNode }) {
+  const { people, captain } = p.view.teams[p.team]!
+  return (
+    <>
+      <span className="text-4xl" aria-hidden>{names[p.team]!.icon}</span>
+      <span className="font-display text-lg leading-tight font-semibold">{names[p.team]!.name[p.lang]}</span>
+      {p.top}
+      <ul className="flex w-full flex-col gap-1.5">
+        {people.map((id) => (
+          <li key={id} className="flex items-center gap-2">
+            <Avatar person={p.person(id)} size="sm" dim={p.person(id).here === 'gone'} />
+            <span className="min-w-0 truncate text-sm font-medium">{p.person(id).name}</span>
+            {id === captain && <span className="shrink-0" role="img" aria-label={words[p.lang].captain}>👑</span>}
+          </li>
+        ))}
+      </ul>
+      {p.below}
+    </>
+  )
+}
+
+const cardBox = (team: number, mine: boolean) =>
+  `flex min-h-44 min-w-0 flex-col items-center gap-2 rounded-3xl p-3 text-center transition ${colours[team]} ${mine ? 'ring-3' : 'ring-1'}`
 
 function Pick(p: Props) {
   const t = words[p.lang]
@@ -130,26 +165,11 @@ function Pick(p: Props) {
       <div className="grid grid-cols-2 gap-2">
         {p.view.teams.map((team, i) => {
           const mine = p.view.mine === i
-          const inside = (
-            <>
-              <span className="text-4xl" aria-hidden>{names[i]!.icon}</span>
-              <span className="font-display text-lg font-semibold">{names[i]!.name[p.lang]}</span>
-              <ul className="flex w-full flex-col gap-1.5">
-                {team.people.map((id) => (
-                  <li key={id} className="flex items-center gap-2">
-                    <Avatar person={p.person(id)} size="sm" />
-                    <span className="min-w-0 truncate text-sm font-medium">{p.person(id).name}</span>
-                  </li>
-                ))}
-              </ul>
-              {team.full && !mine && <span className="text-sm text-cream/60">{t.full}</span>}
-            </>
-          )
-          const box = `flex min-h-44 min-w-0 flex-col items-center gap-2 rounded-3xl p-3 text-center transition ${colours[i]} ${mine ? 'ring-3' : 'ring-1'}`
+          const inside = <TeamCard {...p} team={i} below={team.full && !mine && <span className="text-sm text-cream/60">{t.full}</span>} />
           return p.may ? (
-            <button key={i} type="button" aria-pressed={mine} disabled={team.full && !mine} onClick={() => p.act('join', { team: i })} className={`${box} active:scale-[0.98] disabled:opacity-60`}>{inside}</button>
+            <button key={i} type="button" aria-pressed={mine} disabled={team.full && !mine} onClick={() => p.act('join', { team: i })} className={`${cardBox(i, mine)} active:scale-[0.98] disabled:opacity-60`}>{inside}</button>
           ) : (
-            <section key={i} className={box}>{inside}</section>
+            <section key={i} className={cardBox(i, mine)}>{inside}</section>
           )
         })}
       </div>
@@ -164,15 +184,13 @@ function Stage(p: Props) {
     <>
       <Title small={t.stage(p.view.stage)}>{title}</Title>
       <Hint>{hint}</Hint>
-      <Teams
-        teams={p.view.teams.map((team, i) => ({
-          id: String(i),
-          name: `${names[i]!.icon} ${names[i]!.name[p.lang]}`,
-          note: team.points,
-          mine: p.view.mine === i,
-          people: team.people.map((id) => ({ ...p.person(id), name: `${id === team.captain ? '👑 ' : ''}${p.person(id).name}` })),
-        }))}
-      />
+      <div className="grid grid-cols-2 gap-2">
+        {p.view.teams.map((team, i) => (
+          <section key={i} className={cardBox(i, p.view.mine === i)}>
+            <TeamCard {...p} team={i} top={p.view.stage > 1 && <span className="font-display text-3xl leading-none font-semibold text-ember tabular-nums">{team.points}</span>} />
+          </section>
+        ))}
+      </div>
       <p className="text-center text-sm text-cream/60">👑 {t.captain}</p>
     </>
   )
@@ -195,7 +213,7 @@ function Ask(p: Props) {
   return (
     <>
       <Bar {...p} />
-      <div lang={QUESTIONS}><Title small={where(p)}>{question.ask}</Title></div>
+      <Asked small={where(p)}>{question.ask}</Asked>
       <Ballot {...p} move="answer" label={question.ask} questionLang={QUESTIONS} list={question.options.map((label) => ({ label }))} />
       <Ours {...p} say={(n) => <span lang={QUESTIONS}>{question.options[n]}</span>} />
     </>
@@ -208,13 +226,12 @@ function Guess(p: Props) {
   const [editing, setEditing] = useState(false)
   if (!question) return null
   const own = p.me === null ? undefined : votes[p.me]
-  const unit = question.unit ? ` ${question.unit}` : ''
   const typing = p.may && (own === undefined || editing)
   const guesses = Object.entries(votes).sort(([, a], [, b]) => a - b)
   return (
     <>
       <Bar {...p} />
-      <div lang={QUESTIONS}><Title small={t.question(p.view.no, p.view.of)}>{question.ask}</Title></div>
+      <Asked small={t.question(p.view.no, p.view.of)}>{question.ask}</Asked>
       {typing && (
         <NumberPad
           label={t.guessLabel}
@@ -240,7 +257,7 @@ function Guess(p: Props) {
           {leading !== null && (
             <div className="flex items-baseline gap-3 border-t border-white/10 pt-2">
               <span className="flex-1 text-cream/60">{t.middle}</span>
-              <span className="font-display text-xl font-semibold text-ember tabular-nums" lang={QUESTIONS}>{number(leading)}{unit}</span>
+              <span className="font-display text-xl font-semibold text-ember tabular-nums">{number(leading)}</span>
             </div>
           )}
         </Panel>
@@ -291,7 +308,7 @@ function Reveal(p: Props) {
   return (
     <>
       <Bar {...p} />
-      <div lang={QUESTIONS}><Title small={where(p)}>{question.ask}</Title></div>
+      <Asked small={where(p)}>{question.ask}</Asked>
       <Choices
         lang={QUESTIONS}
         choices={question.options.map((label, n): Choice => {
@@ -322,7 +339,7 @@ function NumberReveal(p: Props) {
   return (
     <>
       <Bar {...p} />
-      <div lang={QUESTIONS}><Title small={t.question(p.view.no, p.view.of)}>{question.ask}</Title></div>
+      <Asked small={t.question(p.view.no, p.view.of)}>{question.ask}</Asked>
       <p lang={QUESTIONS} aria-label={t.answer} className="text-center">
         <span className="font-display text-6xl font-bold text-ember tabular-nums">{number(right)}</span>
         {question.unit && <span className="block text-lg text-cream/70">{question.unit}</span>}
