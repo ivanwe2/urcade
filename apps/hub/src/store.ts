@@ -26,6 +26,8 @@ export class Store {
   private readonly insertSetting: Statement
   private readonly setAlive: Statement
   private readonly getAlive: Statement
+  private readonly getUsed: Statement
+  private readonly insertUsed: Statement
 
   constructor(path: string) {
     this.db = new Database(path, { create: true })
@@ -66,6 +68,11 @@ export class Store {
         key TEXT PRIMARY KEY,
         value INTEGER NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS used (
+        game TEXT NOT NULL,
+        id TEXT NOT NULL,
+        PRIMARY KEY (game, id)
+      );
     `)
     if (version < VERSION) this.db.exec(`PRAGMA user_version = ${VERSION}`)
 
@@ -82,6 +89,9 @@ export class Store {
     this.insertSetting = this.db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)')
     this.setAlive = this.db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)')
     this.getAlive = this.db.prepare('SELECT value FROM meta WHERE key = ?')
+    // Replacing a row gives it a new, higher rowid. So the order is the order of use, and no times are kept.
+    this.getUsed = this.db.prepare('SELECT id FROM used WHERE game = ? ORDER BY rowid')
+    this.insertUsed = this.db.prepare('INSERT OR REPLACE INTO used (game, id) VALUES (?, ?)')
   }
 
   saveRoom(room: Room): void {
@@ -147,6 +157,17 @@ export class Store {
   aliveAt(): number | null {
     const row = this.getAlive.get('alive_at') as { value: number } | null
     return row ? row.value : null
+  }
+
+  /** What a game has used in any room, such as its questions. Oldest first. */
+  used(game: string): string[] {
+    return (this.getUsed.all(game) as { id: string }[]).map((row) => row.id)
+  }
+
+  use(game: string, ids: readonly string[]): void {
+    this.db.transaction(() => {
+      for (const id of ids) this.insertUsed.run(game, id)
+    })()
   }
 
   close(): void {

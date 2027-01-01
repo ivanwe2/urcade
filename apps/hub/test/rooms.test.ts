@@ -246,3 +246,31 @@ test('a phone hears only about what changed for it, and moves can be as big as a
   a!.send({ t: 'join', name: 'x'.repeat(5000), avatar: 'fox' })
   expect(await a!.gone()).toEqual({ code: 4009, reason: 'too-big' })
 })
+
+test('what a game has used is known in the next room, after the first one is gone', async () => {
+  const cards = defineGame({
+    id: 'cards', name: { en: 'Cards', bg: 'Карти' }, players: [1, 9],
+    setup: (ctx) => {
+      const before = [...ctx.used]
+      ctx.use(`c-${before.length}`)
+      return { before }
+    },
+    start: 'a',
+    phases: { a: { seconds: 60, end: (_s, ctx) => ctx.finish() } },
+    view: (s) => s, twin: null, guide: { play: 'Look.', moves: {} }, bot: () => null,
+  }) as Game
+  w = new World({ games: { cards } })
+  const play = async () => {
+    const { code, people } = await w.party(1)
+    const host = people[0]!
+    host.send({ t: 'host', command: { do: 'choose', game: 'cards' } })
+    host.send({ t: 'host', command: { do: 'start' } })
+    const { before } = (await host.until((v) => v.play !== null)).play!.view as { before: string[] }
+    await host.post('/api/admin', { do: 'close', room: code })
+    return before
+  }
+  expect(await play()).toEqual([])
+  expect(await play()).toEqual(['c-0'])
+  expect(w.store.rooms()).toEqual([])
+  expect(await play()).toEqual(['c-0', 'c-1'])
+})

@@ -170,3 +170,16 @@ test('touch and aliveAt', () => {
   store.touch(456)
   expect(store.aliveAt()).toBe(456)
 })
+
+test('what a game has used: oldest first, used again is newest, and it stays', () => {
+  const path = join(tempDir(), 'hub.db')
+  const store = open(path)
+  expect(store.used('quiz')).toEqual([])
+  store.use('quiz', ['a', 'b', 'c'])
+  store.use('whobot', ['a'])
+  store.use('quiz', ['a', 'd'])
+  expect(store.used('quiz')).toEqual(['b', 'c', 'a', 'd'])
+  expect(store.used('whobot')).toEqual(['a'])
+  store.close()
+  expect(open(path).used('quiz')).toEqual(['b', 'c', 'a', 'd'])
+})

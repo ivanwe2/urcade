@@ -14,6 +14,8 @@ type AnyPhase = Phase<unknown, Record<string, unknown>>
 const MAX_JUMPS = 100
 /** Longer than any line somebody would read out loud. */
 const MAX_SAY = 700
+/** It outlives the room, so it must not be able to hold what somebody wrote. */
+const USED_ID = /^[a-z0-9-]{1,40}$/
 
 export function gameTime(room: Room, now: number): number {
   return room.clock.passed + (room.clock.since === null ? 0 : Math.max(0, now - room.clock.since))
@@ -49,6 +51,7 @@ export function whoMayMove(game: Game, room: Room, running: Running): readonly P
 /** Runs one game inside a room that the caller may change. */
 export class Play {
   readonly asks: AskOut[] = []
+  readonly used: string[] = []
   readonly game: Game
   readonly room: Room
   readonly now: number
@@ -113,6 +116,15 @@ export class Play {
       remember: (value) => {
         room.memory[this.game.id] = structuredClone(value)
       },
+      get used() {
+        return [...(running.used ?? [])]
+      },
+      use: (...ids) => {
+        const odd = ids.find((id) => typeof id !== 'string' || !USED_ID.test(id))
+        if (odd !== undefined) throw new GameError('ctx.use takes ids from your own lists: small letters, digits and "-", 40 at most')
+        running.used = [...(running.used ?? []).filter((id) => !ids.includes(id)), ...new Set(ids)]
+        this.used.push(...ids)
+      },
       finish: (result) => {
         result?.winners.forEach(known)
         this.finished = { winners: result?.winners ?? null }
@@ -130,7 +142,7 @@ export class Play {
     return { id: ask.id, system: ask.system, input: ask.input, schema: z.toJSONSchema(shape), ms: Math.max(0, ask.deadline - this.time) }
   }
 
-  start(options: Record<string, string>, players: PlayerId[], seed: Seed): void {
+  start(options: Record<string, string>, players: PlayerId[], seed: Seed, used: readonly string[] = []): void {
     const { room, game } = this
     room.running = {
       id: game.id,
@@ -151,6 +163,7 @@ export class Play {
       board: null,
       awards: [],
       say: null,
+      used: [...used],
     }
     room.running.state = game.setup(this.ctx())
     this.enter(game.start)

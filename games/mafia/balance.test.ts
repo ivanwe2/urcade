@@ -21,6 +21,8 @@ function makeCtx(players: readonly PlayerId[], random: Random, phase: string): C
     lang: 'en',
     options: { reveal: 'end', talk: '4' },
     random,
+    used: [],
+    use: () => {},
     score: () => {},
     award: () => {},
     ask: () => {},
