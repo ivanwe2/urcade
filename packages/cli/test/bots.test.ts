@@ -57,6 +57,16 @@ test('they leave when told to, and when the room closes', async () => {
   expect(await bots[1]!.done).toBe('closed')
 })
 
+test('bots who were there before keep their names, and new ones take others', async () => {
+  const { admin, code } = await room(3)
+  const before = bots
+  for (const b of before) b.stop()
+  await admin.until((v) => v.people.filter((p) => p.here === 'away').length === 3)
+  bots = await startBots({ url: w.hub.url.origin, room: code, count: 3, drop: 0, seed: 7 }, games, [0, 20])
+  const { people } = await admin.until((v) => v.people.length === 7)
+  expect(people.slice(1).map((p) => p.name).sort()).toEqual(['Bot 1', 'Bot 2', 'Bot 3', 'Bot 4', 'Bot 5', 'Bot 6'])
+})
+
 test('no such room', async () => {
   w = new World()
   bots = await startBots({ url: w.hub.url.origin, room: 'QQQQQ', count: 1, drop: 0, seed: 1 }, games)

@@ -2,7 +2,7 @@
 
 **Your arcade.** Party games you host yourself and play from your phones: scan a QR code, type your name, play. No accounts and no app to install.
 
-> **Status:** early, but playable. All three games work from start to end, so far tried by bots and AI players. See the [roadmap](docs/roadmap.md).
+> **Status:** early, but playable. A few people and some bots have played the first two games. The quiz is new, and so far only bots have. See the [roadmap](docs/roadmap.md).
 
 ## Games
 
@@ -11,8 +11,9 @@
 | [Who's the Bot](games/whobot/RULES.md) | 4–20 | Everyone answers the same question, and so does an AI. Find its answer |
 | [Mafia](games/mafia/RULES.md) | 6–20 | The server is the narrator, so everybody plays |
 | [Two Truths and a Lie](games/truths/RULES.md) | 3–20 | Everybody lies once. Find out where. Needs no AI |
+| [Team Quiz](games/quiz/RULES.md) | 4–24 | Everyone answers on their own phone, the team decides. Runs by itself |
 
-Every game is playable in Bulgarian and English.
+Every game is playable in Bulgarian and English. The quiz's questions are in Bulgarian for now.
 
 ## Run it
 
@@ -69,6 +70,7 @@ One program holds the rooms and serves the pages. A game is one folder with its 
 | --- | --- |
 | [docs/making-a-game.md](docs/making-a-game.md) | **Start here to add a game** |
 | [docs/hosting.md](docs/hosting.md) | Running an evening, and what to do when something goes wrong |
+| [docs/testing-with-phones.md](docs/testing-with-phones.md) | A test round before the first real evening |
 | [docs/roadmap.md](docs/roadmap.md) | Versions, the rehearsal, risks |
 | [docs/architecture.md](docs/architecture.md) | Parts, roles, the game contract, messages |
 | [docs/security.md](docs/security.md) | Sessions and what we defend against |

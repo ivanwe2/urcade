@@ -2,9 +2,39 @@
 
 What happened, what broke, what we changed. Newest first.
 
+## 2027-01-01: a quiz in teams
+
+New Year's Eve went by without Urcade. They played a quiz in teams, with one phone for each team, and that was the trouble: one person answers and the others watch. So now there's a quiz where everybody votes and the team's answer is what most of them chose.
+
+- **Needed no change for teams.** Votes that only a team sees, captains, latecomers and bets all fit into the contract as it is.
+- **Needed one change:** a game couldn't know what was asked last week, because everything goes with the room. [Decision 11](decisions/0011-used-questions.md).
+- **The code was a day's small part, the questions were the big one.** AI models all know the same quiz. Asked for surprising questions they also surprise everybody with the same ones, so 15 of ours had to go.
+- **Broke before anybody saw it:** six answers and about 30 notes were wrong, and every one of them sounded right. The code in "The Matrix" isn't sushi recipes, its designer only likes to say so.
+- **Confirmed that no AI should judge answers:** the local model was sure and wrong in 20 of 310. The better one knows nothing of the last months, and told us that Bulgaria has never won Eurovision.
+- **Changed:** `shots` takes a picture of a phase again when it follows another one. A reveal after a number doesn't look like one after a question, and nobody would have looked at it.
+- **Changed:** the test that checks what a game imports read `.ts` files as `.tsx` and didn't look into folders.
+
+## 2026-12-30, night: the first people
+
+Ivan with two phones, a friend with a third, 5 bots, and Claude in a seat of its own. One game of Who's the Bot, one of Mafia, over Tailscale Funnel, with a real model connected on the page.
+
+- **Worked:** joining by QR code, the model's answers and stories in time, an AI at the table, no error in the log.
+- **Broke, now fixed:** the first login to Tailscale. Its container gives up after a minute and makes a new link, so the link in the log was usually dead.
+- **Broke, now tested:** the bot's questions spoke to one person ("Ivan, what's your excuse?"), and nobody else could answer.
+- **Nobody understood:** the detective asked "Whose card do you want to see?", saw no card, and asked about the same person three nights in a row. The answer had come in the morning, behind a panel that didn't say so.
+- **Changed after a question from the table:** if it's Mafia, why are there wolves? Now there are killers, a detective, and a town. And why do the losers get points? They don't any more.
+- **Decided:** the dead get nothing either, even when their side wins. For the evening a team game is worth 3 points to each winner and nothing to anybody else.
+- **Changed:** the made-up players no longer put a number behind their answers. The model took it for part of the answer and joked about "forty fingers".
+- **Changed:** a name typed by a friend ("ivan") looked different from one written by the bot ("Ivan"), and gave it away. Ivan's idea: tag people with @. Now every name in a question or an answer is a tag, whoever wrote it and however it was typed.
+- **Read all the rules again, and found in Mafia:** nobody was told how many killers there are, or what the other roles do. The dead were allowed to talk, so a dead detective could have ended the game. The doctor couldn't see whom they had protected. One night in the kitchen put you out of the game, now it takes two in a row.
+- **And in Two Truths and a Lie:** the round ended with the last guess, so nobody had time to defend themselves. It takes at least 20 seconds now.
+- **Then Mafia twice in Bulgarian.** The hub was killed during the second game. It was up again after 0.6 seconds, everyone was back within 1.7, and the clock went on with the same 5 seconds left.
+- **The model's Bulgarian** has slips: a wrong article, a made-up word now and then. The prompt asks for plain words now. Whether that helps, the next games will show.
+- **Broke, now tested:** made-up players couldn't come into a room where others had been before, because their names were taken.
+
 ## 2026-12-29, night: 0.3, the download
 
-- **Done:** Urcade as a program for five systems, installed with one line. It opens its page, gets an address on the internet or opens to the home Wi-Fi, keeps the computer awake, and survives being killed. See [decision 12](decisions/0012-a-program-to-download.md).
+- **Done:** Urcade as a program for five systems, installed with one line. It opens its page, gets an address on the internet or opens to the home Wi-Fi, keeps the computer awake, and survives being killed. See [decision 13](decisions/0013-a-program-to-download.md).
 - **The trial release went through:** `v0.3.0-rc.1` put the image on GitHub's registry, with GitHub's proof of which commit and which workflow made it.
 - **Why quick tunnels failed this evening:** Cloudflare's own name servers didn't know the new addresses yet. Ours took 4 minutes at 20:42, 17 at 21:25 and 23 at 21:57, and worked from that moment on. Others [report up to 22](https://github.com/cloudflare/cloudflared/issues/1835). Urcade waits for it now and says so.
 - **Broke on GitHub's machines, now tested:** the page wasn't in the finished program, because a folder keeps only its last name there. On Windows, the Start menu link failed for user names with letters from another alphabet.
@@ -18,7 +48,7 @@ What happened, what broke, what we changed. Newest first.
 
 ## 2026-12-29, evening: 0.3, the published image
 
-- **Done:** a tag builds, tries and publishes the image for both kinds of processor. A release is one `compose.yaml` that needs nothing next to it. See [decision 11](decisions/0011-a-release-is-one-file.md).
+- **Done:** a tag builds, tries and publishes the image for both kinds of processor. A release is one `compose.yaml` that needs nothing next to it. See [decision 12](decisions/0012-a-release-is-one-file.md).
 - **Tried:** the server was updated from 0.2.0 in the middle of a game. It was away for 6 seconds, and all 5 players finished. Going back to 0.2.0 works the same way. Two real browsers with the old page open loaded the new one by themselves and kept their seats.
 - **Found:** Cloudflare's quick tunnels got addresses that public name servers didn't know, also without Urcade. Our page put them into the QR code all the same. That goes into part 4.
 - **Decided:** Tailscale stays on 1.104.7, which their own `stable` label points to and which we've tried, not on the newer 1.106.

@@ -100,9 +100,10 @@ A move counts once per person and phase. With `change: true` they may change it 
 | `ctx.award(player, 'award')` | A title at the end, such as "best liar" |
 | `ctx.say(text)` | The AI host's line, on every phone at once. `null` takes it away |
 | `ctx.ask(name, …)` | Asks the AI model. See below |
-| `ctx.memory`, `ctx.remember(value)` | Something for the next game in this room, such as questions already used |
+| `ctx.memory`, `ctx.remember(value)` | Something for the next game in this room |
+| `ctx.used`, `ctx.use('id')` | What this game has used on this server, in any room, oldest first. Only ids from your own lists |
 | `ctx.options`, `ctx.lang` | What the host chose, and the language of the room |
-| `ctx.finish({ winners })` | The end. `winners` only in team games |
+| `ctx.finish({ winners })` | The end. `winners` only in team games: each gets 3 points for the evening, the others none |
 
 **No `Date`, no `Math.random`, no `fetch`, no variables outside the state.** The check finds them.
 
@@ -116,7 +117,7 @@ This is where most games go wrong, so there are three tools for it.
 
 Points and `ctx.say` are public at once. If points would give something away, keep them in the state and hand them out at the end.
 
-Everyone can see **who** has moved. If that says something in your game, let everyone move, with a harmless choice for the others. That's why the villagers in Mafia pick a suspect at night.
+Everyone can see **who** has moved. If that says something in your game, let everyone move, with a harmless choice for the others. That's why the citizens in Mafia pick a suspect at night.
 
 ## Recipes
 
@@ -153,7 +154,7 @@ Skip those who left: take the next one who is in `ctx.present`.
 
 **Options.** Up to three or four. The host sees them before the game: `options: { length: { name, values: { short: …, long: … }, default: 'short' } }`, then `ctx.options.length`.
 
-**A question that must not come twice in an evening.** `ctx.remember([...used, now])`, and read `ctx.memory` in `setup`.
+**A question that shouldn't come twice, not even next week.** Give each one an id. Take one that isn't in `ctx.used`, or the first of `ctx.used` when all have been used, and mark it with `ctx.use(id)`.
 
 ### Asking the AI model
 
@@ -202,9 +203,9 @@ Around your screen there's already a clock, the game's name, the scoreboard, the
 
 | For | Parts |
 | --- | --- |
-| Reading | `Title` `Hint` `Panel` `OneByOne` (a reveal) `Waiting` `HostSays` |
+| Reading | `Title` `Hint` `Panel` `OneByOne` (a reveal) `Tagged` (makes "@name" stand out) `Waiting` `HostSays` |
 | Choosing | `Choices` `PlayerGrid` `PickPerson` `Cards` `Ranking` `Button` |
-| Writing | `TextAnswer` `NumberPad` `DrawPad` |
+| Writing | `TextAnswer` (with `people`, names can be tagged) `NumberPad` `DrawPad` |
 | Showing | `Drawing` `Teams` `Versus` `Avatar` `Scoreboard` |
 | Secrets | `HoldToSee` |
 

@@ -144,10 +144,15 @@ test("the bot's answer turns over in plain sight, also on a small phone", async 
     await host.getByRole('button', { name: /Кой е ботът/ }).click()
     await host.getByRole('button', { name: 'Започвай' }).click()
     for (const p of [host, guest]) await p.getByRole('button', { name: 'Пропусни' }).click()
-    for (const p of [host, guest]) {
-      await p.locator('textarea').fill('нещо съвсем човешко', { timeout: 30_000 })
-      await p.getByRole('button', { name: 'Изпрати' }).click()
-    }
+    await host.locator('textarea').fill('нещо съвсем човешко', { timeout: 30_000 })
+    await host.getByRole('button', { name: 'Изпрати' }).click()
+    // After an @ only the names that fit are left, and a tap puts one in.
+    await guest.locator('textarea').fill('питай @bot', { timeout: 30_000 })
+    await expect(guest.getByRole('button', { name: /^@/ })).toHaveCount(5)
+    await guest.getByRole('button', { name: '@Bot 2' }).click()
+    await expect(guest.locator('textarea')).toHaveValue('питай @Bot 2 ')
+    await guest.getByRole('button', { name: 'Изпрати' }).click()
+    await expect(guest.locator('main p').filter({ hasText: /^питай @Bot 2$/ })).toBeVisible()
     for (const p of [host, guest]) {
       const free = p.locator('ul[lang] button:not([disabled])')
       await free.first().click({ timeout: 15_000 })

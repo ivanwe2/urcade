@@ -1,4 +1,4 @@
-import { Avatar, Button, Hint, OneByOne, Panel, TextAnswer, Title, Waiting, type PhoneProps } from '@urcade/ui'
+import { Avatar, Button, Hint, OneByOne, Panel, Tagged, TextAnswer, Title, Waiting, type PhoneProps } from '@urcade/ui'
 import { motion } from 'motion/react'
 import { useState } from 'react'
 import type game from './game.ts'
@@ -19,6 +19,8 @@ export default function Phone(p: Props) {
   }
 }
 
+/** Who can be tagged. */
+const here = (p: Props) => p.people.filter((x) => x.here !== 'gone')
 const hasMoved = (p: Props) => p.me !== null && p.moved.includes(p.me)
 
 function Prepare(p: Props) {
@@ -29,7 +31,7 @@ function Prepare(p: Props) {
     return (
       <>
         <Title>{hasMoved(p) ? t.sent : t.writeQuestion}</Title>
-        {p.view.draft?.question && <Panel><p className="text-center text-lg">{p.view.draft.question}</p></Panel>}
+        {p.view.draft?.question && <Panel><p className="text-center text-lg"><Tagged people={p.people}>{p.view.draft.question}</Tagged></p></Panel>}
         <Waiting people={p.people} moved={p.moved} label={t.waiting} />
       </>
     )
@@ -38,7 +40,7 @@ function Prepare(p: Props) {
     <>
       <Title>{t.writeQuestion}</Title>
       <Hint>{t.writeHint}</Hint>
-      <TextAnswer label={t.question} max={120} placeholder={t.questionExample} onChange={setQuestion} />
+      <TextAnswer label={t.question} max={120} placeholder={t.questionExample} people={here(p)} onChange={setQuestion} />
       <TextAnswer label={t.topic} max={60} placeholder={t.topicExample} onChange={setTopic} />
       <Button kind={question ? 'main' : 'quiet'} onClick={() => p.act('question', { question, topic })}>{question || topic ? t.send : t.skip}</Button>
     </>
@@ -63,7 +65,7 @@ function Question(p: Props) {
   const who = question!.by ? t.askedBy(p.person(question!.by).name) : question!.fromBot ? t.fromBot : t.fromPerson
   return (
     <div lang={p.roomLang}>
-      <Title small={`${t.round(round, rounds)} · ${who}`}>{question!.text}</Title>
+      <Title small={`${t.round(round, rounds)} · ${who}`}><Tagged people={p.people}>{question!.text}</Tagged></Title>
     </div>
   )
 }
@@ -75,12 +77,12 @@ function Write(p: Props) {
       <Question {...p} />
       {p.may && !p.view.mine ? (
         <>
-          <TextAnswer label={t.yourAnswer} max={80} send={t.send} onSend={(text) => p.act('answer', { text })} />
+          <TextAnswer label={t.yourAnswer} max={80} send={t.send} people={here(p)} onSend={(text) => p.act('answer', { text })} />
           <Hint>{t.hint}</Hint>
         </>
       ) : (
         <>
-          {p.view.mine && <Panel><p className="text-center text-lg">{p.view.mine}</p></Panel>}
+          {p.view.mine && <Panel><p className="text-center text-lg"><Tagged people={p.people}>{p.view.mine}</Tagged></p></Panel>}
           <Waiting people={p.people} moved={p.moved} label={t.waiting} />
         </>
       )}
@@ -107,7 +109,7 @@ function Vote(p: Props) {
               onClick={() => (bot === null ? setBot(a.id) : p.act('vote', { bot, favourite: a.id }))}
               className={`flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 py-3 text-left text-lg transition active:scale-[0.98] ${chosen === a.id ? 'bg-ember/20 ring-2 ring-ember' : 'bg-white/8'} ${a.mine ? 'opacity-50' : ''}`}
             >
-              <span className="min-w-0 flex-1 break-words">{a.text}</span>
+              <span className="min-w-0 flex-1 break-words"><Tagged people={p.people}>{a.text}</Tagged></span>
               {a.mine && <span className="text-sm text-cream/60">{t.yours}</span>}
               {chosen === a.id && <span aria-hidden>🤖</span>}
               {voted && voted.favourite === a.id && <span aria-hidden>❤️</span>}
@@ -144,7 +146,7 @@ function Reveal(p: Props) {
           const lovedBy = votes.filter(([, v]) => v.favourite === a.id).length
           return (
             <div key={a.id} className={`rounded-2xl p-4 ${isBot ? 'bg-ember text-night' : 'bg-white/8'}`}>
-              <p className="text-lg break-words" lang={p.roomLang}>{a.text}</p>
+              <p className="text-lg break-words" lang={p.roomLang}><Tagged people={p.people}>{a.text}</Tagged></p>
               <div className="mt-2 flex items-center gap-2 text-sm">
                 {isBot ? <span aria-hidden className="text-xl">🤖</span> : <Avatar person={p.person(author!)} size="sm" />}
                 <span className="min-w-0 flex-1 truncate font-semibold">{isBot ? t.theBot : p.person(author!).name}</span>

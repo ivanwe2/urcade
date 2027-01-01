@@ -1,4 +1,4 @@
-# 11. A release is one file and one image that was tried
+# 12. A release is one file and one image that was tried
 
 **Date:** 2026-12-29. **Adds to:** [getting connected](0004-getting-connected.md).
 

@@ -35,13 +35,15 @@ export type BotOptions = {
   games: Readonly<Record<string, Game>>
   /** How often it loses its connection when a phase begins, from 0 to 1. */
   drop?: number
+  /** Another name, for when somebody has this one. */
+  otherName?: (tries: number) => string
   /** How long it thinks, in milliseconds. */
   pause?: readonly [number, number]
 }
 
 /** A made-up player. It gets in and plays the way a phone does, over the network. */
 export class Bot {
-  readonly name: string
+  name: string
   view: PhoneView | null = null
   /** Refusals by code. A few are normal: a tap that came too late, for example. */
   readonly refused: Record<string, number> = {}
@@ -58,6 +60,7 @@ export class Bot {
   private dropped = 0
   private moves = 0
   private over = false
+  private tries = 0
 
   constructor(o: BotOptions) {
     this.o = o
@@ -109,9 +112,17 @@ export class Bot {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m))
   }
 
+  private join(): void {
+    this.send({ t: 'join', name: this.name, avatar: this.o.avatar })
+  }
+
   private receive(m: ServerMessage): void {
     if (m.t === 'bye' && m.why !== 'replaced') return this.stop(m.why)
     if (m.t === 'no') {
+      if (m.code === 'name-taken' && this.o.otherName && this.tries < 24) {
+        this.name = this.o.otherName(++this.tries)
+        return this.join()
+      }
       if (m.code === 'no-room' || (m.id === undefined && this.view?.you === null)) return this.stop(m.code)
       this.refused[m.code] = (this.refused[m.code] ?? 0) + 1
       // The game said no, for example to a target it doesn't allow. Think again.
@@ -122,7 +133,7 @@ export class Bot {
     const first = this.view === null
     this.view = m.view
     if (m.view.you === null) {
-      if (first) this.send({ t: 'join', name: this.name, avatar: this.o.avatar })
+      if (first) this.join()
       return
     }
     const phase = m.view.play?.phaseNo ?? 0
@@ -171,7 +182,7 @@ const AVATARS = ['fox', 'bear', 'owl', 'cat', 'frog', 'panda', 'lion', 'tiger', 
 
 export async function startBots(a: BotsArgs, games: Readonly<Record<string, Game>>, pause?: readonly [number, number]): Promise<Bot[]> {
   const bots = Array.from({ length: a.count }, (_, i) =>
-    new Bot({ ...a, games, name: `Bot ${i + 1}`, avatar: AVATARS[i % AVATARS.length]!, seed: a.seed * 1000 + i, ...(pause ? { pause } : {}) }),
+    new Bot({ ...a, games, name: `Bot ${i + 1}`, otherName: (tries) => `Bot ${i + 1 + tries * a.count}`, avatar: AVATARS[i % AVATARS.length]!, seed: a.seed * 1000 + i, ...(pause ? { pause } : {}) }),
   )
   await Promise.all(bots.map((b) => b.start()))
   return bots

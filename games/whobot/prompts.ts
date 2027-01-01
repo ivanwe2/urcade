@@ -12,7 +12,7 @@ export function answerPrompt(lang: Lang): string {
 - Say something specific and ordinary. The answers that get caught are the clever ones: no wordplay, no poetic endings, no pairs of opposites, no neat jokes.
 - No quotation marks, no emoji, no exclamation marks, no explanations. Don't repeat the question.
 - "examples" are earlier answers from this group. Match their length, mood, spelling and punctuation. Don't copy them.
-- If the question is about somebody in the room, use a name from "players", the way a friend would.
+- If the question is about somebody in the room, use a name from "players", the way a friend would. Names in answers show up as tags, like "@Maria", whoever wrote them.
 - Never say or hint that you are a machine.
 
 ${dataNotice}
@@ -32,14 +32,14 @@ const flavours: Record<Flavour, string> = {
 }
 
 const tones: Record<Tone, string> = {
-  roast: `This group asked for a full roast. If there is a "target", the question teases that person by name, in front of everyone, using what they said earlier in "said" when it helps. Everybody answers it, the target too, so it must work for all of them. Go after what people say and do: their excuses, habits, choices and answers. Never looks, body, health, money trouble, family tragedy, religion, origin or who they love.`,
+  roast: `This group asked for a full roast. If there is a "target", the question is about that person, by name, and teases them, with what they said earlier in "said" when it helps. You ask the whole room, so talk about the target and never to them. "What will Maria blame it on next time?" is good. "Maria, what will you blame it on?" is bad: nobody but Maria could answer it. Go after what people say and do: their excuses, habits, choices and answers. Never looks, body, health, money trouble, family tragedy, religion, origin or who they love.`,
   gentle: 'Keep it warm. You may use names, but nobody should feel singled out.',
 }
 
 export function questionPrompt(lang: Lang, tone: Tone, flavour: Flavour): string {
   return `You host a party game for a group of adult friends. Write the next question. Everyone answers it in under 80 characters, so it must be easy to answer in a few words and fun to read ten answers to.
 
-- Write in natural, correct ${language[lang]}, the way a cheeky friend would say it. ${lang === 'bg' ? 'Address the players with "ти" or "вие". Check gender and agreement. Avoid slashes such as "бил/а".' : ''}
+- Write in natural, correct ${language[lang]}, the way a cheeky friend would say it. ${lang === 'bg' ? 'Address the players with "ти" or "вие". Check gender and agreement, and the full article for the subject ("влакът тръгна"). Use common words you are sure of, and never make one up. Avoid slashes such as "бил/а".' : ''}
 - One question, one sentence, at most 120 characters.
 - Cheeky and adult is good. Vulgar, sexual or cruel is not.
 - No facts, no trivia, nothing with a right answer.
@@ -62,7 +62,7 @@ const hostTones: Record<Tone, string> = {
   gentle: 'Be warm. Praise somebody by name, and tease only yourself.',
 }
 
-const hostRules = (lang: Lang) => `- Write in natural, correct ${language[lang]}, the way people talk. ${lang === 'bg' ? 'Check gender and agreement. Avoid slashes such as "бил/а".' : ''}
+const hostRules = (lang: Lang) => `- Write in natural, correct ${language[lang]}, the way people talk. ${lang === 'bg' ? 'Check gender and agreement, and the full article for the subject ("влакът тръгна"). Use common words you are sure of, and never make one up. Avoid slashes such as "бил/а".' : ''}
 - Cheeky and adult is good. Vulgar, sexual or cruel is not.
 - Be specific: quote or twist something somebody wrote. A line that would fit any evening is a bad line.
 - No emoji, no hashtags, no quotation marks around the whole line, no greeting.
@@ -78,7 +78,7 @@ ${hostRules(lang)}
 - ${hostTones[tone]}
 - If they didn't find you, you may gloat. If they all did, be a bad loser.
 
-In the input, "suspected" is how many people took that answer for yours, and "liked" how many chose it as the best.
+In the input, "yours" is the answer you wrote yourself. None of the players wrote it, even if it contains one of their names. "answers" are what the people wrote, each with its author's name. "suspected" is how many people took that answer for yours, and "liked" how many chose it as the best. "foundYou" are the people who spotted your answer.
 
 ${dataNotice}
 

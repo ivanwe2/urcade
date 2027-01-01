@@ -32,7 +32,7 @@ The hub is a thin shell: it turns messages into events, saves the room, then doe
 
 - **Saving:** the room is JSON and is saved after every event, before anyone sees the result. A restart loads it and goes on.
 - **The game clock** stops while the host has paused and while the hub is down. Nobody loses a turn to a crash.
-- **A room's life:** `lobby → playing ⇄ paused → results → lobby`. It closes 15 minutes after the last person leaves, and everything in it is deleted.
+- **A room's life:** `lobby → playing ⇄ paused → results → lobby`. It closes 15 minutes after the last person leaves, and everything in it is deleted. Only the numbers of the questions that came up stay, see [decision 11](decisions/0011-used-questions.md).
 
 ## Roles
 
@@ -75,8 +75,9 @@ export default defineGame({
 **The engine does this for every game:** time limits and countdown, ending early when everyone present has moved, one move per person and phase (`change: true` lets them change it), refusing moves in the wrong phase, not waiting for people who left, pause, scores, saving.
 
 - **State is plain JSON.** A move gets a copy. Throwing refuses the move and drops the copy.
-- **`ctx` is the only way out:** seeded `random`, `score`, `award`, `ask`, `remember`, `finish`.
-- **`ctx.remember`** keeps something for the next time this game is played in the same room, such as questions already used. It's gone when the room closes.
+- **`ctx` is the only way out:** seeded `random`, `score`, `award`, `ask`, `remember`, `use`, `finish`.
+- **`ctx.remember`** keeps something for the next time this game is played in the same room, such as questions people wrote that didn't get their turn. It's gone when the room closes.
+- **`ctx.use` and `ctx.used`** keep questions from coming back on another evening. The hub keeps that list across rooms, so it takes only ids from the game's own lists, never text from a player.
 - **`ctx.ask` needs a `fallback`,** so every game finishes with the model off. The reply comes back checked against its shape, or as the fallback.
 - **`ctx.say`** is the AI host's line, on every phone at once.
 - **`letIn`** on a phase gives seats to people who came late.
@@ -90,7 +91,7 @@ A mistake in a game's code never takes the room down: a broken move is refused, 
 
 ## Scores
 
-Every game gets the scoreboard from the engine: a ranking after each round, a podium and awards after each game, and one board for the evening. For the evening a game counts by place: 5, 3, 2, then 1 for everyone else who finished. In team games each winner gets 3 and the others 1.
+Every game gets the scoreboard from the engine: a ranking after each round, a podium and awards after each game, and one board for the evening. For the evening a game counts by place: 5, 3, 2, then 1 for everyone else who finished. In team games each winner gets 3 and the others nothing.
 
 Points are public the moment they're given. A game with secrets gives them only at the end.
 
