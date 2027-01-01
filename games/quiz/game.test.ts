@@ -56,6 +56,7 @@ describe('teams', () => {
   test('shuffled: equal teams, and nothing to pick', () => {
     const t = new Table({ quiz: game }).join(...people).start('quiz', { mix: 'shuffle', teams: '3' })
     expect(t.view('ana').play!.may).toBe(false)
+    expect(view(t, 'ana').teams.some((x) => x.full)).toBe(false)
     expect(Object.values(state(t).teams).sort()).toEqual([0, 0, 1, 1, 2, 2])
     t.wait(9)
     expect(t.phase).toBe('teams')

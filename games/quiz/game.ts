@@ -481,7 +481,7 @@ export default defineGame({
         points: state.points[team]!,
         people: membersOf(state, team),
         captain: state.stage === 0 ? null : captainOf(state, team, info),
-        full: phase === 'teams' && player !== null && !hasRoom(sizesOf(state, player), team, info.players.length),
+        full: phase === 'teams' && info.options.mix !== 'shuffle' && player !== null && !hasRoom(sizesOf(state, player), team, info.players.length),
         stake: phase === 'bet' ? null : (state.stakes?.[team] ?? null),
       })),
       mine,
