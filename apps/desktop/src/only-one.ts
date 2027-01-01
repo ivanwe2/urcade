@@ -7,6 +7,9 @@ export type Running = { port: number; version: string }
 /** Held for as long as this program runs. The system lets go of it when we're gone, however that happened. */
 export type Lock = { tell(running: Running): void; release(): void }
 
+/** The locks we hold. Without this the garbage collector closes one that nobody refers to, and a second Urcade starts. */
+const held = new Set<Database>()
+
 /** null when Urcade is already running with this folder. Two of them would write over each other's rooms. */
 export function onlyOne(folder: string): Lock | null {
   const db = new Database(join(folder, 'running.lock'), { create: true })
@@ -19,12 +22,14 @@ export function onlyOne(folder: string): Lock | null {
     if ((e as { code?: string }).code?.startsWith('SQLITE_BUSY')) return null
     throw e
   }
+  held.add(db)
   rmSync(file, { force: true }) // from one that ended without a goodbye
   return {
     tell: (running) => writeFileSync(file, JSON.stringify(running), { mode: 0o600 }),
     release() {
       rmSync(file, { force: true })
       db.close()
+      held.delete(db)
     },
   }
 }

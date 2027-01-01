@@ -15,9 +15,16 @@ async function other(): Promise<{ says: string; kill(): Promise<void> }> {
       process.execPath,
       '-e',
       `import { onlyOne } from ${JSON.stringify(join(import.meta.dir, '../src/only-one.ts'))}
-       const lock = onlyOne(${JSON.stringify(dir)})
-       lock?.tell({ port: 8123, version: '9.9.9' })
-       console.log(lock ? 'mine' : 'taken')
+       const take = () => {
+         const lock = onlyOne(${JSON.stringify(dir)})
+         lock?.tell({ port: 8123, version: '9.9.9' })
+         return lock ? 'mine' : 'taken'
+       }
+       const says = take()
+       // Nobody refers to the lock any more. It has to hold all the same.
+       await Bun.sleep(1)
+       Bun.gc(true)
+       console.log(says)
        setInterval(() => {}, 1000)`,
     ],
     { stdout: 'pipe', stderr: 'inherit' },
