@@ -9,7 +9,7 @@ One file for each topic in [questions/](questions), and [numbers.ts](questions/n
 - **`id`** never changes and is never used again, not even after a question is deleted. Servers remember which ones they've had.
 - **`level`** is also what it's worth. 1: most people at the table know it, or can work it out. 2: somebody in each team might. 3: a good guess is as good as knowing.
 - **`note`** comes with the answer. The best ones are what people repeat to somebody else the next day.
-- **`wiki`** is where it says so, for whoever wants to argue.
+- **`wiki`** is where it says so, or the page about it, for whoever wants to argue.
 
 ## What makes a good one
 
@@ -23,10 +23,11 @@ One file for each topic in [questions/](questions), and [numbers.ts](questions/n
 
 ## How these were checked
 
-By Claude, on 1 January 2027, and not yet by people at a table.
+By Claude, on 1 January 2027. Nobody has played them yet.
 
-1. Two AI models wrote down the questions they'd put into a quiz, typical ones and surprising ones. Ours that matched were replaced.
-2. Two models answered ours without seeing the solution.
-3. Each one was compared with its page in Wikipedia.
+1. **Worn out?** Two AI models wrote down 900 quiz questions, half of them typical, half of them "surprising". None of ours was among the typical ones. 15 were among the surprising ones and were replaced.
+2. **Answerable?** Two models answered ours without seeing the solution. The better one agreed with all but two: the name of a song, and a contest Bulgaria won after the model was trained.
+3. **True?** A model looked for the sentence that proves each answer on its page in Wikipedia, and a script checked that the sentence is really there. 306 of 352 answers were proven that way. Six were wrong or disputed and were changed, and so were about 30 notes. The other 40 are about things their page doesn't mention, such as the animal on a logo.
+4. **Good Bulgarian?** Proofread by a model. A person who speaks it still has to read them.
 
 If one is wrong anyway, open an issue with its first words.
