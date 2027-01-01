@@ -2,6 +2,8 @@
 
 **Your arcade.** Party games you host yourself and play from your phones: scan a QR code, type your name, play. No accounts and no app to install.
 
+![Four phones: joining by QR code, Who's the Bot, Mafia and Team Quiz](docs/images/cover.jpg)
+
 > **Status:** early, but playable. A few people and some bots have played the first two games. The quiz is new, and so far only bots have. See the [roadmap](docs/roadmap.md).
 
 ## Games
@@ -71,7 +73,7 @@ One program holds the rooms and serves the pages. A game is one folder with its 
 | [docs/making-a-game.md](docs/making-a-game.md) | **Start here to add a game** |
 | [docs/hosting.md](docs/hosting.md) | Running an evening, and what to do when something goes wrong |
 | [docs/testing-with-phones.md](docs/testing-with-phones.md) | A test round before the first real evening |
-| [docs/roadmap.md](docs/roadmap.md) | Versions, the rehearsal, risks |
+| [docs/roadmap.md](docs/roadmap.md) | Versions, what has to work before an evening, risks |
 | [docs/architecture.md](docs/architecture.md) | Parts, roles, the game contract, messages |
 | [docs/security.md](docs/security.md) | Sessions and what we defend against |
 | [docs/model.md](docs/model.md) | The AI model: what it does and what happens without it |

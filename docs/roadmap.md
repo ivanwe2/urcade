@@ -11,13 +11,11 @@
 | **1.0** | Games keep working after updates | Contract frozen, versioned |
 | Later | | A second engine mode for action games, Bluetooth in a native app, voice, drawn characters, [the study](study.md) |
 
-## First evening: New Year
+## The first real evening
 
-The decision is made at the rehearsal on 30 December, by 22:00, for each game separately. Nothing changes after noon on the 31st.
+New Year's Eve went by without Urcade, so the first evening with friends is still ahead. The list below is what we'd like to see before it. Ivan runs it with the [guide for phones](testing-with-phones.md), for each game separately.
 
-If time runs short, cut in this order: animations, awards, tricky mode, English backup questions, Mafia. Reconnecting, handing over a seat, leak checks and no-go topics don't get cut.
-
-### The rehearsal passes if
+### Ready for an evening if
 
 - [ ] 3 real phones, at least one iPhone and one Android, and 12 bots play 3 games in a row without a restart
 - [ ] A phone locked for 60 seconds comes back to the same place
@@ -42,8 +40,7 @@ Until then a game is shared through a pull request to this repo, see [making a g
 
 | Risk | What we do |
 | --- | --- |
-| The bot is obvious in Bulgarian | Tried at the rehearsal with each model. If none passes, play Mafia |
-| Not enough time before the 31st | Cut in the order above |
+| The bot is obvious in Bulgarian | Tried at the rehearsal with each model. If none passes, play the others |
 | The public address goes down | Home Wi-Fi. The host hands seats back with a code |
-| ork and the game want the GPU at the same time | [Free the model](workflow.md#the-gpu-is-shared) before the rehearsal and the evening |
+| ork and the game want the GPU at the same time | [Free the model](workflow.md#the-gpu-is-shared) before the evening |
 | The engine grows without need | A feature goes in only when two games want it |

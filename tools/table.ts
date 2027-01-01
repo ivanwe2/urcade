@@ -28,7 +28,7 @@ export class TestTable {
   private readonly dir = mkdtempSync(join(tmpdir(), 'urcade-try-'))
   private readonly store: Store
 
-  constructor(game: string, lang: Lang, port: number) {
+  constructor(game: string, lang: Lang, port: number, o: { hidden?: readonly string[]; address?: string } = {}) {
     this.game = game
     this.store = new Store(join(this.dir, 'urcade.sqlite'))
     this.hub = startHub({
@@ -37,6 +37,8 @@ export class TestTable {
       webDir: join(import.meta.dir, '../apps/web/dist'),
       store: this.store,
       games,
+      hidden: o.hidden ?? [],
+      address: () => o.address ?? null,
       log: (line) => this.broke.push(line),
     })
     this.url = `http://localhost:${this.hub.url.port}`

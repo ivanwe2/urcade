@@ -1,6 +1,6 @@
 # A test round with real phones
 
-About 40 minutes. Bots have played all of this. What nobody has tried yet is a person with a phone, so that's what this is about.
+About 50 minutes. Bots have played all of this. People have played only Who's the Bot and Mafia, once, on 30 December. So this is about everything a bot can't notice.
 
 **You need** the computer, two phones (best an iPhone and an Android), and one of them on mobile data. Buttons are in the phone's language; here they're in both.
 
@@ -60,7 +60,17 @@ Same room, at least 6 with the bots.
 - [ ] Join late with a third phone or a private window: you watch, and you're in the next game
 - [ ] **Menu / Меню**, tap a person, **Move to another phone / Премести на друг телефон**. Scan it with another phone: it takes over that seat
 
-## 5. The AI model, 5 minutes
+## 5. Team Quiz, 10 minutes
+
+Same room, at least 4 with the bots. Pick **Team Quiz / Отборен куиз**, length **Short**. The questions are in Bulgarian.
+
+- [ ] Two phones in one team: each sees the other's vote at once, and both can change theirs
+- [ ] A phone in another team doesn't see that vote before the answer is shown
+- [ ] **Menu / Меню**, pause: the clock stops and the question is covered on every phone
+- [ ] Is there enough time to argue? Are the questions too easy or too hard?
+- [ ] It gets from the first question to the winners without anybody running it
+
+## 6. The AI model, 5 minutes
 
 On your server's page, **Connect a model / Свържи модел**: address, key if it needs one, and pick it from the list. A key can be typed only over `https` or on the computer itself.
 
@@ -68,11 +78,11 @@ On your server's page, **Connect a model / Свържи модел**: address, k
 - [ ] Play Who's the Bot again. Is the bot hard to find? Is it funny? Does it go too far?
 - [ ] Turn the model off in the middle of a game. The game goes on
 
-## 6. When you're done
+## 7. When you're done
 
 - [ ] Which Bulgarian sentences sound wrong? Screenshots are enough
 - [ ] What did you have to think about, even for a second?
-- [ ] For each game: yes or no for the party
+- [ ] For each game: would you play it again next week?
 
 If something broke, this helps to find it. There are no names or answers in it:
 
