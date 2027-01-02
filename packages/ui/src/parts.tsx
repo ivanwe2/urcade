@@ -25,7 +25,9 @@ export function Choices(p: { choices: readonly Choice[]; chosen?: string | null;
       {p.choices.map((c) => {
         const chosen = p.chosen === c.id
         const box = cx(
-          'relative flex min-h-14 w-full items-center gap-3 overflow-hidden rounded-2xl px-4 py-3 text-left text-lg transition',
+          'relative flex min-h-14 w-full items-center gap-3 overflow-hidden rounded-2xl py-3 text-left transition',
+          // Two next to each other are as high as the higher one.
+          p.columns === 2 ? 'h-full px-3 text-base leading-snug' : 'px-4 text-lg',
           c.mark === 'right' ? 'bg-emerald-400/10 ring-2 ring-emerald-400' : chosen ? 'bg-ember/20 ring-2 ring-ember' : 'bg-white/6 ring-1 ring-white/8',
           c.mark === 'wrong' && 'opacity-55',
         )

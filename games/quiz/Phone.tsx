@@ -2,6 +2,7 @@ import { Avatar, Button, Choices, Hint, NumberPad, Panel, Title, type Choice, ty
 import { motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import type game from './game.ts'
+import { photoUrl } from './photos.ts'
 import { teams as names, topicNames, words } from './text.ts'
 
 type Props = PhoneProps<ReturnType<typeof game.view>>
@@ -58,9 +59,9 @@ function Bar(p: Props) {
 }
 
 /** Who chose something. Always as wide, so nothing moves under a finger when a vote comes in. */
-function Faces(p: { people: readonly Person[] }) {
+function Faces(p: { people: readonly Person[]; left?: boolean }) {
   return (
-    <span className="flex h-9 w-20 shrink-0 items-center justify-end" aria-label={p.people.map((x) => x.name).join(', ') || undefined}>
+    <span className={`flex h-9 w-20 shrink-0 items-center ${p.left ? '' : 'justify-end'}`} aria-label={p.people.map((x) => x.name).join(', ') || undefined}>
       {p.people.slice(0, 3).map((x, i) => (
         <motion.span key={x.id} initial={{ scale: 0 }} animate={{ scale: 1 }} className={i > 0 ? '-ml-5' : ''}>
           <Avatar person={x} size="sm" />
@@ -72,16 +73,16 @@ function Faces(p: { people: readonly Person[] }) {
 }
 
 /** Choices with the votes of those whose votes this phone may show. */
-function Ballot(p: Props & { move: string; list: readonly { label: ReactNode; note?: ReactNode }[]; questionLang?: string; label: string }) {
+function Ballot(p: Props & { move: string; list: readonly { label: ReactNode; note?: ReactNode }[]; questionLang?: string; label: string; columns?: 1 | 2 }) {
   const choices = p.list.map((o, n): Choice => ({
     id: String(n),
     label: (
-      <span className="flex items-center gap-2">
+      <span className={`flex ${p.columns === 2 ? 'flex-col' : 'items-center gap-2'}`}>
         <span className="min-w-0 flex-1 break-words">
           {o.label}
           {o.note && <span className="block text-sm text-cream/60">{o.note}</span>}
         </span>
-        <Faces people={Object.keys(p.view.votes).filter((id) => p.view.votes[id] === n).map(p.person)} />
+        <Faces left={p.columns === 2} people={Object.keys(p.view.votes).filter((id) => p.view.votes[id] === n).map(p.person)} />
       </span>
     ),
   }))
@@ -90,6 +91,7 @@ function Ballot(p: Props & { move: string; list: readonly { label: ReactNode; no
     <Choices
       label={p.label}
       choices={choices}
+      {...(p.columns ? { columns: p.columns } : {})}
       chosen={mine === undefined ? null : String(mine)}
       {...(p.questionLang ? { lang: p.questionLang } : {})}
       {...(p.may ? { onChoose: (id: string) => p.act(p.move, { n: Number(id) }) } : {})}
@@ -121,6 +123,33 @@ function Asked(p: { small: string; children: string }) {
       <p className="mb-1 text-sm font-medium tracking-wide text-ember">{p.small}</p>
       <h1 lang={QUESTIONS} className="font-display text-xl leading-snug font-semibold text-balance break-words">{p.children}</h1>
     </header>
+  )
+}
+
+/** A piece of a photo. With the answer we move away from it, until the whole photo is there. */
+function Photo(p: Props) {
+  const t = words[p.lang]
+  const { photo } = p.view
+  const [loaded, setLoaded] = useState(false)
+  if (!photo) return null
+  const box = 'absolute inset-0 size-full object-cover'
+  return (
+    <div className="relative mx-auto aspect-4/3 h-[min(30dvh,16rem)] max-w-full overflow-hidden rounded-3xl bg-white/6 ring-1 ring-white/10">
+      <img src={photoUrl(photo.piece)} alt={'whole' in photo ? '' : t.piece} draggable={false} className={box} />
+      {'whole' in photo && (
+        <motion.img
+          src={photoUrl(photo.whole)}
+          alt={t.whole}
+          draggable={false}
+          onLoad={() => setLoaded(true)}
+          className={box}
+          style={{ transformOrigin: `${(photo.at.x / (1 - photo.at.size)) * 100}% ${(photo.at.y / (1 - photo.at.size)) * 100}%` }}
+          initial={{ scale: 1 / photo.at.size, opacity: 0 }}
+          animate={loaded ? { scale: 1, opacity: 1 } : {}}
+          transition={{ scale: { delay: 0.3, duration: 1.8, ease: [0.5, 0, 0.2, 1] }, opacity: { duration: 0.2 } }}
+        />
+      )}
+    </div>
   )
 }
 
@@ -214,7 +243,8 @@ function Ask(p: Props) {
     <>
       <Bar {...p} />
       <Asked small={where(p)}>{question.ask}</Asked>
-      <Ballot {...p} move="answer" label={question.ask} questionLang={QUESTIONS} list={question.options.map((label) => ({ label }))} />
+      <Photo key={p.view.photo?.piece} {...p} />
+      <Ballot {...p} move="answer" label={question.ask} questionLang={QUESTIONS} {...(p.view.photo ? { columns: 2 } : {})} list={question.options.map((label) => ({ label }))} />
       <Ours {...p} say={(n) => <span lang={QUESTIONS}>{question.options[n]}</span>} />
     </>
   )
@@ -309,16 +339,18 @@ function Reveal(p: Props) {
     <>
       <Bar {...p} />
       <Asked small={where(p)}>{question.ask}</Asked>
+      <Photo key={p.view.photo?.piece} {...p} />
       <Choices
         lang={QUESTIONS}
+        {...(p.view.photo ? { columns: 2 } : {})}
         choices={question.options.map((label, n): Choice => {
           const said = outcome.flatMap((o, team) => (o.said === n ? [team] : []))
           return {
             id: String(n),
             label: (
-              <span className="flex items-center gap-2">
+              <span className={p.view.photo ? 'flex flex-col' : 'flex items-center gap-2'}>
                 <span className="min-w-0 flex-1 break-words">{label}</span>
-                <span className="text-xl" aria-label={said.map((team) => names[team]!.name[p.lang]).join(', ') || undefined}>{said.map((team) => names[team]!.icon).join(' ')}</span>
+                <span className={p.view.photo ? 'text-base' : 'text-xl'} aria-label={said.map((team) => names[team]!.name[p.lang]).join(', ') || undefined}>{said.map((team) => names[team]!.icon).join(' ')}</span>
               </span>
             ),
             ...(n === right ? { mark: 'right' as const } : said.length > 0 ? { mark: 'wrong' as const } : {}),
