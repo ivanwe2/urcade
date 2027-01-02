@@ -1,0 +1,86 @@
+name: Release
+# A tag like v1.2.3 runs every check, builds the image, tries exactly that image on both kinds of processor, and
+# only then gives it its name. The release itself stays a draft until a person has read it and presses Publish.
+on:
+  push: { tags: ["v*"] }
+permissions: {}
+concurrency: { group: release }
+
+env:
+  IMAGE: ghcr.io/ivanwe2/urcade
+
+jobs:
+  checks:
+    permissions: { contents: read, packages: read }
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: { contents: read, packages: write, id-token: write, attestations: write }
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    # What we use from others is fixed to one commit, here and in the other workflows. Dependabot keeps it fresh.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Is the tag a version?
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-z0-9.]+)?$ ]]
+      - env: { TOKEN: "${{ github.token }}" }
+        run: echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - id: push
+        name: Build it, without a name yet
+        run: |
+          docker buildx create --use --driver docker-container
+          docker buildx build . --platform linux/amd64,linux/arm64 --metadata-file meta.json \
+            --output "type=image,name=$IMAGE,push-by-digest=true,name-canonical=true,push=true"
+          digest=$(jq --exit-status --raw-output '."containerimage.digest"' meta.json)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false
+
+  try:
+    needs: build
+    permissions: { contents: read, packages: read }
+    uses: ./.github/workflows/try-image.yml
+    with:
+      image: ghcr.io/ivanwe2/urcade@${{ needs.build.outputs.digest }}
+
+  release:
+    needs: [build, try]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: write, packages: write, id-token: write, attestations: write }
+    env:
+      DIGEST: ${{ needs.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with: { bun-version: "1.5.0" }
+      - env: { TOKEN: "${{ github.token }}" }
+        run: echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - name: Give the image its name
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          names=(--tag "$IMAGE:$version")
+          # A trial version like 1.2.3-rc.1 isn't what people get when they ask for the latest.
+          [[ "$version" == *-* ]] || names+=(--tag "$IMAGE:latest")
+          docker buildx imagetools create "${names[@]}" "$IMAGE@$DIGEST"
+          named=$(docker buildx imagetools inspect "$IMAGE:$version" --format '{{.Manifest.Digest}}')
+          [[ "$named" == "$DIGEST" ]] || { echo "The name points to $named, but $DIGEST was tried"; exit 1; }
+          bun tools/release-compose.ts "$IMAGE:$version@$DIGEST" > compose.yaml.new
+          mkdir out && mv compose.yaml.new out/compose.yaml
+          docker compose --file out/compose.yaml config --quiet
+          cd out && sha256sum compose.yaml > SHA256SUMS
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with: { subject-path: out/compose.yaml }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          kind=(); [[ "$GITHUB_REF_NAME" != *-* ]] || kind=(--prerelease)
+          gh release create "$GITHUB_REF_NAME" out/compose.yaml out/SHA256SUMS --draft --verify-tag \
+            --title "${GITHUB_REF_NAME#v}" --generate-notes "${kind[@]}"

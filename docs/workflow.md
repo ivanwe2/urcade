@@ -11,6 +11,14 @@
 3. A pull request. It's merged when CI is green. The ones about security wait for a person.
 4. A line in the [journal](journal.md). A [decision](decisions) gets its own file.
 
+## A release
+
+1. The text for the release and the last commit are on `main`, and CI is green.
+2. `git tag v1.2.3 && git push origin v1.2.3`. GitHub runs every check, builds the image for both kinds of processor, tries exactly that image on both, and only then names it. A tag like `v1.2.3-rc.1` is a trial: it doesn't become the latest.
+3. A draft appears under [releases](https://github.com/ivanwe2/urcade/releases) with `compose.yaml` and its checksum. A person writes the text, reads it, and presses **Publish**.
+
+Before that, `bun test/container.ts <the version before> <the new image>` does the same trial on your own computer: it updates the server in the middle of a game.
+
 ## Setting up ork
 
 Jobs run in a container that has Bun, and `git`, which ork's search needs:
