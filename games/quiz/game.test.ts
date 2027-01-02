@@ -9,7 +9,7 @@ type State = {
   points: number[]
   stage: number
   no: number
-  current: { topic: string | null; level: number | null; ask: string; right: number } | null
+  current: { topic: string | null; level: number | null; ask: string; right: number; photo?: { piece: string; whole: string } | null } | null
   outcome: Outcome[] | null
 }
 
@@ -156,13 +156,15 @@ describe('a question', () => {
 })
 
 describe('stages', () => {
-  test('3 or 6 questions, a topic, numbers, and one last question', () => {
-    for (const [length, counts] of [['short', [3, 3, 2, 1]], ['normal', [6, 6, 4, 1]]] as const) {
+  test('a warm-up, a topic, close-ups, numbers, and one last question', () => {
+    for (const [length, counts] of [['short', [3, 3, 2, 2, 1]], ['normal', [5, 6, 3, 3, 1]]] as const) {
       const t = table({ length })
-      const seen: string[][] = [[], [], [], []]
+      const seen: string[][] = [[], [], [], [], []]
       for (let i = 0; i < 2000 && t.room.running; i++) {
         const { stage, current } = state(t)
-        if ((t.phase === 'ask' || t.phase === 'guess') && !seen[stage - 1]!.includes(current!.ask)) seen[stage - 1]!.push(current!.ask)
+        // Most close-ups ask the same: what is it?
+        const which = current?.photo?.piece ?? current?.ask
+        if ((t.phase === 'ask' || t.phase === 'guess') && !seen[stage - 1]!.includes(which!)) seen[stage - 1]!.push(which!)
         t.wait(1)
       }
       expect(seen.map((s) => s.length)).toEqual([...counts])
@@ -179,6 +181,20 @@ describe('stages', () => {
       expect(state(t).current!.topic).toBe(offered[2]!)
       until(t, 'reveal')
     }
+  })
+
+  test('a close-up: first only the piece, and the whole photo with the answer', () => {
+    const t = until(table(), 'ask', 3)
+    const { photo, level } = state(t).current!
+    expect(view(t, 'ana').photo).toEqual({ piece: photo!.piece })
+    expect(JSON.stringify(view(t, 'ana'))).not.toContain(photo!.whole)
+    answer(t, '+++~~~')
+    t.wait(5)
+    expect(t.phase).toBe('reveal')
+    expect(view(t, 'ana').photo).toMatchObject({ piece: photo!.piece, whole: photo!.whole, at: { x: expect.any(Number) } })
+    expect(state(t).outcome![0]).toMatchObject({ right: true, gained: level })
+    until(t, 'guess')
+    expect(view(t, 'ana').photo).toBeNull()
   })
 
   test('a number: the middle guess of each team, the closest team gets 3', () => {
@@ -231,7 +247,7 @@ test('a question that has come up on this server comes back last', () => {
     asked.push(...(t.last.used?.ids ?? []))
   }
   const first = new Set(asked)
-  expect(first.size).toBe(9)
+  expect(first.size).toBe(11)
   t.host({ do: 'choose', game: 'quiz', options: { length: 'short' } })
   const again: string[] = [...(t.send({ type: 'host', device: 'ana', command: { do: 'start' }, used: [...first] }).used?.ids ?? [])]
   for (let i = 0; i < 2000 && t.room.running; i++) {
@@ -239,4 +255,17 @@ test('a question that has come up on this server comes back last', () => {
     again.push(...(t.last.used?.ids ?? []))
   }
   expect([...new Set(again)].filter((id) => first.has(id))).toEqual([])
+})
+
+test('a quiz saved before there were close-ups goes on to its end', () => {
+  for (const phase of ['ask', 'guess', 'bet']) {
+    const t = until(table(), phase)
+    const s = t.room.running!.state as State
+    // Numbers were the third stage and the bet the fourth.
+    if (phase !== 'ask') s.stage--
+    delete s.current!.photo
+    for (let i = 0; i < 60 && t.room.running; i++) t.wait(30)
+    expect(t.room.status, phase).toBe('results')
+    expect(t.view(null).broke, phase).toBeFalsy()
+  }
 })

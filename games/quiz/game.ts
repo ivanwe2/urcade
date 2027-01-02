@@ -1,29 +1,29 @@
 import { defineGame, inLanguage, refuse, z, type Ctx, type Info, type PlayerId } from '@urcade/sdk'
 import { linePrompt } from './host.ts'
 import { lineFor } from './lines.ts'
-import { bank, numbers } from './questions/index.ts'
-import { topics, type Level, type Question, type Topic } from './questions/types.ts'
+import { bank, numbers, pictures } from './questions/index.ts'
+import { topics, type Level, type Photo, type Question, type Topic } from './questions/types.ts'
 import { choiceOf, hasRoom, middleOf, pointsForNumber, smallest, stakeOf, teamCount, type Bet } from './team.ts'
 
-export type Stage = 'warmup' | 'topic' | 'number' | 'final'
-const STAGES: readonly Stage[] = ['warmup', 'topic', 'number', 'final']
+export type Stage = 'warmup' | 'topic' | 'close' | 'number' | 'final'
+const STAGES: readonly Stage[] = ['warmup', 'topic', 'close', 'number', 'final']
 const OFFERED = 4
 const MOST = 9_999_999
 
 /** The questions of each stage, as levels. */
-const LEVELS: Record<string, Record<string, { warmup: Level[]; topic: Level[]; final: Level[] }>> = {
+const LEVELS: Record<string, Record<string, Record<Exclude<Stage, 'number'>, Level[]>>> = {
   normal: {
-    light: { warmup: [1, 1, 1, 1, 1, 1], topic: [1, 1, 1, 2, 2, 2], final: [2] },
-    normal: { warmup: [1, 1, 1, 1, 2, 2], topic: [1, 1, 2, 2, 3, 3], final: [3] },
-    hard: { warmup: [1, 1, 2, 2, 2, 2], topic: [2, 2, 2, 3, 3, 3], final: [3] },
+    light: { warmup: [1, 1, 1, 1, 1], topic: [1, 1, 1, 2, 2, 2], close: [1, 1, 2], final: [2] },
+    normal: { warmup: [1, 1, 1, 2, 2], topic: [1, 1, 2, 2, 3, 3], close: [1, 2, 3], final: [3] },
+    hard: { warmup: [1, 2, 2, 2, 2], topic: [2, 2, 2, 3, 3, 3], close: [2, 2, 3], final: [3] },
   },
   short: {
-    light: { warmup: [1, 1, 1], topic: [1, 1, 2], final: [2] },
-    normal: { warmup: [1, 1, 2], topic: [1, 2, 3], final: [3] },
-    hard: { warmup: [1, 2, 2], topic: [2, 3, 3], final: [3] },
+    light: { warmup: [1, 1, 1], topic: [1, 1, 2], close: [1, 1], final: [2] },
+    normal: { warmup: [1, 1, 2], topic: [1, 2, 3], close: [1, 2], final: [3] },
+    hard: { warmup: [1, 2, 2], topic: [2, 3, 3], close: [2, 3], final: [3] },
   },
 }
-const NUMBERS: Record<string, number> = { normal: 4, short: 2 }
+const NUMBERS: Record<string, number> = { normal: 3, short: 2 }
 
 type Current = {
   topic: Topic | null
@@ -35,6 +35,8 @@ type Current = {
   right: number
   unit: string | null
   note: string | null
+  /** Only for a close-up. Missing in a room saved before there were any. */
+  photo?: Photo | null
 }
 
 export type Outcome = { said: number | null; right: boolean; gained: number }
@@ -46,7 +48,7 @@ type State = {
   /** Whose turn it is to be captain, in this order. */
   order: PlayerId[]
   points: number[]
-  /** 1 to 4, and the question in it. 0 before the first. */
+  /** 1 to 5, and the question in it. 0 before the first. */
   stage: number
   no: number
   offered: Topic[]
@@ -89,7 +91,7 @@ const levelsOf = (info: Info) => (LEVELS[info.options.length!] ?? LEVELS.normal!
 
 function questionsIn(state: State, info: Info): number {
   const kind = kindOf(state)
-  return kind === 'number' ? (NUMBERS[info.options.length!] ?? 4) : levelsOf(info)[kind].length
+  return kind === 'number' ? (NUMBERS[info.options.length!] ?? 3) : levelsOf(info)[kind].length
 }
 
 /** One that hasn't come up on this server, or the one that's longest ago. */
@@ -109,11 +111,20 @@ function takeFrom(ctx: Ctx, from: readonly Topic[], level: Level): { topic: Topi
   return { topic, q: take(ctx, of(topic)) }
 }
 
+function put(state: State, ctx: Ctx, q: Omit<Question, 'wiki'>, topic: Topic | null, photo: Photo | null): void {
+  const options = ctx.random.shuffle([q.right, ...q.wrong])
+  state.current = { topic, level: q.level, ask: q.ask, options, right: options.indexOf(q.right), unit: null, note: q.note ?? null, photo }
+}
+
 function setQuestion(state: State, ctx: Ctx, from: readonly Topic[], level: Level): Topic {
   const { topic, q } = takeFrom(ctx, from, level)
-  const options = ctx.random.shuffle([q.right, ...q.wrong])
-  state.current = { topic, level, ask: q.ask, options, right: options.indexOf(q.right), unit: null, note: q.note ?? null }
+  put(state, ctx, q, topic, null)
   return topic
+}
+
+function setCloseUp(state: State, ctx: Ctx, level: Level): void {
+  const q = take(ctx, pictures.filter((p) => p.level === level))
+  put(state, ctx, q, null, q.photo)
 }
 
 function assign(state: State, player: PlayerId): void {
@@ -130,9 +141,9 @@ function decide(state: State, team: number, ctx: Ctx): number | null {
 const guessesOf = (state: State, team: number) => membersOf(state, team).flatMap((id) => state.votes[id] ?? [])
 
 function remember(state: State, said: (outcome: Outcome) => string | null, knewBetter: PlayerId[]): void {
-  const { ask, right, options, level } = state.current!
+  const { ask, right, options, level, photo } = state.current!
   state.moments.push({
-    question: ask,
+    question: photo ? `${ask} (a close-up of a photo)` : ask,
     answer: level === null ? String(right) : options[right]!,
     teams: state.outcome!.map((o, team) => ({ team, said: said(o), right: o.right })),
     knewBetter,
@@ -299,7 +310,7 @@ export default defineGame({
       },
       end(state, ctx) {
         ctx.say(null)
-        return { warmup: 'ask', topic: 'topic', number: 'guess', final: 'bet' }[kindOf(state)]
+        return { warmup: 'ask', topic: 'topic', close: 'ask', number: 'guess', final: 'bet' }[kindOf(state)]
       },
     },
 
@@ -336,8 +347,9 @@ export default defineGame({
         state.votes = {}
         const kind = kindOf(state)
         if (kind === 'final') return // it was chosen before the bets
-        const level = (kind === 'topic' ? levelsOf(ctx).topic : levelsOf(ctx).warmup)[state.no - 1]!
-        if (kind === 'topic') setQuestion(state, ctx, [state.topic!], level)
+        const level = levelsOf(ctx)[kind === 'number' ? 'warmup' : kind][state.no - 1]!
+        if (kind === 'close') setCloseUp(state, ctx, level)
+        else if (kind === 'topic') setQuestion(state, ctx, [state.topic!], level)
         else state.had.push(setQuestion(state, ctx, topics.filter((t) => !state.had.includes(t)), level))
       },
       moves: {
@@ -489,6 +501,7 @@ export default defineGame({
       topic: phase === 'bet' || phase === 'ask' || open ? (current?.topic ?? null) : null,
       level: phase === 'bet' || phase === 'ask' || open ? (current?.level ?? null) : null,
       question: current && (phase === 'ask' || phase === 'guess' || open) ? { ask: current.ask, options: current.options, unit: current.unit } : null,
+      photo: current?.photo && (phase === 'ask' || open) ? (open ? current.photo : { piece: current.photo.piece }) : null,
       votes: Object.fromEntries(Object.entries(state.votes).filter(([id]) => mayKnow(id))),
       leading,
       /** What this team can bet: nothing, half, all. */
@@ -504,6 +517,7 @@ export default defineGame({
     const current = twin.current!
     if (phase === 'guess') current.right += random.int(1, 500)
     else current.right = (current.right + random.int(1, 3)) % 4
+    if (current.photo) current.photo = { ...current.photo, whole: 'something-else', at: { x: random.next() / 2, y: 0, size: 0.5 } }
     current.note = current.note === null ? 'Something else' : `${current.note}!`
     if (phase === 'bet') {
       current.ask += '?'
@@ -521,7 +535,7 @@ export default defineGame({
   },
 
   guide: {
-    play: `A quiz in teams. Everyone answers for themselves, and what most of a team chose is the team's answer. With a tie it's the captain's. "mine" is the number of your team in "teams", "votes" are your teammates' choices, and "leading" is what your team would say right now. You may change your answer until the phase ends, so look at your team's votes and agree. Stages: 1 warm-up, 2 one topic everyone votes for, 3 numbers (the middle guess of a team counts, the closest team wins), 4 one hard question with a bet.`,
+    play: `A quiz in teams. Everyone answers for themselves, and what most of a team chose is the team's answer. With a tie it's the captain's. "mine" is the number of your team in "teams", "votes" are your teammates' choices, and "leading" is what your team would say right now. You may change your answer until the phase ends, so look at your team's votes and agree. Stages: 1 warm-up, 2 one topic everyone votes for, 3 close-ups of photos, 4 numbers (the middle guess of a team counts, the closest team wins), 5 one hard question with a bet. You can't see the photos ("photo" is only the name of a file), so go with your teammates there, or with the likeliest answer.`,
     moves: {
       join: 'team: the number of the team you want, from 0. Not one that is full.',
       topic: 'n: the place of the topic in "offered", from 0.',
