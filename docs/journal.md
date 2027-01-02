@@ -2,6 +2,15 @@
 
 What happened, what broke, what we changed. Newest first.
 
+## 2027-01-02, night: close-ups
+
+- **Done:** a new stage in the quiz. A small piece of a photo, four answers, and then the photo moves away until you see that the dried mud is an elephant. 47 of them, all free to use, each with its source.
+- **Needed no change to the engine.** The photos are part of the quiz's screens. A phone could look through all of them, so their names say nothing, and which one it is comes from the server.
+- **Found by looking:** `shots` said all was well, but it had never photographed the new screen. To it that was one more question after a stage card. Now a screen with something else on it counts as a new one.
+- **Most of the time went into finding photos.** Wikimedia Commons limits how much a stranger may search and download. Its categories and its ready-made sizes are the friendly way.
+- **A model can't check what it can't see:** it was sure that the capacitors under a processor are its cache.
+- **Changed:** the warm-up has 5 questions now and the numbers 3, so the whole quiz takes about as long as before.
+
 ## 2027-01-02: 0.3 catches up
 
 - **Done:** the published image and the download have everything from `main`, the quiz too. Installed, played, killed in the middle of a game and updated on six kinds of computer, all fine.
