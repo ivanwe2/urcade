@@ -14,10 +14,18 @@
 ## A release
 
 1. The text for the release and the last commit are on `main`, and CI is green.
-2. `git tag v1.2.3 && git push origin v1.2.3`. GitHub runs every check, builds the image for both kinds of processor, tries exactly that image on both, and only then names it. A tag like `v1.2.3-rc.1` is a trial: it doesn't become the latest.
-3. A draft appears under [releases](https://github.com/ivanwe2/urcade/releases) with `compose.yaml` and its checksum. A person writes the text, reads it, and presses **Publish**.
+2. `git tag v1.2.3 && git push origin v1.2.3`. GitHub runs every check, builds the image for both kinds of processor and the download for five systems, tries exactly those on real machines, and only then names the image. A tag like `v1.2.3-rc.1` is a trial: it doesn't become the latest.
+3. A draft appears under [releases](https://github.com/ivanwe2/urcade/releases) with `compose.yaml`, the downloads, the install scripts and their checksums. A person writes the text, reads it, and presses **Publish**.
 
-Before that, `bun test/container.ts <the version before> <the new image>` does the same trial on your own computer: it updates the server in the middle of a game.
+To do the same trials on your own computer first:
+
+```bash
+bun test/container.ts <the version before> <the new image>   # updates the server in the middle of a game
+bun run build && bun tools/build-desktop.ts 1.2.3            # the download for all systems, in out/
+bun test/download.ts out 1.2.3                               # installs it, plays, kills it, updates it
+```
+
+When Dependabot raises Cloudflare's version in `compose.yaml`, a test fails until `bun tools/cloudflared.ts` has looked up the checksums for the download.
 
 ## Setting up ork
 

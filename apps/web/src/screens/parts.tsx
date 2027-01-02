@@ -1,6 +1,6 @@
 import type { PhoneView } from '@urcade/engine'
 import type { Person } from '@urcade/ui'
-import { Button } from '@urcade/ui'
+import { Button, Hint } from '@urcade/ui'
 import { create } from 'qrcode'
 import { useMemo, useState, type ReactNode } from 'react'
 import { copy, setLang, useLang } from '../browser.ts'
@@ -85,7 +85,21 @@ export function personOf(view: PhoneView): (id: string) => Person {
 /** The address other phones can use. This page's own one is no good when it's only this computer. */
 export function joinUrl(address: string | null, code: string): { url: string; onlyHere: boolean } {
   const base = address ?? location.origin
-  return { url: `${base}/r/${code}`, onlyHere: /^https?:\/\/(localhost|127\.|\[::1\])/.test(base) }
+  return { url: `${base}/r/${code}`, onlyHere: isHere(base) }
+}
+
+/** An address of this very computer, which on a phone would mean the phone. */
+export const isHere = (url: string) => /^https?:\/\/(localhost|127\.|\[::1\])/.test(url)
+
+/** A code to scan. As long as it would lead other phones nowhere, there is none. */
+export function Scan(p: { url: string; label: string; waiting: boolean }) {
+  const t = useTexts()
+  if (!isHere(p.url)) return <Qr text={p.url} label={p.label} />
+  return (
+    <div role="status" className="rounded-3xl bg-white/6 px-5 py-8 text-center">
+      <Hint>{p.waiting ? `${t.addressSoon} ${t.qrSoon}` : t.onlyHere}</Hint>
+    </div>
+  )
 }
 
 export function Row(p: { label: string; children: ReactNode }) {

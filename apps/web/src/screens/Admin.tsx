@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api, type AdminCommand, type Overview } from '../api.ts'
 import { go, useLang } from '../browser.ts'
 import { ModelSetup } from './ModelSetup.tsx'
-import { LangSwitch, Page, Qr, Row, Toggle, useTexts } from './parts.tsx'
+import { LangSwitch, Page, Row, Scan, Toggle, useTexts } from './parts.tsx'
+import { Ways } from './Ways.tsx'
 
 /** For whoever runs this server. It shows nothing that would help in a game. */
 export function Admin() {
@@ -73,6 +74,10 @@ export function Admin() {
         </div>
       </Section>
 
+      <Section title={t.address}>
+        <Ways data={data} run={run} />
+      </Section>
+
       <Section title={t.rooms}>
         {data.rooms.length === 0 && <Hint>{t.noRooms}</Hint>}
         {data.rooms.map((r) => (
@@ -132,16 +137,12 @@ export function Admin() {
 
       <ModelSetup open={choosing} model={model} onClose={() => setChoosing(false)} onSaved={setData} />
 
-      <Section title={t.address}>
-        <p className="text-center break-all text-cream/80">{data.address ?? t.noAddress}</p>
-      </Section>
-
       <Button kind="quiet" onClick={async () => setPair((await api.admin<{ link: string }>({ do: 'pair' })).link)}>{t.pair}</Button>
       <Sheet open={pair !== null} onClose={() => setPair(null)} title={t.pair} close={t.close}>
         {pair && (
           <div className="flex flex-col gap-4">
             <Hint>{t.pairHint}</Hint>
-            <Qr text={(data.address ?? location.origin) + pair} label={t.pair} />
+            <Scan url={(data.address ?? location.origin) + pair} label={t.pair} waiting={data.waiting !== null} />
           </div>
         )}
       </Sheet>

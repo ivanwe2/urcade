@@ -51,7 +51,7 @@ class Browser {
 }
 
 const view = (phaseNo = 1) => ({ status: 'playing', you: 'p1', play: { phaseNo } }) as unknown as PhoneView
-const room = (phaseNo?: number): ServerMessage => ({ t: 'room', view: view(phaseNo), address: null })
+const room = (phaseNo?: number): ServerMessage => ({ t: 'room', view: view(phaseNo), address: null, waiting: false })
 
 let b: Browser
 beforeEach(async () => {

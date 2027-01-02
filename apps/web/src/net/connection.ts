@@ -19,6 +19,8 @@ export type RoomState = {
   /** When `view` came, for the countdown. */
   viewAt: number
   address: string | null
+  /** There will be one, but phones can't use it yet. */
+  waiting: boolean
   /** The last thing that was refused, with a number so the same one can show twice. */
   refused: { code: string; n: number } | null
   handover: { seat: string; code: string; until: number } | null
@@ -59,7 +61,7 @@ type PendingMove = Extract<ClientMessage, { t: 'move' }>
  * or a restart of the hub, and sends again what may have been lost.
  */
 export class Connection {
-  state: RoomState = { link: 'connecting', view: null, viewAt: 0, address: null, refused: null, handover: null, invite: null }
+  state: RoomState = { link: 'connecting', view: null, viewAt: 0, address: null, waiting: false, refused: null, handover: null, invite: null }
   private readonly env: Env
   private readonly room: string
   private readonly listeners = new Set<() => void>()
@@ -196,7 +198,7 @@ export class Connection {
       case 'room': {
         const first = this.state.link !== 'open'
         this.tries = 0
-        this.set({ link: 'open', view: m.view, viewAt: this.env.now(), address: m.address })
+        this.set({ link: 'open', view: m.view, viewAt: this.env.now(), address: m.address, waiting: m.waiting })
         if (first) for (const move of this.pending) this.raw(move)
         return
       }

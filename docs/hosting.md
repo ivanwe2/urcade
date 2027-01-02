@@ -1,8 +1,48 @@
 # Hosting an evening
 
-You need a computer with Docker that stays on. Everyone else needs only a phone.
+You need a computer that stays on. Everyone else needs only a phone.
 
-## Start
+| | Good for |
+| --- | --- |
+| [**The program**](#the-program) | An evening now and then. Nothing to set up |
+| [**Docker**](#docker) | A server that's always on, or an address that stays the same |
+
+## The program
+
+On macOS or Linux, in a terminal:
+
+```bash
+curl -fsSL https://github.com/ivanwe2/urcade/releases/latest/download/install.sh | sh
+```
+
+On Windows, in PowerShell:
+
+```powershell
+irm https://github.com/ivanwe2/urcade/releases/latest/download/install.ps1 | iex
+```
+
+Your server's page opens in the browser. Open a room, and let everyone scan the QR code. **Keep the window open while you play.** Closing it stops Urcade.
+
+- **Next time:** `urcade` in a terminal, or Urcade in the Start menu.
+- **Update:** the same line again. On Windows, close Urcade first.
+- **Lost the page?** Start Urcade once more. It shows the page of the one that's running.
+- **To play on your phone,** tap **Add another admin device** on the page and scan the code. Then your phone runs the evening.
+
+**Two ways for phones to get in,** on the server's page:
+
+| | |
+| --- | --- |
+| **From anywhere** | Through Cloudflare's quick tunnel. The address is new every time. The code appears once phones can use it: after seconds, on a busy evening after up to half an hour. So start Urcade before your guests arrive |
+| **Only this Wi-Fi** | At once, and without the internet. Windows may ask whether Urcade can use the network: allow it for private networks. Phones may dim their screens |
+
+**Downloaded by hand?** Take the file for your computer from the [release page](https://github.com/ivanwe2/urcade/releases/latest) and unpack it first. Windows and macOS don't know who made it, and say so:
+
+- **Windows:** "More info", then "Run anyway".
+- **macOS:** try to open it once. Then System Settings, **Privacy & Security**, and **Open Anyway** at the bottom. The one line above saves you this.
+
+**Where it keeps its things:** `%LOCALAPPDATA%\Urcade` on Windows, `~/Library/Application Support/Urcade` on macOS, `~/.local/share/urcade` on Linux. Delete that folder and it has forgotten everything. The program itself is in `%LOCALAPPDATA%\Programs\Urcade`, or in `~/.local/lib/urcade` with a link in `~/.local/bin`.
+
+## Docker
 
 ```bash
 mkdir urcade && cd urcade
@@ -46,7 +86,7 @@ Everything else on this page works the same.
 
 ## Is it really ours?
 
-The file names the image by its fingerprint, so you get exactly what the release was tested with. GitHub signs where both were built. With its [command line tool](https://cli.github.com) you can check that:
+Docker's file names the image by its fingerprint, and the install lines refuse any file but the one the release was tested with. GitHub signs where everything was built. With its [command line tool](https://cli.github.com) you can check that for each file of a release:
 
 ```bash
 gh attestation verify compose.yaml --repo ivanwe2/urcade
@@ -55,7 +95,7 @@ gh attestation verify oci://ghcr.io/ivanwe2/urcade:latest --repo ivanwe2/urcade
 
 ## The AI model
 
-Optional. Without it the games use their written questions and jokes.
+Optional. Without it the games use their written questions and jokes. It works the same with the program and with Docker.
 
 On the server's page tap **Connect a model**. Type its address, or tap one that was found on this computer. **Show its models** lists what's there, **Try it** asks for a question. It should come back within about 10 seconds. Then **Save**. The games use it from the next question on.
 
@@ -70,18 +110,18 @@ A model at home keeps names and answers at home. A cloud model gets to see them,
 
 **A key** can be typed only over `https` or on this computer, stays on the server, and is never shown again. A new address needs its key typed again.
 
-**A model on this computer doesn't answer?** Urcade runs in a container, so to the model it's another machine:
+**With Docker, a model on this computer doesn't answer?** Urcade runs in a container, so to the model it's another machine:
 
 - The model has to listen to the network, not only to its own computer. For Ollama set `OLLAMA_HOST=0.0.0.0`, in LM Studio turn on "Serve on Local Network". Docker Desktop on Windows and macOS usually doesn't need this.
 - On Linux a firewall may be in the way. With Ubuntu's: `sudo ufw allow from 172.16.0.0/12 to any port 11434 proto tcp`
 
 Prefer a file? `MODEL_URL`, `MODEL_NAME` and `MODEL_KEY` in `.env` still work, see `.env.example`. They win over the page.
 
-## Which address
+## Which address, with Docker
 
 | | Good for | Know this |
 | --- | --- | --- |
-| **Quick tunnel** (`--profile share`) | A first try. No account | Cloudflare promises nothing. The address changes when the tunnel restarts. Then everyone has to scan again, and the host gives the seats back with a code |
+| **Quick tunnel** (`--profile share`) | A first try. No account | Cloudflare promises nothing. A new address takes seconds to work, on a busy evening up to half an hour, and the page says when it does. It changes when the tunnel restarts. Then everyone has to scan again, and the host gives the seats back with a code |
 | **Tailscale Funnel** (`--profile funnel`) | Regular evenings | The address stays, so phones keep their seats and their names. Needs a free account |
 | **A proxy of your own** | You have a domain already | Point it at port 8080 and set `URCADE_URL`. Set `TRUST_PROXY` to its address as the hub sees it |
 | **Home Wi-Fi** | When the internet is down | Open `http://<this computer's address>:8080` and set `URCADE_URL` to it. Phones may dim their screens |
@@ -117,7 +157,8 @@ The hub can restart as often as it likes. Everyone goes on where they were.
 | Someone's battery died | Menu, tap the person, **Move to another phone**, scan the code with the new one |
 | Somebody uninvited is in the room | Menu, tap them, **Remove**, then **Lock the room** |
 | The link opened inside Viber or Messenger | Open it in Safari or Chrome. The page offers it |
-| You lost the server's page | `docker compose exec hub bun run admin-link` |
+| You lost the server's page | Start Urcade once more. With Docker: `docker compose exec hub bun run admin-link` |
+| There's no code to scan yet | The internet doesn't know the new address yet. It comes by itself. A restart only starts the wait again |
 | The AI host only tells jokes it has told before | The model is off or too slow. Tap **Try it** on the server's page |
 | A game is stuck or broken | Menu, **Skip this** or **End the game**. Points from earlier games stay |
 | Everything is odd | `docker compose restart hub`. Nobody loses their seat |

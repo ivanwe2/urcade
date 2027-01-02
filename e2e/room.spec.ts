@@ -127,7 +127,8 @@ test('the host seats an AI, and everyone sees what it is', async () => {
   await host.getByRole('button', { name: 'Меню' }).click()
   await host.getByRole('button', { name: 'Място за AI' }).click()
   const address = (await host.getByText(/\/mcp\//).textContent())!
-  const res = await host.request.post(address, {
+  expect(address).toMatch(/^https:\/\/party\.example\.com\/mcp\//)
+  const res = await host.request.post(hub.url + new URL(address).pathname, {
     data: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'join', arguments: { name: 'Клод' } } },
   })
   expect(res.status()).toBe(200)

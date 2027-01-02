@@ -1,4 +1,6 @@
 # Bun and the browsers, for working on Urcade without installing anything. See ./dev
 FROM mcr.microsoft.com/playwright:v1.66.1-noble
+# For the Windows download, see tools/build-desktop.ts
+RUN apt-get update && apt-get install -y --no-install-recommends zip
 COPY --from=oven/bun:1.5 /usr/local/bin/bun /usr/local/bin/bun
 RUN ln -s /usr/local/bin/bun /usr/local/bin/bunx

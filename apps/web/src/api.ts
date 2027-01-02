@@ -19,11 +19,17 @@ export type Trouble = { why: string; status?: number }
 export type ModelDraft = { url: string; name: string; key?: string | undefined; think: boolean }
 export type ModelList = { url: string; models: string[] }
 
+export type Way = 'internet' | 'wifi'
+
 export type Overview = {
   rooms: { code: string; lang: Lang; status: string; game: string | null; people: { name: string; here: 'yes' | 'away' | 'gone'; watching: boolean }[] }[]
   games: { id: string; name: Text; on: boolean }[]
   model: ModelInfo
   address: string | null
+  /** For how many seconds we've been waiting for one that phones can use. */
+  waiting: number | null
+  /** null when the server can't change it from here. */
+  way: { now: Way; internet: 'off' | 'starting' | 'on' | 'missing' | 'trouble'; wifi: boolean } | null
   build: string
   sample?: string | null
 }
@@ -41,6 +47,7 @@ export type AdminCommand =
   | ({ do: 'model-save' } & ModelDraft)
   | { do: 'model-forget' }
   | { do: 'pair' }
+  | { do: 'way'; way: Way }
 
 async function post<T>(path: string, body: unknown = {}): Promise<T> {
   const res = await fetch(path, {

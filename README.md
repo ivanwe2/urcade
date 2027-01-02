@@ -19,7 +19,23 @@ Every game is playable in Bulgarian and English. The quiz's questions are in Bul
 
 ## Run it
 
-You need Docker and one file.
+On macOS or Linux:
+
+```bash
+curl -fsSL https://github.com/ivanwe2/urcade/releases/latest/download/install.sh | sh
+```
+
+On Windows, in PowerShell:
+
+```powershell
+irm https://github.com/ivanwe2/urcade/releases/latest/download/install.ps1 | iex
+```
+
+Your server's page opens in the browser. Open a room there, and everyone scans the QR code. Nothing to set up, and phones can join from anywhere. Prefer to download it yourself? The files are on the [release page](https://github.com/ivanwe2/urcade/releases/latest).
+
+### With Docker
+
+For a server that's always on. You need one file.
 
 ```bash
 mkdir urcade && cd urcade
@@ -30,7 +46,7 @@ docker compose --profile share up    # with a public address for phones anywhere
 docker compose --profile funnel up   # with an address that stays the same, through Tailscale
 ```
 
-The log shows a link that makes your browser the server's admin. From there you open a room, and everyone scans the QR code. More in [docs/hosting.md](docs/hosting.md).
+The log shows the link to your server's page. More in [docs/hosting.md](docs/hosting.md).
 
 ## Make a game
 

@@ -41,6 +41,7 @@ const hub = startHub({
   ...(model ? { model: connect(model, env.THIS_COMPUTER) } : {}),
   ...(env.THIS_COMPUTER ? { thisComputer: env.THIS_COMPUTER } : {}),
   address: () => address.get(),
+  waiting: () => address.waiting(),
   proxy: (ip) => address.proxy(ip),
 })
 
@@ -56,6 +57,7 @@ if (!hub.admins.any()) {
 address.watch(() => {
   const url = address.get()
   if (url) console.log(`Phones anywhere can use ${url}`)
+  else if (address.waiting()) console.log("There's an address, but the internet doesn't know it yet. That takes seconds, on a busy evening up to half an hour. It comes by itself.")
   hub.addressChanged()
 })
 

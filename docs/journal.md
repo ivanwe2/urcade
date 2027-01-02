@@ -16,6 +16,7 @@ What happened, what broke, what we changed. Newest first.
 - **Done:** the published image and the download have everything from `main`, the quiz too. Installed, played, killed in the middle of a game and updated on six kinds of computer, all fine.
 - **A red check that wasn't ours:** GitHub had no Mac free for 15 minutes and gave up. The same trial passes now.
 - **Two decisions had the number 11.** Three branches were open at once. The ones about releases are 12 and 13 now.
+- **Found because a test failed once:** the lock that keeps two Urcades from running at once was let go by the garbage collector when nothing referred to it. The program happened to refer to it, so nobody would have noticed. Now it holds by itself.
 - **Changed:** the README starts with a picture. `./dev bun tools/cover.ts` makes it again when the screens change, with made-up people.
 - **Waits for a person:** reading the code about security, and clicking through the download on a Windows and a Mac.
 
@@ -48,6 +49,20 @@ Ivan with two phones, a friend with a third, 5 bots, and Claude in a seat of its
 - **Then Mafia twice in Bulgarian.** The hub was killed during the second game. It was up again after 0.6 seconds, everyone was back within 1.7, and the clock went on with the same 5 seconds left.
 - **The model's Bulgarian** has slips: a wrong article, a made-up word now and then. The prompt asks for plain words now. Whether that helps, the next games will show.
 - **Broke, now tested:** made-up players couldn't come into a room where others had been before, because their names were taken.
+
+## 2026-12-29, night: 0.3, the download
+
+- **Done:** Urcade as a program for five systems, installed with one line. It opens its page, gets an address on the internet or opens to the home Wi-Fi, keeps the computer awake, and survives being killed. See [decision 13](decisions/0013-a-program-to-download.md).
+- **The trial release went through:** `v0.3.0-rc.1` put the image on GitHub's registry, with GitHub's proof of which commit and which workflow made it.
+- **Why quick tunnels failed this evening:** Cloudflare's own name servers didn't know the new addresses yet. Ours took 4 minutes at 20:42, 17 at 21:25 and 23 at 21:57, and worked from that moment on. Others [report up to 22](https://github.com/cloudflare/cloudflared/issues/1835). Urcade waits for it now and says so.
+- **Broke on GitHub's machines, now tested:** the page wasn't in the finished program, because a folder keeps only its last name there. On Windows, the Start menu link failed for user names with letters from another alphabet.
+- **A check that passed for the wrong reason:** on Windows it looked for a tunnel left behind under a path that Windows writes differently, so it could never have found one. The trial now has to see the tunnel first.
+- **Found by reading and by both reviewers, now tested:** a slow answer about the old address could end up in the QR code after switching to Wi-Fi.
+- **Found by DeepSeek's review, now fixed:** an update that failed at the last step deleted the version from before.
+- **Found by trying:** somebody who already uses Cloudflare's program would never have got an address, because it read their settings.
+- **ork:** the local model wrote the data folder, the browser, staying awake and the licence list. Good code with one real bug, and one job that ran out of turns one line before the end.
+- **Played through the real tunnel:** a whole game with 5 bots who came in from the internet. The switch to the Wi-Fi was refused from there, as it should be.
+- **Not tried:** a person clicking on it, on Windows or a Mac.
 
 ## 2026-12-29, evening: 0.3, the published image
 
