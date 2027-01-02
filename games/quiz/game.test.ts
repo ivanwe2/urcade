@@ -256,3 +256,16 @@ test('a question that has come up on this server comes back last', () => {
   }
   expect([...new Set(again)].filter((id) => first.has(id))).toEqual([])
 })
+
+test('a quiz saved before there were close-ups goes on to its end', () => {
+  for (const phase of ['ask', 'guess', 'bet']) {
+    const t = until(table(), phase)
+    const s = t.room.running!.state as State
+    // Numbers were the third stage and the bet the fourth.
+    if (phase !== 'ask') s.stage--
+    delete s.current!.photo
+    for (let i = 0; i < 60 && t.room.running; i++) t.wait(30)
+    expect(t.room.status, phase).toBe('results')
+    expect(t.view(null).broke, phase).toBeFalsy()
+  }
+})
