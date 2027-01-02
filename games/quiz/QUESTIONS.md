@@ -1,6 +1,6 @@
 # Questions
 
-One file for each topic in [questions/](questions), and [numbers.ts](questions/numbers.ts) for the third stage. Adding one is adding an entry and a pull request. `bun test games/quiz/questions.test.ts` checks the format.
+One file for each topic in [questions/](questions), [pictures.ts](questions/pictures.ts) for the close-ups and [numbers.ts](questions/numbers.ts) for the numbers. Adding one is adding an entry and a pull request. `bun test games/quiz/questions.test.ts` checks the format.
 
 ```ts
 { id: 'tech-32', level: 2, ask: 'Какво е гледала първата уебкамера?', right: 'Кана с кафе', wrong: ['Паркинг', 'Аквариум', 'Опашката в стола'], note: 'За да не става никой напразно.', wiki: 'en:Trojan Room coffee pot' },
@@ -31,3 +31,17 @@ By Claude, on 1 January 2027. Nobody has played them yet.
 4. **Good Bulgarian?** Proofread by a model. A person who speaks it still has to read them.
 
 If one is wrong anyway, open an issue with its first words.
+
+## Close-ups
+
+A question with two pictures in [pictures/](pictures): a piece of a photo, and the whole photo for the answer.
+
+- **Only photos that anyone may use without asking or naming anybody:** CC0 or public domain. Where each one is from is in [SOURCES.md](pictures/SOURCES.md).
+- **The name of a file says nothing.** Every phone can look through all of them, so a piece and its photo have two names that don't fit together.
+- **Both are 4:3,** the piece 640 pixels wide and the whole 960, as WebP and under 110 KB. `at` says where the piece is, so the screen can move away from it.
+- **The piece has to be fair.** Once you know it, you see it. If it could just as well be one of the wrong answers, it's a bad piece.
+- **Wrong answers look like it too.** That's the whole fun: a kiwi or a tennis ball?
+- **Know what's on the photo.** A title can be wrong or vague: one "zebra skin" was brown, so it isn't here.
+- No people who could be recognised, no brands, nothing that turns somebody's stomach while they're eating.
+
+The first 47 are from 2 January 2027. Claude picked and cut them and looked at every one, a model proofread the notes. Nobody has played them yet.

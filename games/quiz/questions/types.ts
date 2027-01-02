@@ -17,4 +17,15 @@ export type Question = {
   wiki: string
 }
 
+/** Files in pictures/, without ".webp". Their names say nothing, because every phone can look through them. */
+export type Photo = {
+  piece: string
+  whole: string
+  /** Where the piece is in the whole photo, and how big. All of it from 0 to 1. */
+  at: { x: number; y: number; size: number }
+}
+
+/** A close-up. Where its photo is from is in pictures/SOURCES.md. */
+export type PictureQuestion = Omit<Question, 'wiki'> & { photo: Photo }
+
 export type NumberQuestion = Omit<Question, 'level' | 'right' | 'wrong'> & { answer: number; unit?: string }

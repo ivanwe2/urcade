@@ -119,16 +119,21 @@ if (game === 'kit') {
 
   const random = createRandom(seedFrom(5))
   const seen = new Set<string>()
-  /** A phase can look different after another one: a reveal after a question isn't the one after a number. */
+  /**
+   * A phase can look different after another one: a reveal after a question isn't the one after a number.
+   * Or with something else on the screen: a question with a photo isn't one without.
+   */
   const ways = new Set<string>()
   let before = ''
-  const until = Date.now() + 240_000
+  const until = Date.now() + 360_000
   while (table.room.status === 'playing' && Date.now() < until) {
     const { phase, phaseNo } = table.room.running!
     const still = () => table.room.running?.phaseNo === phaseNo && table.room.status === 'playing'
-    const first = !ways.has(`${before}>${phase}`)
+    const shown = Object.entries(phoneView(table.room, own[0]!, Date.now(), games).play?.view ?? {}).flatMap(([name, value]) => (value === null ? [] : [name]))
+    const way = `${before}>${phase} ${shown.sort()}`
+    const first = !ways.has(way)
     const name = seen.has(phase) ? `${phase}-after-${before}` : phase
-    ways.add(`${before}>${phase}`)
+    ways.add(way)
     seen.add(phase)
     before = phase
     if (first) {
@@ -161,7 +166,7 @@ if (game === 'kit') {
   if (table.room.status === 'results') {
     await Bun.sleep(5000) // the podium takes its time
     await shoot('results')
-  } else wrong.add('the game wasn\'t over after 4 minutes, so some pictures may be missing')
+  } else wrong.add('the game wasn\'t over after 6 minutes, so some pictures may be missing')
   const never = Object.keys(games[game]!.phases).filter((p) => !seen.has(p))
   if (never.length) console.log(`Not seen in this game: ${never.join(', ')}`)
   for (const line of table.broke) wrong.add(line)

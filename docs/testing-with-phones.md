@@ -66,6 +66,7 @@ Same room, at least 4 with the bots. Pick **Team Quiz / Отборен куиз*
 
 - [ ] Two phones in one team: each sees the other's vote at once, and both can change theirs
 - [ ] A phone in another team doesn't see that vote before the answer is shown
+- [ ] The close-ups: the photo is there at once, also on mobile data, and with the answer it moves away to the whole thing
 - [ ] **Menu / Меню**, pause: the clock stops and the question is covered on every phone
 - [ ] Is there enough time to argue? Are the questions too easy or too hard?
 - [ ] It gets from the first question to the winners without anybody running it

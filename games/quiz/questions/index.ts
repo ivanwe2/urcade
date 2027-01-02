@@ -3,6 +3,7 @@ import { history } from './history.ts'
 import { life } from './life.ts'
 import { music } from './music.ts'
 import { numbers } from './numbers.ts'
+import { pictures } from './pictures.ts'
 import { places } from './places.ts'
 import { play } from './play.ts'
 import { science } from './science.ts'
@@ -12,4 +13,4 @@ import type { Question, Topic } from './types.ts'
 import { words } from './words.ts'
 
 export const bank: Readonly<Record<Topic, readonly Question[]>> = { tech, science, places, history, screen, music, play, life, words, art }
-export { numbers }
+export { numbers, pictures }

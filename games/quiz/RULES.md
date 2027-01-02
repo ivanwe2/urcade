@@ -23,7 +23,7 @@ In a normal pub quiz one person holds the phone and the others watch. Here every
 | `ask` | 35 s, harder ones 45 s, the last one 60 s | One question, 4 answers. You can change yours until the end |
 | `guess` | 45 s | One question with a number for an answer |
 | `bet` | 25 s | Only before the last question: how much does the team dare? |
-| `reveal` | 11 s, the last one 15 s | The right answer, what each team said, and who knew better |
+| `reveal` | 11 s, the last one 15 s | The right answer, what each team said, and who knew better. After a close-up, the whole photo |
 
 `ask` ends early when everyone in every team has answered and every team agrees. It takes at least 5 s.
 
@@ -31,10 +31,11 @@ In a normal pub quiz one person holds the phone and the others watch. Here every
 
 | | Normal | Short | |
 | --- | --- | --- | --- |
-| 1. Warm-up | 6 questions | 3 | Each from another topic, mostly easy |
+| 1. Warm-up | 5 questions | 3 | Each from another topic, mostly easy |
 | 2. Your topic | 6 | 3 | One topic, from easy to hard |
-| 3. The number | 4 | 2 | The team closest to it wins |
-| 4. All or nothing | 1 | 1 | Hard. The teams see its topic and bet before they see the question |
+| 3. Close-up | 3 | 2 | A small piece of a photo. What is it? From easy to hard |
+| 4. The number | 3 | 2 | The team closest to it wins |
+| 5. All or nothing | 1 | 1 | Hard. The teams see its topic and bet before they see the question |
 
 **How hard:** the host can make it lighter or harder. That moves every stage by about one level.
 
@@ -59,7 +60,7 @@ In a normal pub quiz one person holds the phone and the others watch. Here every
 
 - **While the clock runs** only your own team sees your answer. Everyone sees who has answered.
 - **Bets** are secret until the last question is on the screen.
-- The right answer, the note and the other teams' answers come with the reveal.
+- The right answer, the note, the whole photo and the other teams' answers come with the reveal. Until then a phone only knows the piece, under a name that says nothing.
 
 ## The AI host
 
@@ -79,3 +80,5 @@ See [QUESTIONS.md](QUESTIONS.md). They're in Bulgarian for now, also in an Engli
 | The host pauses | Every phone covers the question and the clock stands still, so a pause is no time to think |
 | The host skips | The phase ends as if the time were over |
 | A topic runs out of questions | The one that came up longest ago |
+| A photo doesn't load | The question and the answers are there all the same. The team can still argue |
+| An AI at the table | It can't see photos, and is told to go with its team |

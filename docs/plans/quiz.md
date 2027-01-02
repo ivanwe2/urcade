@@ -16,4 +16,6 @@ How the questions were checked is in [QUESTIONS.md](../../games/quiz/QUESTIONS.m
 
 ## Later
 
-English questions, rounds with pictures and music, questions of your own.
+English questions, a round with music, questions of your own.
+
+The round with photos came on 2 January 2027, see [RULES.md](../../games/quiz/RULES.md#stages).

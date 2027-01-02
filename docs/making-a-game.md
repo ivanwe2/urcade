@@ -216,6 +216,7 @@ Rules for screens:
 - **Say what happens after a tap.** Show the choice, and who everyone waits for.
 - **Never show a secret on the whole screen.** The person next to you is looking.
 - No inline styles from strings, no pictures from the internet: the page allows neither. Emoji are fine.
+- **Pictures of your own** go into the game's folder, small (under 100 KB) and free to use. `games/quiz/photos.ts` shows how to load them. If one could give something away, its name mustn't: a phone can look through all of them.
 
 ## Texts
 
